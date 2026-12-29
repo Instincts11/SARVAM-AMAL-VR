@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Shot } from "@/components/shot";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { Artefact } from "@/features/site-artefacts";
+import { DayArt } from "@/features/site-day";
 import { jobOf, PEOPLE, slug, startWith } from "@/lib/content";
 import farmer from "@/public/shots/use-farmer.webp";
 import shopkeeper from "@/public/shots/use-shopkeeper.webp";
@@ -34,9 +35,10 @@ export default function Page() {
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
         <section className="screen"><div className="wrap flex flex-1 flex-col max-lg:pt-14 lg:pt-8">
-          <h1 className="h0">One ordinary <br />Tuesday.</h1>
-          <p className="mt-8 max-w-2xl text-xl text-soft sm:text-2xl">Seven people, seven pieces of work they would rather not do. These stories are examples. The jobs in them are real, and you can start any of them.</p>
-          <nav aria-label="Times of day" className="mt-auto pt-14">
+          <div className="grid flex-1 gap-x-10 gap-y-12 lg:grid-cols-[1fr_1.12fr]"><div className="lg:self-center lg:pb-6"><h1 className="h0">One ordinary <br />Tuesday.</h1>
+          <p className="mt-8 max-w-2xl text-xl text-soft sm:text-2xl">Seven people, seven pieces of work they would rather not do. These stories are examples. The jobs in them are real, and you can start any of them.</p></div>
+            <DayArt className="h-auto w-full self-end" /></div>
+          <nav aria-label="Times of day" className="max-lg:pt-10">
             <ul className="relative flex flex-wrap gap-2 lg:block lg:h-28 lg:border-t-2 lg:border-chalk">{PEOPLE.map((p) => (
               <li key={p.who} className="lg:absolute lg:top-0" style={{ left: `${at(p.time)}%` }}><a href={`#${slug(p.who)}`} className="group flex min-h-11 items-center gap-2 rounded-full border border-line px-4 lg:block lg:rounded-none lg:border-0 lg:px-0"><span aria-hidden className="hidden h-6 w-0.5 bg-chalk transition-all group-hover:h-10 group-hover:bg-volt lg:block" /><span className="font-semibold tabular-nums transition-colors group-hover:text-volt lg:mt-2 lg:block lg:text-2xl">{p.time}</span><span className="text-muted">{p.who}</span></a></li>
             ))}</ul>
