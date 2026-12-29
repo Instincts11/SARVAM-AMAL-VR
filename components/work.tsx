@@ -181,7 +181,7 @@ export function QuestionForm({ execution, questions, onDone, onCancel }: { execu
 
 const SOURCE: Record<Fact["source"], [string, string]> = {
   stated: ["Your words", "text-volt"], interpreted: ["I worked this out", "text-soft"], answered: ["You answered", "text-volt"],
-  assumed: ["Assumption", "text-warn"], document: ["From your document", "text-volt"], missing: ["Missing", "text-bad"],
+  assumed: ["Assumption", "text-warn"], document: ["From your document, please check", "text-warn"], missing: ["Missing", "text-bad"],
 };
 
 export function Ledger({ execution }: { execution: Execution }) {

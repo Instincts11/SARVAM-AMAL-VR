@@ -47,6 +47,7 @@ test("an invented price is blocked and asked for", async ({ page }, info) => {
   await page.getByRole("radio", { name: "18%" }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByText("₹1,06,200.00")).toBeVisible();
+  await page.waitForTimeout(600); // let the card finish fading in
   await page.screenshot({ path: info.outputPath("plan.png") });
   await page.getByRole("button", { name: "Approve and start" }).click();
   await expect(page.getByRole("link", { name: /\.xlsx/ })).toBeVisible({ timeout: 25_000 });
