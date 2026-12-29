@@ -71,7 +71,7 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
     await page.screenshot({ path: info.outputPath(`public-${path}.png`), fullPage: true });
   }
   await enter(page, "/dashboard");
-  for (const path of ["dashboard", "workspace", "tasks", "templates", "automations", "activity", "sarvam", "settings"]) {
+  for (const path of ["dashboard", "workspace", "tasks", "research", "voice", "templates", "automations", "activity", "sarvam", "settings"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
@@ -80,6 +80,42 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
     await page.screenshot({ path: info.outputPath(`${path}.png`), fullPage: true });
   }
   expect(problems).toEqual([]);
+});
+
+test("research shows proven points and drops the rest", async ({ page }, info) => {
+  await enter(page, "/research");
+  await page.getByLabel("Your question").fill("Is there a fee for Udyam registration?");
+  await page.getByRole("button", { name: "Look it up" }).click();
+  await expect(page.getByText("Udyam registration has no fee.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/There will be no fee for filing/)).toBeVisible();
+  await expect(page.getByText("Registration costs ₹500.")).toHaveCount(0);
+  await expect(page.getByText(/1 point was thrown away/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("research.png"), fullPage: true });
+  await page.getByRole("link", { name: "Make a report from this" }).click();
+  await expect(page.getByLabel("Tell me what you need, in any language")).toHaveValue(/Udyam registration has no fee/);
+});
+
+test("one recording becomes a voice note in another language", async ({ page }, info) => {
+  await enter(page, "/voice");
+  const record = page.getByRole("button", { name: "Record a voice note" });
+  await expect(record).toBeDisabled();
+  await page.getByLabel(/This is my own voice/).check();
+  await record.click();
+  await page.waitForTimeout(3000);
+  await page.getByRole("button", { name: "Stop and send" }).click();
+  await expect(page.getByText("vanakkam Ravi")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Voice note in Tamil")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("voice.png"), fullPage: true });
+});
+
+test("a language written from the right fits the app", async ({ page }, info) => {
+  await enter(page, "/dashboard");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("ur-IN");
+  await expect(page.locator('div[lang="ur"]').first()).toBeVisible();
+  await page.goto("/research");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath("urdu.png") });
 });
 
 test("a ready-made automation opens in the builder", async ({ page }) => {
@@ -217,7 +253,7 @@ test("links open a page at its top, and the wheel moves the app without a jump",
   test.skip(info.project.name === "mobile", "there is no wheel on a phone");
   await page.setViewportSize({ width: 1500, height: 700 });
   await page.goto("/");
-  await page.getByRole("link", { name: "11 languages" }).click();
+  await page.getByRole("link", { name: "23 languages", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Think in yours." })).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole("link", { name: "Get started free" }).first().click();

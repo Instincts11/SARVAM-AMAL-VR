@@ -73,10 +73,17 @@ export type Task = {
   status: "todo" | "in_progress" | "done"; due_at: string | null; parent_id: string | null;
   depends_on_id: string | null; execution_id: string | null; conversation_id: string | null;
 };
+export type StudioJob<Request, Result> = {
+  id: string; title: string; status: "running" | "ready" | "failed"; request: Request; result: Partial<Result>; error: string | null; created_at: string;
+};
+export type VoiceNote = StudioJob<{ language: string; targets: string[]; seconds: number }, { progress: number; notes: { language: string; text: string }[] }>;
+export type Research = StudioJob<{ question: string; language: string }, {
+  points: { claim: string; said?: string; quote: string; url: string; title: string }[]; dropped: number; pages: number;
+}>;
 export type Me = {
   id: string; email: string | null; is_guest: boolean; name: string; profession: string; organisation: string;
   work_description: string; preferred_language: string; response_language: string; timezone: string;
-  onboarded: boolean; sarvam_connected: boolean;
+  onboarded: boolean; sarvam_connected: boolean; voice_agent: boolean;
   preferences: {
     work_start: string; work_end: string; interaction_mode: string; output_style: string; speaking_style: string; voice_pace: number; common_tasks: string[];
     notifications: Record<string, boolean>; retention_days: number | null;

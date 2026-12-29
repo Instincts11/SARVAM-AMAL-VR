@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarClock, History, Home, LayoutTemplate, LogOut, Menu, MessageSquareText, Plus, Radio, Settings, SquareCheckBig } from "lucide-react";
+import { AudioLines, Bell, CalendarClock, History, Home, LayoutTemplate, LogOut, Menu, MessageSquareText, Plus, Radio, SearchCheck, Settings, SquareCheckBig } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,9 +18,13 @@ import { Dialog, LoadError, Skeleton } from "./ui";
 
 const NAV = [
   ["/dashboard", "Home", Home], ["/workspace", "Workspace", MessageSquareText], ["/tasks", "Tasks", SquareCheckBig],
+  ["/research", "Research", SearchCheck], ["/voice", "Voice notes", AudioLines],
   ["/templates", "Templates", LayoutTemplate], ["/automations", "Automations", CalendarClock],
   ["/activity", "Activity", History], ["/sarvam", "Sarvam", Radio], ["/settings", "Settings", Settings],
 ] as const;
+
+/** What a phone shows at the bottom. Everything else is under More. */
+const FIRST: string[] = ["/dashboard", "/workspace", "/tasks", "/activity"];
 
 type Notice = { id: string; title: string; link: string; read: boolean; created_at: string };
 
@@ -128,7 +132,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main id="main" className="min-w-0 flex-1 pb-24 md:pb-8">{children}</main>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-coal pb-[env(safe-area-inset-bottom)] md:hidden">
-        {[NAV[0], NAV[1], NAV[2], NAV[5]].map(([href, label, Icon]) => (
+        {NAV.filter((n) => FIRST.includes(n[0])).map(([href, label, Icon]) => (
           <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}
             className={`flex min-h-16 min-w-0 flex-col items-center justify-center text-sm ${active(href) ? "text-volt" : "text-muted"}`}>
             <Icon className="size-6" /><span className="max-w-full truncate px-1">{t(label)}</span>
@@ -137,7 +141,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button onClick={() => setMore(true)} className="flex min-h-16 flex-col items-center justify-center text-sm text-muted"><Menu className="size-6" />{t("More")}</button>
       </nav>
       <Dialog open={more} onClose={() => setMore(false)} title={me.name}>
-        <nav aria-label="More" className="space-y-1">{NAV.filter((n) => !["/dashboard", "/workspace", "/tasks", "/activity"].includes(n[0])).map((n) => item(n))}</nav>
+        <nav aria-label="More" className="space-y-1">{NAV.filter((n) => !FIRST.includes(n[0])).map((n) => item(n))}</nav>
         {me.is_guest && <Link href="/sign-in?mode=register" className="btn btn-main mt-4 w-full">Save your work</Link>}
         <button onClick={signOut} className="btn btn-quiet mt-3 w-full">{t("Sign out")}</button>
       </Dialog>

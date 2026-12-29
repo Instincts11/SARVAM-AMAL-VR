@@ -3,7 +3,7 @@ import { ShotTabs } from "@/components/shot-tabs";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { Inside } from "@/features/site-inside";
 import { ProofLab } from "@/features/site-proof";
-import { PRODUCTS, STAGES } from "@/lib/content";
+import { ALWAYS, STAGES } from "@/lib/content";
 import howQuestion from "@/public/shots/how-question.webp";
 import howRecord from "@/public/shots/how-record.webp";
 import howSarvam from "@/public/shots/how-sarvam.webp";
@@ -22,7 +22,7 @@ const ROLES = [
 /** The stages each product takes part in, by position in STAGES. */
 const WHERE: Record<string, number[]> = {
   "Saaras": [0], "Dictate": [0], "Document AI": [0], "Sarvam 105B": [1, 4], "Token Factory": [1, 4], "Sarvam Prism": [1, 5],
-  "Mayura / Sarvam Translate": [2, 3, 4], "Bulbul": [2, 3],
+  "Mayura / Sarvam Translate": [2, 3, 4], "Bulbul": [2, 3], "Cowork": [1], "Content Studio": [4],
 };
 const CARE = [
   ["If Sarvam is busy", "Safe requests are tried again after a growing pause. If the main model is still unavailable, a Token Factory model takes over. You never lose what you have typed."],
@@ -48,7 +48,7 @@ export default function Page() {
         <section className="tone-coal screen border-t border-rule"><ShotTabs title="See it in the real product" text="These screens were taken from real requests, answered live by Sarvam. The names are examples." items={[
           { name: "Clarify", src: howQuestion, alt: "The workspace after a request for 20 office chairs. The customer and the quantity are filled in. The price box is empty, and the GST rate is marked as missing.", note: "Nobody mentioned a price, so the box stays empty and SAKSHAM asks." },
           { name: "Verify", src: howRecord, alt: "The full record of a finished client proposal: the original request, three completed steps, and each fact beside the words that prove it.", note: "The record shows what you asked, what was known and why, and every check that ran." },
-          { name: "Count", src: howSarvam, alt: "The Sarvam page in the app, with a card for each of the eight products and counts of requests that worked, requests that failed and the average time.", note: "Every request to Sarvam made for one account, including the ones that failed." },
+          { name: "Count", src: howSarvam, alt: "The Sarvam page in the app, with a card for each product and counts of requests that worked, requests that failed and the average time.", note: "Every request to Sarvam made for one account, including the ones that failed." },
         ]} /></section>
 
         <section className="screen relative lg:bg-[linear-gradient(90deg,var(--color-coal)_50%,var(--color-chalk)_50%)]">
@@ -66,9 +66,9 @@ export default function Page() {
         </section>
 
         <section id="sarvam" className="screen"><div className="wrap">
-          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows which of the six stages it works in, from Ask to Verify. In the app you can see how many requests each one handled for you.</p></div>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-4">{PRODUCTS.map((p) => (
-            <li key={p.name} className="flex flex-col rounded-xl border border-rule bg-card p-4"><h3 className="text-xl leading-tight font-semibold tracking-tight">{p.name}</h3><p className="mt-2 mb-4 text-[0.95rem] leading-snug text-dim">{p.text}</p>
+          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Ten Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows which of the six stages it works in, from Ask to Verify. In the app you can see how many requests each one handled for you.</p></div>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-5">{ALWAYS.map((p) => (
+            <li key={p.name} className="flex flex-col rounded-xl border border-rule bg-card p-4"><h3 className="text-lg leading-tight font-semibold tracking-tight">{p.name}</h3><p className="mt-1.5 mb-3 text-[0.9rem] leading-snug text-dim">{p.text}</p>
               <span aria-hidden className="mt-auto grid grid-cols-6 gap-1">{STAGES.map((s, i) => <span key={s.name} className={`h-1.5 rounded-full ${WHERE[p.name].includes(i) ? "bg-volt" : "bg-line"}`} />)}</span><p className="mt-2 text-sm font-semibold text-hi">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p></li>
           ))}</ul>
         </div></section>

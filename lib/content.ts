@@ -87,7 +87,12 @@ export const PRODUCTS = [
   { name: "Bulbul", model: "bulbul:v4-flash", job: "Speaks", text: "Reads replies aloud, with a voice made for each language. You choose the speed." },
   { name: "Dictate", model: "dictate", job: "Takes notes", text: "Tidies longer speech, such as meeting notes. It removes false starts and keeps what you meant." },
   { name: "Document AI", model: "sarvam-vision-v1", job: "Reads documents", text: "Reads text from PDFs and photos. Facts found this way are marked for you to check, because scans can be misread." },
+  { name: "Content Studio", model: "dubbing", job: "Speaks as you", text: "Turns one voice note into the same words in another language, in your own voice, with the text beside it." },
+  { name: "Cowork", model: "managed-agent", job: "Looks things up", text: "A hosted agent searches the web. A point is kept only if its quote is really on the page it names." },
+  { name: "Voice Agents", model: "voice-agent", job: "Talks it through", text: "A live talk for days when you cannot find the words. What you said becomes a request you can send." },
 ];
+/** Voice Agents needs its own agent and key, so it is shown only where the server has them. */
+export const ALWAYS = PRODUCTS.filter((p) => p.name !== "Voice Agents");
 
 /** One ordinary Tuesday. `tone` darkens as the day goes on. */
 export const PEOPLE = [
@@ -113,13 +118,13 @@ export const TRUST = [
 
 export const FAQ = [
   ["Do I need an account?", "No. Choose “Try it without an account” and start. If you create an account later, everything you made as a guest stays with you. Guest work is removed after 14 days."],
-  ["Which languages can I use?", "English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. You can speak or type in any of them, and the questions, plans and documents come back in the language you choose."],
+  ["Which languages can I use?", "English and all 22 scheduled languages of India, from Assamese to Urdu. You can speak or type in any of them, and the questions, plans and documents come back in the language you choose. Replies are read aloud in eleven; there is no Sarvam voice for the other twelve yet."],
   ["Can I mix languages?", "Yes. Many people say “quotation” in the middle of a Malayalam sentence. If you prefer replies that sound like that too, choose “Mixed with English words” in Settings."],
   ["What happens if it misunderstands me?", "Nothing is made until you approve. The “What I know” panel shows each detail beside the words it came from, so a mistake is easy to see. You can change a detail or edit your request and send it again."],
   ["Does it send messages or emails for me?", "No. It writes a draft for you to read, copy and send."],
   ["How do I know the total is right?", "Totals are worked out with decimal arithmetic in code, never by a language model. They are worked out a second time after the file is made, and the file is opened to make sure the figures are there."],
   ["Can it read my documents?", "Yes: PDFs, photos and text files up to 5 MB. Details found in a document are marked “please check”, because a scan can be misread."],
-  ["What happens to my recordings?", "A recording is sent to Sarvam to be written down. SAKSHAM keeps the text and does not store the audio."],
+  ["What happens to my recordings?", "A recording is sent to Sarvam to be written down. SAKSHAM keeps the text and does not store the audio. A voice note you ask to hear in another language is made by Sarvam’s Content Studio, which keeps the finished note so that you can play it."],
 ] as const;
 
 /** Ready-made automations. Choosing one fills in the builder. */
@@ -164,11 +169,23 @@ export const GUIDES = {
     ["Change your mind", "On the plan, choose “Change details” to go back to any answer."],
     ["Something not listed?", "Describe it in the workspace. If it is not a job SAKSHAM can do, it will tell you."],
   ] },
-  sarvam: { title: "Why eight products and not one", items: [
+  sarvam: { title: "Why ten products and not one", items: [
     ["The writer does not mark its own work", "One model drafts and a different one reviews. A mistake has to get past both."],
     ["Probability, not confidence", "Prism gives a number for each possible answer. When it disagrees with the first reading, you are told."],
     ["Failures are counted too", "This page shows failed requests as well as successful ones. Safe requests are tried again with a growing pause."],
     ["Limits protect the credit", "There is a limit for each person every hour and for the whole site every day."],
+  ] },
+  research: { title: "How an answer earns its place", items: [
+    ["The page has to say it", "Each point comes with a quote. Ordinary code looks for that quote in the page the agent read. If it is not there, the point is thrown away."],
+    ["Figures are checked twice", "A rate, a date or a fee in a point must also be in its quote."],
+    ["Open the source", "Pages can be out of date or wrong. Follow the link before you rely on a tax rate or a deadline."],
+    ["Nothing is left behind", "Your question is deleted from Sarvam’s agent when the answer is saved here."],
+  ] },
+  voice: { title: "About your voice", items: [
+    ["Only your own voice", "The note is spoken in a copy of the voice in the recording. Never record somebody else without asking them."],
+    ["You send it", "Listen first, then download the note and share it yourself. SAKSHAM cannot message anyone."],
+    ["Read before you share", "The words are written under each note, so you can check a name, a date or an amount."],
+    ["Small daily limit", "Dubbing costs more than anything else here, so each person has a few notes a day."],
   ] },
   settings: { title: "What these settings change", items: [
     ["Screen language", "Menus, buttons and guidance. Sarvam translates them the first time, so a new language can take a moment."],

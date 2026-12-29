@@ -63,7 +63,7 @@ export function Inside() {
         </div>
       </Part>
 
-      <Part tone="tone-coal" title="Eight tools, and nothing else" text="The model cannot run code, browse or invent an action. It can only fill in details for these eight tools, and each one is checked after it runs.">
+      <Part tone="tone-coal" title="Eight tools, and nothing else" text="When it does a job, the model cannot run code, browse or invent an action. It can only fill in details for these eight tools, and each one is checked after it runs.">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TOOLS.map(([Icon, name, where]) => <li key={name} className="flex min-h-36 flex-col rounded-xl border border-volt/35 bg-card p-6 lg:min-h-44"><Icon aria-hidden className="size-8 text-volt" strokeWidth={1.7} /><span className="mt-auto pt-6 text-xl font-semibold tracking-tight">{name}</span><span className="mt-1 text-dim">{where}</span></li>)}</ul>
         <p className="mt-6 flex items-center gap-3 text-lg text-dim"><Ban aria-hidden className="size-5 shrink-0 text-bad" />There is no tool for sending a message, making a payment or opening your email.</p>
       </Part>

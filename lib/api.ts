@@ -13,7 +13,7 @@ const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
   // With a key, sending the same request again cannot do the work twice, so a lost answer is safe to ask for again.
-  const once = method === "POST" && !form && !/^\/(auth|voice)\//.test(path);
+  const once = method === "POST" && !form && !/^\/(auth|voice|voice-agent)\//.test(path);
   const init: RequestInit = {
     method,
     headers: {

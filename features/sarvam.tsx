@@ -3,25 +3,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { Guide, LoadError, PageHead, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
-import { PRODUCTS } from "@/lib/content";
+import { ALWAYS, PRODUCTS } from "@/lib/content";
 import { when } from "@/lib/format";
-import { useT } from "@/lib/hooks";
+import { useMe, useT } from "@/lib/hooks";
 import type { SarvamCall } from "@/lib/types";
 
 type Usage = { connected: boolean; products: { product: string; ok: number; error: number; latency_ms: number | null }[]; recent: SarvamCall[]; tokens: number };
 
 export function SarvamUsage() {
   const t = useT();
+  const { data: me } = useMe();
   const { data, error, refetch } = useQuery({ queryKey: ["sarvam"], queryFn: () => api.get<Usage>("/sarvam") });
   const by = new Map(data?.products.map((p) => [p.product, p]));
   return (
     <div className="page">
-      <PageHead title={t("Sarvam inside")}>{t("Eight products share the work. Each number is a real request made for your account, and nothing is estimated.")}</PageHead>
+      <PageHead title={t("Sarvam inside")}>{t("Ten products share the work. Each number is a real request made for your account, and nothing is estimated.")}</PageHead>
       {error ? <LoadError error={error} retry={() => void refetch()} /> : !data ? <Skeleton rows={8} /> : (
         <>
           {data.tokens > 0 && <p className="mb-6 text-muted"><span className="font-semibold text-chalk tabular-nums">{data.tokens.toLocaleString("en-IN")}</span> tokens used by the language models for your work so far.</p>}
           {!data.connected && <p role="status" className="mb-6 border-l-4 border-warn pl-4">Sarvam is not connected on this server. Set SARVAM_API_KEY to turn it on.</p>}
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{PRODUCTS.map((p) => { const u = by.get(p.name); return (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{(me?.voice_agent ? PRODUCTS : ALWAYS).map((p) => { const u = by.get(p.name); return (
             <li key={p.name} className="panel flex flex-col p-6">
               <h2 className="text-lg font-semibold tracking-tight">{p.name}</h2><p className="text-volt">{t(p.job)}</p>
               <p className="mt-3 mb-6 text-sm text-muted">{t(p.text)}</p>
