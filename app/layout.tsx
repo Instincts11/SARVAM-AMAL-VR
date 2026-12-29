@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
   Anek_Bangla, Anek_Devanagari, Anek_Gujarati, Anek_Gurmukhi, Anek_Kannada, Anek_Latin, Anek_Malayalam, Anek_Odia,
-  Anek_Tamil, Anek_Telugu,
+  Anek_Tamil, Anek_Telugu, Noto_Sans_Arabic, Noto_Sans_Meetei_Mayek, Noto_Sans_Ol_Chiki,
 } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { SmoothScroll } from "@/components/smooth-scroll";
@@ -19,7 +19,11 @@ const bn = Anek_Bangla({ variable: "--font-anek-bn", subsets: ["bengali"], axes:
 const gu = Anek_Gujarati({ variable: "--font-anek-gu", subsets: ["gujarati"], axes: ["wdth"], preload: false });
 const pa = Anek_Gurmukhi({ variable: "--font-anek-pa", subsets: ["gurmukhi"], axes: ["wdth"], preload: false });
 const od = Anek_Odia({ variable: "--font-anek-od", subsets: ["oriya"], axes: ["wdth"], preload: false });
-const fonts = [latin, ml, hi, ta, te, kn, bn, gu, pa, od].map((f) => f.variable).join(" ");
+// Scripts Anek does not draw: Urdu and Kashmiri, Santali, and Manipuri.
+const ur = Noto_Sans_Arabic({ variable: "--font-noto-ur", subsets: ["arabic"], preload: false });
+const sat = Noto_Sans_Ol_Chiki({ variable: "--font-noto-sat", subsets: ["ol-chiki"], preload: false });
+const mni = Noto_Sans_Meetei_Mayek({ variable: "--font-noto-mni", subsets: ["meetei-mayek"], preload: false });
+const fonts = [latin, ml, hi, ta, te, kn, bn, gu, pa, od, ur, sat, mni].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: { default: "SAKSHAM: your personal AI workforce", template: "%s · SAKSHAM" },

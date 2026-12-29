@@ -13,8 +13,25 @@ LANGUAGES: dict[str, tuple[str, str, str | None]] = {
     "gu-IN": ("Gujarati", "ગુજરાતી", "pooja_gu_conversational"),
     "pa-IN": ("Punjabi", "ਪੰਜਾਬੀ", "anand_pa_conversation"),
     "od-IN": ("Odia", "ଓଡ଼ିଆ", "rashmita_or_companion"),
+    # Saaras, Dictate, Sarvam Translate and Document AI cover these too. Bulbul and Mayura do not yet.
+    "as-IN": ("Assamese", "অসমীয়া", None),
+    "ur-IN": ("Urdu", "اردو", None),
+    "ne-IN": ("Nepali", "नेपाली", None),
+    "kok-IN": ("Konkani", "कोंकणी", None),
+    "mai-IN": ("Maithili", "मैथिली", None),
+    "doi-IN": ("Dogri", "डोगरी", None),
+    "brx-IN": ("Bodo", "बर'", None),
+    "sa-IN": ("Sanskrit", "संस्कृतम्", None),
+    "sd-IN": ("Sindhi", "सिन्धी", None),
+    "ks-IN": ("Kashmiri", "کٲشُر", None),
+    "sat-IN": ("Santali", "ᱥᱟᱱᱛᱟᱲᱤ", None),
+    "mni-IN": ("Manipuri", "ꯃꯩꯇꯩꯂꯣꯟ", None),
 }
-# Dictate names Odia differently from the other APIs.
+# Mayura and Bulbul cover the same eleven.
+VOICED = frozenset(code for code, (_, _, voice) in LANGUAGES.items() if voice)
+# Languages the Dubbing API can speak, in a copy of the speaker's own voice.
+DUBBED = VOICED | {"as-IN"}
+# Dictate and Dubbing name Odia differently from the other APIs.
 DICTATE_CODES = {"od-IN": "or-IN"}
 
 

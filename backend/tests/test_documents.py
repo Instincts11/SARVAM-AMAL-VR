@@ -39,3 +39,17 @@ def test_words_that_mix_scripts_keep_one_font():
              "બરાબર, app-માં.", "ଠିକ୍, app-ରେ।"]
     pdf = documents.render_pdf({"title": lines[0], "sections": [{"heading": lines[1], "paragraphs": lines, "bullets": lines}]})
     assert pdf[:4] == b"%PDF"
+
+
+@pytest.mark.parametrize("path", sorted(documents.FONTS.glob("*.ttf")), ids=lambda p: p.stem)
+def test_every_font_can_print_a_price(path):
+    """A font without digits prints an empty box where the price should be, and nothing else would notice."""
+    from reportlab.pdfbase.ttfonts import TTFontFile
+
+    known = TTFontFile(str(path)).charToGlyph
+    missing = [c for c in "₹0123456789,.:%()/-•" if ord(c) not in known]
+    assert missing == (["₹"] if "Arabic" in path.stem else [])
+
+
+def test_the_rupee_sign_is_never_printed_in_a_font_without_it():
+    assert documents._fonts("₹1,250روپے") == [("NotoSans", "₹1,250"), ("NotoSansArabic", "روپے")]

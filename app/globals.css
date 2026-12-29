@@ -21,7 +21,8 @@
   --radius-xl: 16px;
   --radius-2xl: 18px;
   --font-sans: var(--font-anek), var(--font-anek-ml), var(--font-anek-hi), var(--font-anek-ta), var(--font-anek-te),
-    var(--font-anek-kn), var(--font-anek-bn), var(--font-anek-gu), var(--font-anek-pa), var(--font-anek-od), system-ui, sans-serif;
+    var(--font-anek-kn), var(--font-anek-bn), var(--font-anek-gu), var(--font-anek-pa), var(--font-anek-od), var(--font-noto-ur), var(--font-noto-sat),
+    var(--font-noto-mni), system-ui, sans-serif;
 }
 
 :root { color-scheme: dark; }
@@ -33,6 +34,8 @@ html { scroll-behavior: smooth; }
   html:has(main:not([style*="display: none"]) .screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), 100%); }
 }
 body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
+/* Urdu and Kashmiri read from the right. Each block takes its direction from its own words, so English stays put. */
+:is(:lang(ur), :lang(ks)) :is(p, h1, h2, h3, li, dt, dd, td, th, label, button, a, span, textarea), :is(p, li, span, h2):is([lang="ur"], [lang="ks"]) { unicode-bidi: plaintext; }
 ::selection { background: var(--color-volt); color: var(--color-obsidian); }
 :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 3px; border-radius: 6px; }
 button, [role="button"], summary, select { cursor: pointer; }

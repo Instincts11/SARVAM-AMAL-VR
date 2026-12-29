@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PEOPLE, slug, SOLUTIONS, startWith } from "@/lib/content";
-import { LANGUAGES, langTag } from "@/lib/languages";
+import { langTag, VOICED } from "@/lib/languages";
 import { Logo } from "./brand";
 
 const LINKS = [["/#product", "Product"], ["/use-cases", "Use cases"], ["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
@@ -61,7 +61,7 @@ export function SiteHeader() {
             {MENUS.map(([label, items]) => <Drop key={label} label={label} items={items} />)}
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk min-[85rem]:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />11 languages</Link>
+            <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk min-[85rem]:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />23 languages</Link>
             <Link href="/sign-in" className="btn hidden border border-volt/50 px-4 hover:bg-lift sm:inline-flex">Sign in</Link>
             <Link href="/workspace" className="btn btn-main">Get started<span className="-ml-1 hidden sm:inline">free</span><ArrowRight aria-hidden className="hidden size-4 sm:block" /></Link>
             <button className="icon-btn -mr-2 text-chalk lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
@@ -117,8 +117,8 @@ export function SiteFooter() {
         <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-2.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.45rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
       <section aria-label="Languages it speaks" className="sm:col-span-3 lg:col-span-1"><p className="font-semibold">Speaks your language</p>
-        <ul className="mt-3 grid grid-cols-3 gap-x-4 lg:mt-2.5">{LANGUAGES.map(([code, name]) => <li key={code} lang={langTag(code)} className="py-1.5 whitespace-nowrap text-muted lg:py-[0.45rem]">{name}</li>)}
-          <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">Hear them<ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
+        <ul className="mt-3 grid grid-cols-3 gap-x-4 lg:mt-2.5">{VOICED.map(([code, name]) => <li key={code} lang={langTag(code)} className="py-1.5 whitespace-nowrap text-muted lg:py-[0.45rem]">{name}</li>)}
+          <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">And 12 more<ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
       <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
     </footer>
   );

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { factText, plural, size } from "@/lib/format";
 import { transcribe, useRecorder, useT } from "@/lib/hooks";
+import { hasVoice } from "@/lib/languages";
 import type { Check as CheckType, DocModel, Execution, Fact, FileInfo, Item, Question, Step, Value } from "@/lib/types";
 import { useToast } from "./providers";
 
@@ -41,7 +42,11 @@ export function MicButton({ language, mode, onText, big = false }: {
   );
 }
 
-export function SpeakButton({ text, language }: { text: string; language: string }) {
+export function SpeakButton(props: { text: string; language: string }) {
+  return hasVoice(props.language) ? <Speaking {...props} /> : null;
+}
+
+function Speaking({ text, language }: { text: string; language: string }) {
   const t = useT();
   const toast = useToast();
   const audio = useRef<HTMLAudioElement | null>(null);

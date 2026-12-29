@@ -30,7 +30,7 @@ function Sheet({ title }: { title: string }) {
 const DAYS = Array.from({ length: 21 }, (_, i) => i);
 type Feature = { icon: typeof Mic; name: string; text: string; href: string; art: ReactNode };
 const FEATURES: Feature[] = [
-  { icon: Mic, name: "Talk in your language", text: "Voice or text, in eleven languages.", href: "/languages", art: <Wave className="h-14 w-[4.6rem]" /> },
+  { icon: Mic, name: "Talk in your language", text: "Voice or text, in 23 languages.", href: "/languages", art: <Wave className="h-14 w-[4.6rem]" /> },
   { icon: FileText, name: "Understand documents", text: "Read the details in PDFs, photos and bills.", href: "/workspace", art: <Sheet title="INVOICE" /> },
   { icon: CalendarDays, name: "Plan and organise", text: "Study plans, work schedules and daily to-dos.", href: startWith("Create a realistic study schedule for my exams"), art: <span aria-hidden className="grid w-[5.4rem] grid-cols-7 gap-[3px] rounded-md border border-line bg-obsidian p-2"><span className="col-span-7 mb-0.5 text-[0.6rem] font-semibold">January</span>{DAYS.map((d) => <span key={d} className={`aspect-square rounded-[2px] ${d === 10 ? "bg-volt shadow-[0_0_8px_#d5ff36]" : d % 7 === 6 ? "bg-line" : "bg-edge/70"}`} />)}</span> },
   { icon: Layers, name: "Create business outputs", text: "Quotations, invoices, reports and more.", href: startWith("Make a quotation for twenty office chairs"), art: <Sheet title="Quotation" /> },

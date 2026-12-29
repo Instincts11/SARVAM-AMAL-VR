@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { ShotTabs } from "@/components/shot-tabs";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { Registers, VoiceWall } from "@/features/site-voices";
-import { LANGUAGES, langTag, TWENTY } from "@/lib/languages";
+import { langTag, TWENTY, VOICED } from "@/lib/languages";
 import languagesDashboard from "@/public/shots/languages-dashboard.webp";
 import languagesQuestion from "@/public/shots/languages-question.webp";
 import languagesTemplates from "@/public/shots/languages-templates.webp";
 
-export const metadata: Metadata = { title: "Languages", description: "SAKSHAM listens, asks, speaks and writes documents in eleven Indian languages. Hear each one." };
+export const metadata: Metadata = { title: "Languages", description: "SAKSHAM listens, asks, speaks and writes documents in all 22 scheduled languages of India, and English." };
 
 const WAYS = [
   ["Speak", "Saaras writes down what you say and works out which language it was. If it is not sure, you are asked to check the words."],
   ["Read", "Menus, questions, plans and guidance. Sarvam translates the interface the first time a language is used, then remembers it."],
-  ["Listen", "Bulbul reads replies aloud, with a voice made for each language. You choose the speed."],
+  ["Listen", "Bulbul reads replies aloud in eleven of them, with a voice made for each. You choose the speed."],
   ["Share", "Labels in your PDF and spreadsheet come out in your language, with conjuncts and vowel signs drawn correctly."],
 ];
 
@@ -22,7 +22,7 @@ export default function Page() {
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
         <section className="screen"><div className="wrap max-lg:pt-14">
-          <div className="mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-7 lg:grid-cols-12"><h1 className="h0 lg:col-span-8">Think in yours.</h1><p className="text-xl text-soft lg:col-span-4">Paperwork is hard enough without translating it in your head. Press a letter to hear its language.</p></div>
+          <div className="mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-7 lg:grid-cols-12"><h1 className="h0 lg:col-span-8">Think in yours.</h1><p className="text-xl text-soft lg:col-span-4">All 22 languages in the Eighth Schedule of the Constitution, and English. Press a letter to hear one.</p></div>
           <VoiceWall />
         </div></section>
 
@@ -35,7 +35,7 @@ export default function Page() {
 
         <section className="screen"><div className="wrap">
           <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Twenty is always twenty</h2><p className="text-xl text-dim lg:col-span-5">Write a number in any script and it counts as the same fact. If a translation ever changes a figure, the translation is thrown away.</p></div>
-          <ul className="mt-16 grid grid-cols-3 items-baseline gap-x-4 gap-y-8 sm:grid-cols-4 lg:mt-24 lg:flex lg:justify-between">{LANGUAGES.map(([c, , en], i) => <li key={c} className="text-center"><span lang={langTag(c)} className={`block text-[clamp(3.4rem,6.3vw,5.8rem)] leading-[1.15] font-medium tracking-tight ${i ? "" : "text-volt"}`}>{TWENTY[i]}</span><span className="text-dim">{en}</span></li>)}</ul>
+          <ul className="mt-16 grid grid-cols-3 items-baseline gap-x-4 gap-y-8 sm:grid-cols-4 lg:mt-24 lg:flex lg:justify-between">{VOICED.map(([c, , en], i) => <li key={c} className="text-center"><span lang={langTag(c)} className={`block text-[clamp(3.4rem,6.3vw,5.8rem)] leading-[1.15] font-medium tracking-tight ${i ? "" : "text-volt"}`}>{TWENTY[i]}</span><span className="text-dim">{en}</span></li>)}</ul>
         </div></section>
 
         <section className="tone-chalk screen"><div className="wrap grid items-center gap-x-20 gap-y-16 lg:grid-cols-12">
@@ -55,10 +55,10 @@ export default function Page() {
         ]} /></section>
 
         <section className="screen"><div className="wrap">
-          <h2 className="hx">All eleven, all the way through</h2>
+          <h2 className="hx">All twenty-three, all the way through</h2>
           <dl className="mt-16 lg:mt-9">{WAYS.map(([k, v]) => <div key={k} className="grid items-baseline gap-x-12 gap-y-3 border-t border-rule py-8 lg:grid-cols-12 lg:items-center lg:py-4"><dt className="hx lg:col-span-6">{k}</dt><dd className="max-w-xl text-xl text-dim lg:col-span-6">{v}</dd></div>)}</dl>
         </div></section>
-        <Closing title="Say it your way." text="Type in any of the eleven languages, or open the workspace and use the microphone." />
+        <Closing title="Say it your way." text="Type in any of the twenty-three languages, or open the workspace and use the microphone." />
       </main>
       <SiteFooter />
     </>

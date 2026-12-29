@@ -3,7 +3,7 @@
 import { LoaderCircle, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { LANGUAGES, LETTERS, langTag } from "@/lib/languages";
+import { LETTERS, langTag, UNVOICED, VOICED } from "@/lib/languages";
 
 /** Every script's first letter. Press one and Sarvam translates a greeting and says it. */
 export function VoiceWall() {
@@ -33,7 +33,7 @@ export function VoiceWall() {
   return (
     <div>
       <ul className="grid grid-cols-3 border-t border-l border-line sm:grid-cols-4 lg:grid-cols-6">
-        {LANGUAGES.map(([c, name, en], i) => (
+        {VOICED.map(([c, name, en], i) => (
           <li key={c} className="@container min-w-0 border-r border-b border-line">
             <button lang={langTag(c)} aria-label={`Hear ${en}`} aria-pressed={code === c} onClick={() => void play(c)} className="group relative flex aspect-[4/5] w-full lg:aspect-auto lg:h-[11rem] flex-col justify-between overflow-hidden p-3 text-left transition-colors duration-200 hover:bg-coal aria-pressed:bg-volt aria-pressed:text-obsidian sm:p-5 lg:p-4">
               <span aria-hidden className="grid flex-1 place-items-center leading-none font-medium transition-transform duration-300 group-hover:-translate-y-1" style={{ fontSize: `min(${c === "ml-IN" ? 50 : c === "ta-IN" ? 56 : 66}cqw, 6rem)` }}>{LETTERS[i]}</span>
@@ -44,7 +44,7 @@ export function VoiceWall() {
         <li className="hidden border-r border-b border-line lg:block"><p className="flex h-full items-end p-5 text-muted">Press a letter to hear a greeting.</p></li>
       </ul>
       <div className="flex min-h-56 flex-col justify-center py-10 lg:min-h-32 lg:py-2" aria-live="polite">
-        {!code ? <p className="hy text-muted">One first letter, ten scripts.</p> : <>
+        {!code ? <p className="text-xl leading-relaxed text-muted">Twelve more can be typed, spoken to and translated, and wait only for a voice: {UNVOICED.map(([c, n], i) => <span key={c}>{i > 0 && ", "}<bdi lang={langTag(c)} className="text-soft">{n}</bdi></span>)}.</p> : <>
           <p lang={langTag(code)} className="hy !leading-[1.5]">{state.text || "…"}</p>
           {state.error ? <p className="mt-3 text-lg text-warn">{state.error}</p> : <p className="mt-3 flex items-center gap-2 text-lg text-muted">{state.busy && <LoaderCircle className="size-5 animate-spin" />}{state.busy ? (state.text ? "Bulbul is getting ready to speak" : "Mayura is translating") : "Translated by Mayura, spoken by Bulbul"}</p>}
         </>}

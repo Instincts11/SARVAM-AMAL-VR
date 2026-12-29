@@ -14,7 +14,7 @@ import { StageWalk } from "@/features/site-stages";
 import { SOLUTIONS, startWith } from "@/lib/content";
 
 const FACTS = [
-  [AudioLines, "11 languages", "English and ten Indian languages"], [Zap, "10 complete jobs", "From request to finished file"],
+  [AudioLines, "23 languages", "All 22 scheduled, and English"], [Zap, "10 complete jobs", "From request to finished file"],
   [Users, "For everyone", "Students to entrepreneurs"], [ShieldCheck, "Execution with proof", "Checked, downloadable results"],
 ] as const;
 const DOES = ["Understands what you mean, and quotes your words", "Asks if anything is missing", "Carries out every step you approve", "Checks the result before it says “done”"];

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import uuid
 from typing import Annotated, Any
 
@@ -25,11 +26,15 @@ from .common import dump, execution_brief, execution_out, file_out, own
 router = APIRouter(prefix="/api", tags=["workspace"])
 
 SCRIPT_LANGUAGE = ((0x0D00, "ml-IN"), (0x0C80, "kn-IN"), (0x0C00, "te-IN"), (0x0B80, "ta-IN"), (0x0B00, "od-IN"),
-                   (0x0A80, "gu-IN"), (0x0A00, "pa-IN"), (0x0980, "bn-IN"), (0x0900, "hi-IN"))
+                   (0x0A80, "gu-IN"), (0x0A00, "pa-IN"), (0x0980, "bn-IN"), (0x0900, "hi-IN"),
+                   (0x0600, "ur-IN"), (0x0680, "ur-IN"), (0x1C50, "sat-IN"), (0xABC0, "mni-IN"))
+# Languages that share a script with the one named above.
+SAME_SCRIPT = {"hi-IN": {"mr-IN", "ne-IN", "kok-IN", "mai-IN", "doi-IN", "brx-IN", "sa-IN", "sd-IN"},
+               "bn-IN": {"as-IN"}, "ur-IN": {"ks-IN"}}
 
 
 def detect_language(text: str, default: str) -> str:
-    """The script identifies most Indian languages. Hindi and Marathi share one, so prefer the user's setting."""
+    """The script identifies most Indian languages. Where several share one, prefer the user's setting."""
     counts: dict[str, int] = {}
     for ch in text:
         for start, code in SCRIPT_LANGUAGE:
@@ -38,7 +43,9 @@ def detect_language(text: str, default: str) -> str:
     if not counts:
         return default
     best = max(counts, key=counts.get)
-    return "mr-IN" if best == "hi-IN" and default == "mr-IN" else best
+    if best == "bn-IN" and re.search("[ৰৱ]", text):  # letters that only Assamese uses
+        return "as-IN"
+    return default if default in SAME_SCRIPT.get(best, ()) else best
 
 
 def message_out(m: Message) -> dict:

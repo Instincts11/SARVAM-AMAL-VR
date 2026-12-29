@@ -12,6 +12,7 @@ from pathlib import Path
 
 import uharfbuzz
 from docx import Document
+from docx.oxml import OxmlElement
 from docx.shared import Pt, RGBColor
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -23,7 +24,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics, ttfonts
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from ..core.config import BACKEND_DIR
 
@@ -34,11 +35,14 @@ SCRIPTS = (
     (0x0A00, 0x0A7F, "NotoSansGurmukhi"), (0x0A80, 0x0AFF, "NotoSansGujarati"),
     (0x0B00, 0x0B7F, "NotoSansOriya"), (0x0B80, 0x0BFF, "NotoSansTamil"),
     (0x0C00, 0x0C7F, "NotoSansTelugu"), (0x0C80, 0x0CFF, "NotoSansKannada"),
-    (0x0D00, 0x0D7F, "NotoSansMalayalam"),
+    (0x0D00, 0x0D7F, "NotoSansMalayalam"), (0x0600, 0x06FF, "NotoSansArabic"), (0x0750, 0x077F, "NotoSansArabic"),
+    (0x1C50, 0x1C7F, "NotoSansOlChiki"), (0xAAE0, 0xAAFF, "NotoSansMeeteiMayek"),
+    (0xABC0, 0xABFF, "NotoSansMeeteiMayek"),
 )
 HB_SCRIPTS = {"NotoSansDevanagari": "Deva", "NotoSansBengali": "Beng", "NotoSansGurmukhi": "Guru",
               "NotoSansGujarati": "Gujr", "NotoSansOriya": "Orya", "NotoSansTamil": "Taml", "NotoSansTelugu": "Telu",
-              "NotoSansKannada": "Knda", "NotoSansMalayalam": "Mlym"}
+              "NotoSansKannada": "Knda", "NotoSansMalayalam": "Mlym", "NotoSansArabic": "Arab",
+              "NotoSansOlChiki": "Olck", "NotoSansMeeteiMayek": "Mtei"}
 
 
 class _Buffer(uharfbuzz.Buffer):
@@ -91,7 +95,13 @@ def _fonts(word: str) -> list[tuple[str, str]]:
             runs[-1][0], runs[-1][1] = runs[-1][0] or name or "", runs[-1][1] + ch
         else:  # two Indian scripts in one word: rare, and only readable as two words
             runs.append([name, ch])
-    return [(n or "NotoSans", t) for n, t in runs]
+    out = []
+    for n, t in runs:
+        if n == "NotoSansArabic" and "₹" in t:  # the one sign that font does not have
+            out += [("NotoSans" if part[0] == "₹" else n, part) for part in re.split(r"(₹[\d,.]*)", t) if part]
+        else:
+            out.append((n or "NotoSans", t))
+    return out
 
 
 def _markup(text: str, bold: bool = False) -> str:
@@ -104,6 +114,63 @@ def _markup(text: str, bold: bool = False) -> str:
     return "<br/>".join(lines)
 
 
+def _right_to_left(text: str) -> bool:
+    return any(_script(c) == "NotoSansArabic" for c in str(text))
+
+
+class _Rtl(Flowable):
+    """Urdu and Kashmiri. HarfBuzz joins the letters of a word, but the PDF library places words left to right.
+    So lines are broken here, and the words of each line are put in reading order from the right. Figures and
+    English words next to each other keep their own order."""
+
+    def __init__(self, text: str, style: ParagraphStyle, bold: bool):
+        super().__init__()
+        self.text, self.style, self.bold = str(text), style, bold
+
+    def getSpaceBefore(self):
+        return self.style.spaceBefore
+
+    def getSpaceAfter(self):
+        return self.style.spaceAfter
+
+    def _lines(self, width: float) -> list[str]:
+        weight, size = "Bold" if self.bold else "Regular", self.style.fontSize
+
+        def wide(word: str) -> float:
+            return sum(pdfmetrics.stringWidth(t, f"{n}-{weight}", size) for n, t in _fonts(word))
+
+        lines: list[list[str]] = []
+        for paragraph in self.text.split("\n"):
+            lines.append([])
+            left = width
+            for word in paragraph.split():
+                need = wide(word) + size * 0.3
+                if lines[-1] and need > left:
+                    lines.append([])
+                    left = width
+                lines[-1].append(word)
+                left -= need
+        out = []
+        for line in lines:
+            runs: list[list[str]] = []
+            for word in line:
+                if runs and not _right_to_left(word) and not _right_to_left(runs[-1][-1]):
+                    runs[-1].append(word)
+                else:
+                    runs.append([word])
+            out.append(" ".join(w for run in reversed(runs) for w in run))
+        return out
+
+    def wrap(self, width, height):
+        style = ParagraphStyle(self.style.name + "rtl", self.style, alignment=TA_RIGHT, spaceBefore=0, spaceAfter=0)
+        self._inside = Paragraph(_markup("\n".join(self._lines(width)), self.bold), style)
+        self.width, self.height = self._inside.wrap(width, height)
+        return self.width, self.height
+
+    def draw(self):
+        self._inside.drawOn(self.canv, 0, 0)
+
+
 def _style(size: float, colour: str = INK, **kw) -> ParagraphStyle:
     return ParagraphStyle(f"s{size}{colour}{sorted(kw.items())}", fontName="NotoSans-Regular", fontSize=size,
                           leading=size * 1.55, textColor=colors.HexColor(colour), shaping=1, **kw)
@@ -114,7 +181,7 @@ def render_pdf(doc: dict) -> bytes:
     body, small, right = _style(10), _style(8.5, MUTED), _style(10, alignment=TA_RIGHT)
 
     def p(text, style=body, bold=False):
-        return Paragraph(_markup(text, bold), style)
+        return _Rtl(text, style, bold) if _right_to_left(text) else Paragraph(_markup(text, bold), style)
 
     width = A4[0] - 36 * mm
     story = [p(doc["title"], _style(21, INK, spaceAfter=2), True)]
@@ -196,6 +263,13 @@ def render_docx(doc: dict) -> bytes:
         d.add_paragraph(f"{k}: {v}")
     if doc.get("footer"):
         d.add_paragraph(doc["footer"])
+    cells = [p for t in d.tables for row in t.rows for cell in row.cells for p in cell.paragraphs]
+    for para in [*d.paragraphs, *cells]:
+        if _right_to_left(para.text):  # tells Word to set the paragraph from the right
+            para._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+            for run in para.runs:
+                if _right_to_left(run.text):
+                    run._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
     out = io.BytesIO()
     d.save(out)
     return out.getvalue()
@@ -219,6 +293,7 @@ def _sheet(title: str, columns: list[str], widths: list[int]):
         cell.font, cell.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor=INK[1:])
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A4"
+    ws.sheet_view.rightToLeft = _right_to_left(" ".join([title, *columns]))
     return wb, ws
 
 
