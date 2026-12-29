@@ -1,31 +1,45 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Closing, PageHero, SiteFooter, SiteHeader } from "@/components/site";
-import { jobOf, PEOPLE } from "@/lib/content";
+import { Closing, SiteFooter, SiteHeader } from "@/components/site";
+import { Artefact } from "@/features/site-artefacts";
+import { jobOf, PEOPLE, slug, startWith } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Use cases", description: "How shopkeepers, students, teachers, farmers and freelancers can use SAKSHAM." };
-const slug = (s: string) => s.toLowerCase().replaceAll(" ", "-");
+export const metadata: Metadata = { title: "Use cases", description: "One ordinary day with a farmer, a shopkeeper, a teacher, a student and others who use SAKSHAM." };
+
+/** Position on a line from 5 in the morning to midnight. */
+const at = (time: string) => { const [h, m] = time.split(":").map(Number); return ((h + m / 60 - 5) / 19) * 100; };
 
 export default function Page() {
   return (
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <PageHero title="Real work, for real people"><p>You should not need to learn a new tool to get a quotation out of the door. These are the people SAKSHAM was designed around, and the jobs it can finish for them.</p></PageHero>
-        <nav aria-label="People" className="border-y border-line"><ul className="wrap flex flex-wrap gap-x-8 gap-y-1 py-4">{PEOPLE.map((p) => <li key={p.who}><a href={`#${slug(p.who)}`} className="inline-block py-2 text-muted transition-colors hover:text-volt">{p.who}</a></li>)}</ul></nav>
-        {PEOPLE.map((p) => (
-          <section key={p.who} id={slug(p.who)} className="scroll-mt-16 border-b border-line even:bg-coal">
-            <div className="wrap grid gap-x-12 gap-y-10 py-20 lg:grid-cols-12 lg:py-28">
-              <div className="lg:col-span-5"><p className="text-lg font-semibold text-volt">{p.who}</p><h2 className="hx mt-3">{p.title}</h2></div>
-              <div className="lg:col-span-7">
-                <p className="lead">{p.story}</p>
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-card p-5"><p className="text-lg font-semibold">“{p.ask}”</p><Link href={`/workspace?q=${encodeURIComponent(p.ask)}`} className="btn btn-main" aria-label={`Try: ${p.ask}`}>Try this</Link></div>
-                <ul className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-3">{p.jobs.map((k) => { const j = jobOf(k)!; return <li key={k} className="border-t border-line pt-4"><h3 className="h3">{j.name}</h3><ul className="mt-2 space-y-1.5 text-sm text-muted">{j.get.map((g) => <li key={g}>{g}</li>)}</ul></li>; })}</ul>
+        <section className="wrap flex min-h-[min(56rem,100svh)] flex-col pt-36 pb-14 sm:pt-44">
+          <h1 className="h0">One ordinary <br />Tuesday.</h1>
+          <p className="mt-8 max-w-2xl text-xl text-soft sm:text-2xl">Seven people, seven pieces of work they would rather not do. These stories are examples. The jobs in them are real, and you can start any of them.</p>
+          <nav aria-label="Times of day" className="mt-auto pt-20">
+            <ul className="relative flex flex-wrap gap-2 lg:block lg:h-28 lg:border-t-2 lg:border-chalk">{PEOPLE.map((p) => (
+              <li key={p.who} className="lg:absolute lg:top-0" style={{ left: `${at(p.time)}%` }}><a href={`#${slug(p.who)}`} className="group flex min-h-11 items-center gap-2 rounded-full border border-line px-4 lg:block lg:rounded-none lg:border-0 lg:px-0"><span aria-hidden className="hidden h-6 w-0.5 bg-chalk transition-all group-hover:h-10 group-hover:bg-volt lg:block" /><span className="font-semibold tabular-nums transition-colors group-hover:text-volt lg:mt-2 lg:block lg:text-2xl">{p.time}</span><span className="text-muted">{p.who}</span></a></li>
+            ))}</ul>
+          </nav>
+        </section>
+
+        {PEOPLE.map((p, n) => (
+          <section key={p.who} id={slug(p.who)} className={`tone-${p.tone}`}>
+            <div className="wrap band">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2"><p className="figure text-[clamp(5rem,17vw,18rem)] !tracking-[-0.055em]">{p.time}</p><p className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.who}</p></div>
+              <div className="mt-12 grid gap-x-16 gap-y-14 lg:mt-20 lg:grid-cols-12">
+                <div className={`lg:col-span-6 ${n % 2 ? "lg:order-2 lg:col-start-7" : ""}`}>
+                  <h2 className="hx">{p.title}</h2><p className="mt-8 max-w-xl text-xl text-dim">{p.story}</p>
+                  <Link href={startWith(p.ask)} aria-label={`Try: ${p.ask}`} className="group mt-10 flex max-w-xl items-center justify-between gap-6 rounded-2xl rounded-bl-none border-2 border-[var(--fg)] p-5 transition-colors hover:bg-[var(--fg)] hover:text-[var(--bg)] sm:p-6"><span className="text-xl font-semibold tracking-tight sm:text-2xl">“{p.ask}”</span><span className="shrink-0 font-semibold underline underline-offset-4">Try it</span></Link>
+                </div>
+                <div className={`lg:col-span-6 ${n % 2 ? "lg:order-1" : ""}`}><Artefact job={p.jobs[0]} className="settle" /></div>
               </div>
+              <ul className="mt-16 grid gap-x-12 sm:grid-cols-3 lg:mt-24">{p.jobs.map((k) => { const j = jobOf(k)!; return <li key={k} className="border-t border-rule py-6"><h3 className="text-xl font-semibold tracking-tight">{j.name}</h3><ul className="mt-2 space-y-1 text-dim">{j.get.map((g) => <li key={g}>{g}</li>)}</ul></li>; })}</ul>
             </div>
           </section>
         ))}
-        <Closing title="Your work is not on the list?" text="Describe it anyway. If it is a job SAKSHAM can do, it will ask you what it needs. If not, it will say so." />
+        <Closing title="And your Tuesday?" text="Describe it. If it is a job SAKSHAM can do, it will ask for what it needs. If not, it will say so." />
       </main>
       <SiteFooter />
     </>

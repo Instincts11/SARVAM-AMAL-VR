@@ -1,24 +1,35 @@
+import { Check, Mic } from "lucide-react";
 import type { Metadata } from "next";
-import { Closing, PageHero, SiteFooter, SiteHeader, Split } from "@/components/site";
+import { Closing, SiteFooter, SiteHeader } from "@/components/site";
+import { ProofLab } from "@/features/site-proof";
 import { PRODUCTS, STAGES } from "@/lib/content";
 
 export const metadata: Metadata = { title: "How it works", description: "How SAKSHAM turns one spoken sentence into finished, checked work without inventing facts." };
 
-const EXAMPLE = [
-  ["Item", "Office chair", "twenty office chairs", true, "Kept"],
-  ["Quantity", "20", "twenty office chairs", true, "Kept. “Twenty” and 20 are the same number."],
-  ["Price each", "₹3,999", "none", false, "Dropped. No price was mentioned, so you are asked."],
-  ["Customer", "Acme Ltd", "Acme Ltd", false, "Dropped. Those words are not in the request."],
-] as const;
+const TONES = ["tone-lime", "tone-lift", "tone-chalk", "tone-stone", "tone-coal", "tone-lime"];
+const line = "flex items-center gap-3 border-t border-rule py-4 text-lg sm:text-xl";
+const SCENES = [
+  <div key="ask" className="flex h-full min-h-56 items-center gap-1.5 sm:gap-2">{[18, 34, 62, 40, 78, 96, 58, 84, 44, 70, 30, 52, 88, 64, 36, 74, 48, 26, 56, 38, 20, 12].map((h, i) => <span key={i} className="flex-1 rounded-full bg-obsidian" style={{ height: `${h * 0.6}%`, minHeight: h * 1.5 }} />)}<span className="ml-3 grid size-16 shrink-0 place-items-center rounded-full bg-obsidian text-volt"><Mic className="size-7" /></span></div>,
+  <p key="understand" className="hy !leading-[1.6]">Make a <span className="proof">quotation</span> for <span className="proof">twenty</span> <span className="proof">office chairs</span></p>,
+  <div key="clarify"><p className="w-fit rounded-2xl rounded-bl-none bg-volt px-6 py-4 text-2xl font-semibold sm:text-3xl">What is the price of one chair?</p><p className="mt-4 ml-auto w-fit rounded-2xl rounded-br-none bg-obsidian px-6 py-4 text-2xl font-semibold text-chalk sm:text-3xl">₹4,500</p></div>,
+  <ul key="plan" className="border-b border-rule">{[["Office chair, 20 × ₹4,500", "₹90,000"], ["GST 18%", "₹16,200"], ["Total", "₹1,06,200"]].map(([k, v]) => <li key={k} className={`${line} justify-between last:font-bold`}><span>{k}</span><span className="tabular-nums">{v}</span></li>)}</ul>,
+  <ul key="execute" className="border-b border-rule">{[["Work out the totals", 100], ["Create the PDF", 100], ["Create the spreadsheet", 45]].map(([k, v]) => <li key={k} className="border-t border-rule py-4 text-lg sm:text-xl">{k}<span className="mt-3 block h-1.5 rounded-full bg-line"><span className="block h-1.5 rounded-full bg-volt" style={{ width: `${v}%` }} /></span></li>)}</ul>,
+  <ul key="verify" className="border-b border-rule">{["The PDF opens", "Every price is inside it", "The total matches, worked out a second way"].map((k) => <li key={k} className={`${line} font-semibold`}><span className="grid size-8 shrink-0 place-items-center rounded-full bg-obsidian text-volt"><Check className="size-4" strokeWidth={4} /></span>{k}</li>)}</ul>,
+];
 const ROLES = [
-  ["Which job is this?", "Two models read it, and Prism settles a disagreement", "Only the ten listed jobs are allowed"],
-  ["What are the details?", "Sarvam 105B suggests, with a quote for each", "Checks each quote against your words"],
+  ["Which job is this?", "Two models read it. Prism settles a disagreement.", "Allows only the ten listed jobs"],
+  ["What are the details?", "Suggests them, with a quote for each", "Checks each quote against your words"],
   ["What is missing?", "Not involved", "Compares the details with what the job needs"],
   ["What is the total?", "Not involved", "Decimal arithmetic, worked out twice"],
   ["When does each task fall?", "Not involved", "Fits the work into your dates and hours"],
-  ["What should the text say?", "Sarvam 105B writes, another model reviews", "Marks any figure you did not supply"],
-  ["Is it finished?", "Prism gives its opinion", "Opens files and reads tasks back"],
+  ["What should the text say?", "One model writes and another reviews", "Marks any figure you did not supply"],
+  ["Is it finished?", "Prism gives its opinion", "Opens the files and reads the tasks back"],
 ];
+/** The stages each product takes part in, by position in STAGES. */
+const WHERE: Record<string, number[]> = {
+  "Saaras": [0], "Dictate": [0], "Document AI": [0], "Sarvam 105B": [1, 4], "Token Factory": [1, 4], "Sarvam Prism": [1, 5],
+  "Mayura / Sarvam Translate": [2, 3, 4], "Bulbul": [2, 3],
+};
 const CARE = [
   ["If Sarvam is busy", "Safe requests are tried again after a growing pause. If the main model is still unavailable, a Token Factory model takes over. You never lose what you have typed."],
   ["If a step fails", "Finished steps are kept. “Try again” continues from the one that failed, so nothing is made twice."],
@@ -32,37 +43,56 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <PageHero title="From a sentence to finished work"><p>Language models are good at understanding people and poor at admitting what they do not know. SAKSHAM lets the model read, and lets ordinary code decide what counts as a fact.</p></PageHero>
+        <section className="wrap pt-36 pb-24 sm:pt-44 lg:pb-40">
+          <h1 className="h0">Try to fool it.</h1>
+          <p className="mt-8 mb-16 max-w-2xl text-xl text-soft sm:text-2xl lg:mb-24">Language models are good at understanding people and poor at admitting what they do not know. So SAKSHAM lets the model read, and lets ordinary code decide what counts as a fact.</p>
+          <ProofLab />
+          <p className="mt-6 max-w-2xl text-muted">This is a small version of the check, running in your browser. The real one also reads number words, lakhs and crores, and the numerals of every script. Neither contains any AI, so there is nothing to talk round.</p>
+        </section>
 
-        <section className="border-y border-line bg-coal"><div className="wrap band">
-          <div className="mb-12 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">One request, four claims</h2><p className="lead lg:col-span-5 lg:self-end">Someone says: “Make a quotation for twenty office chairs.” Suppose the model replies with the four details below.</p></div>
-          <table className="compare">
-            <thead className="text-muted"><tr>{["Detail", "The model says", "Its evidence", "What the code decides"].map((h) => <th key={h} className="font-medium">{h}</th>)}</tr></thead>
-            <tbody>{EXAMPLE.map(([k, v, e, ok, why]) => <tr key={k}><th scope="row" className="font-medium text-muted">{k}</th><td className={`text-xl font-semibold ${ok ? "" : "text-muted line-through decoration-bad decoration-2"}`}>{v}</td><td>{ok ? <span className="proof">{e}</span> : <span className="text-muted">{e}</span>}</td><td className={`${ok ? "text-volt" : "text-warn"}`}>{why}</td></tr>)}</tbody>
-          </table>
-          <p className="mt-8 max-w-2xl text-muted">The check compares text, digits, Indian numerals and number words. It contains no AI, so it cannot be talked into anything.</p>
+        <section id="stages" className="border-t border-rule"><div className="wrap band">
+          <h2 className="hx max-w-[12ch]">Six stages, all in the open</h2>
+          <p className="mt-6 mb-16 max-w-xl text-xl text-dim lg:mb-24">Every job takes the same path. You can see where it is, what it knows and what it is about to do.</p>
+          <ol className="space-y-5">{STAGES.map((s, i) => (
+            <li key={s.name} className={`${TONES[i]} grid gap-x-16 gap-y-10 rounded-2xl p-7 sm:p-12 lg:min-h-[32rem] lg:grid-cols-2 lg:p-16 [@media(min-width:64rem)_and_(min-height:44rem)]:sticky [@media(min-width:64rem)_and_(min-height:44rem)]:top-20`}>
+              <div className="flex flex-col"><h3 className="hx">{s.name}</h3><p className="mt-4 text-xl font-semibold sm:text-2xl">{s.short}</p><p className="mt-6 max-w-lg text-lg text-dim lg:mt-auto">{s.long}</p></div>
+              <div className="flex flex-col justify-center">{SCENES[i]}</div>
+            </li>
+          ))}</ol>
         </div></section>
 
-        <Split title="The six stages in detail" intro="Every job follows the same path. You can open the full record of a task later and see each stage with its time.">
-          <ol>{STAGES.map((s, i) => <li key={s.name} className="settle grid grid-cols-[3rem_1fr] gap-x-6 border-t border-line py-8 last:border-b sm:grid-cols-[5rem_1fr]"><span className="figure text-4xl text-volt sm:text-5xl">{i + 1}</span><div><h3 className="text-2xl font-semibold tracking-tight">{s.name}</h3><p className="mt-3 max-w-xl text-lg text-soft">{s.long}</p></div></li>)}</ol>
-        </Split>
+        <section className="relative lg:bg-[linear-gradient(90deg,var(--color-coal)_50%,var(--color-chalk)_50%)]">
+          <h2 className="sr-only">Who decides what</h2>
+          <div className="wrap grid lg:grid-cols-2 lg:py-36">
+            <p aria-hidden className="hx pt-24 lg:pt-0">The model reads</p><p aria-hidden className="hx pb-10 lg:pb-0 lg:pl-16 lg:text-obsidian">The code decides</p>
+          </div>
+          <dl className="wrap pb-24 lg:pb-36">{ROLES.map(([q, m, c]) => (
+            <div key={q} className="grid border-t border-line py-7 lg:grid-cols-2 lg:border-0 lg:py-0">
+              <dt className="text-xl font-semibold tracking-tight lg:col-start-1 lg:border-t lg:border-line lg:pt-7 lg:pr-16">{q}</dt>
+              <dd className="mt-1 text-lg text-muted lg:col-start-1 lg:mt-0 lg:pr-16 lg:pb-7"><span className="lg:sr-only">Model: </span>{m}</dd>
+              <dd className="mt-1 text-lg text-volt lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex lg:items-center lg:border-t lg:border-[#cfd1c3] lg:pl-16 lg:text-2xl lg:font-semibold lg:tracking-tight lg:text-obsidian"><span className="lg:sr-only">Code: </span>{c}</dd>
+            </div>
+          ))}</dl>
+        </section>
 
-        <section className="border-t border-line"><div className="wrap band">
-          <div className="mb-12 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Who decides what</h2><p className="lead lg:col-span-5 lg:self-end">Models handle language. Code handles facts, money, dates and permission.</p></div>
-          <table className="compare">
-            <thead><tr className="text-muted"><th className="font-medium">Question</th><th className="font-medium">The model</th><th className="font-medium text-volt">The code</th></tr></thead>
-            <tbody>{ROLES.map(([q, m, c]) => <tr key={q}><th scope="row" className="text-lg font-semibold">{q}</th><td className="text-muted">{m}</td><td>{c}</td></tr>)}</tbody>
-          </table>
+        <section id="sarvam" className="scroll-mt-16"><div className="wrap band">
+          <h2 className="hx max-w-[14ch]">Eight Sarvam products, each with a real job</h2>
+          <p className="mt-6 mb-16 max-w-xl text-xl text-dim lg:mb-24">Here is where each one works. In the app you can see how many requests it handled for you, including the ones that failed.</p>
+          <div aria-hidden className="mb-3 hidden grid-cols-12 gap-x-12 lg:grid"><div className="col-span-7 col-start-6 grid grid-cols-6">{STAGES.map((s) => <span key={s.name} className="text-dim">{s.name}</span>)}</div></div>
+          <ul className="border-b border-rule">{PRODUCTS.map((p) => (
+            <li key={p.name} className="grid items-center gap-x-12 gap-y-4 border-t border-rule py-7 lg:grid-cols-12">
+              <div className="lg:col-span-5"><h3 className="text-2xl font-semibold tracking-tight">{p.name}</h3><p className="mt-1 text-dim">{p.text}</p></div>
+              <div className="lg:col-span-7"><p className="text-hi lg:sr-only">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p>
+                <div aria-hidden className="hidden h-12 grid-cols-6 lg:grid">{STAGES.map((s, i) => <span key={s.name} className="flex items-center border-l border-rule">{WHERE[p.name].includes(i) && <span className="h-12 w-full bg-volt" />}</span>)}</div></div>
+            </li>
+          ))}</ul>
         </div></section>
 
-        <Split className="border-t border-line bg-coal" title="Sarvam, end to end" intro="Eight products take part. Each request is logged with the product, the time it took and whether it worked.">
-          <ul className="border-b border-line">{PRODUCTS.map((p) => <li key={p.name} className="settle grid gap-x-8 gap-y-2 border-t border-line py-6 sm:grid-cols-[14rem_1fr]"><div><h3 className="text-xl font-semibold tracking-tight">{p.name}</h3><p className="font-mono text-sm break-all text-muted">{p.model}</p></div><p className="text-soft">{p.text}</p></li>)}</ul>
-        </Split>
-
-        <Split className="border-t border-line" title="When things go wrong" intro="Networks drop, scans blur and people change their minds. These cases were planned for.">
-          <dl className="border-b border-line">{CARE.map(([k, v]) => <div key={k} className="border-t border-line py-6"><dt className="text-xl font-semibold tracking-tight">{k}</dt><dd className="mt-2 max-w-xl text-muted">{v}</dd></div>)}</dl>
-        </Split>
-        <Closing title="See it with your own request" text="Leave something out on purpose and watch it ask." />
+        <section className="tone-pale"><div className="wrap band grid gap-x-12 gap-y-14 lg:grid-cols-12">
+          <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start"><h2 className="hx">When things go wrong</h2><p className="mt-6 max-w-md text-xl text-dim">Networks drop, scans blur and people change their minds. These cases were planned for.</p></div>
+          <dl className="border-b border-rule lg:col-span-7">{CARE.map(([k, v]) => <div key={k} className="border-t border-rule py-8"><dt className="text-2xl font-semibold tracking-tight sm:text-3xl">{k}</dt><dd className="mt-3 max-w-xl text-lg text-dim">{v}</dd></div>)}</dl>
+        </div></section>
+        <Closing title="Now try it for real." text="Leave something out on purpose and watch it ask." />
       </main>
       <SiteFooter />
     </>

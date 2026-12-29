@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
-import { Closing, PageHero, SiteFooter, SiteHeader, Split } from "@/components/site";
+import { Closing, SiteFooter, SiteHeader } from "@/components/site";
+import { ApproveDemo } from "@/features/site-approve";
 import { TRUST } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Trust", description: "What SAKSHAM keeps, what it sends to Sarvam, and what it can never do." };
 
+/** `far` is how many stops the data travels: 2 is SAKSHAM, 3 is Sarvam. `kept` is whether SAKSHAM stores it. */
 const DATA = [
-  ["Your voice", "To Sarvam, to be written down", "Not kept. Only the text is saved."],
-  ["Your requests and answers", "To Sarvam, to understand, draft and translate", "Until you delete the conversation, or for the time you choose in Settings. The record of a task keeps your original request until you delete your account."],
-  ["Documents you attach", "To Sarvam Document AI, to be read", "The original is not kept. The text stays until you delete it."],
-  ["Files SAKSHAM makes", "Nowhere", "Until you delete your account"],
-  ["Your work and what you do", "To Sarvam, as background for your request", "Until you change it or delete your account"],
-  ["Your business name, or your name", "To Sarvam, when a draft needs a sender", "Until you change it or delete your account"],
-  ["Email and password", "Nowhere", "The password is stored only as an Argon2 hash"],
+  { what: "Your voice", far: 3, kept: false, why: "To be written down", stays: "Not kept. Only the text is saved." },
+  { what: "Your requests and answers", far: 3, kept: true, why: "To understand, draft and translate", stays: "Until you delete the conversation, or for the time you choose in Settings. The record of a task keeps your original request until you delete your account." },
+  { what: "Documents you attach", far: 3, kept: false, why: "To be read by Document AI", stays: "The original is not kept. The text stays until you delete it." },
+  { what: "Your work and what you do", far: 3, kept: true, why: "As background for your request", stays: "Until you change it or delete your account." },
+  { what: "Your name or business name", far: 3, kept: true, why: "When a draft needs a sender", stays: "Until you change it or delete your account." },
+  { what: "Files SAKSHAM makes", far: 2, kept: true, why: "", stays: "Until you delete your account." },
+  { what: "Email and password", far: 2, kept: true, why: "", stays: "Until you delete your account. The password is stored only as an Argon2 hash." },
 ];
 const LIMITS = [
-  ["It is not an expert", "SAKSHAM does not give tax, legal, medical or farming advice. GST uses one rate for the whole quotation, and you choose it."],
-  ["Lesson plans need a teacher", "Subject knowledge comes from the model. A second model reviews it, but you should read it before class."],
-  ["Reminders stay inside the app", "There is no SMS, email or WhatsApp delivery."],
-  ["Recordings are short", "One recording lasts up to 28 seconds. You can add as many as you need."],
-  ["It knows ten jobs", "If you ask for something else, it says so and does not pretend."],
+  ["It is not an expert.", "SAKSHAM does not give tax, legal, medical or farming advice. GST uses one rate for the whole quotation, and you choose it."],
+  ["Lesson plans need a teacher.", "Subject knowledge comes from the model. A second model reviews it, but you should read it before class."],
+  ["Reminders stay inside the app.", "There is no SMS, email or WhatsApp delivery."],
+  ["Recordings are short.", "One recording lasts up to 28 seconds. You can add as many as you need."],
+  ["It knows ten jobs.", "If you ask for something else, it says so and does not pretend."],
 ];
 
 export default function Page() {
@@ -26,19 +28,37 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <PageHero title="Control is not a setting"><p>It is how the product is built. This page explains what SAKSHAM can do, what it cannot do, and what happens to everything you give it.</p></PageHero>
-        <section className="border-t border-line bg-coal"><div className="wrap band">
-          <h2 className="hx mb-14 max-w-3xl">Six promises, and how each is kept</h2>
-          <dl className="border-b border-line">{TRUST.map((x) => <div key={x.title} className="settle grid gap-x-12 gap-y-3 border-t border-line py-8 lg:grid-cols-12"><dt className="text-2xl font-semibold tracking-tight lg:col-span-4">{x.title}</dt><dd className="text-lg text-soft lg:col-span-4">{x.text}</dd><dd className="text-muted lg:col-span-4">{x.more}</dd></div>)}</dl>
+        <section className="wrap pt-36 pb-24 sm:pt-44 lg:pb-40">
+          <h1 className="h0">Nothing happens until you say yes.</h1>
+          <p className="mt-8 mb-14 max-w-2xl text-xl text-soft sm:text-2xl lg:mb-20">Control is not a setting here. It is how the product is built. Press Approve and watch what changes, and what does not.</p>
+          <ApproveDemo />
+        </section>
+
+        <section className="tone-chalk"><div className="wrap band">
+          <h2 className="hx max-w-[13ch]">Six promises, and how each is kept</h2>
+          <dl className="mt-16 grid gap-x-16 lg:mt-24 lg:grid-cols-2">{TRUST.map((x) => <div key={x.title} className="settle border-t-2 border-obsidian pt-6 pb-16"><dt className="hy">{x.title}</dt><dd className="mt-5 max-w-xl text-xl">{x.text}</dd><dd className="mt-4 max-w-xl text-lg text-dim">{x.more}</dd></div>)}</dl>
         </div></section>
-        <section id="data" className="scroll-mt-16 border-t border-line"><div className="wrap band">
-          <div className="mb-12 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">What is sent, and what is kept</h2><p className="lead lg:col-span-5 lg:self-end">Sarvam is the only outside service that receives your content. SAKSHAM does not train a model with it.</p></div>
-          <table className="compare"><thead className="text-muted"><tr>{["What", "Where it goes", "How long it stays"].map((h) => <th key={h} className="font-medium">{h}</th>)}</tr></thead><tbody>{DATA.map(([a, b, c]) => <tr key={a}><th scope="row" className="w-1/4 text-lg font-semibold">{a}</th><td className="text-soft">{b}</td><td className="text-muted">{c}</td></tr>)}</tbody></table>
+
+        <section id="data" className="scroll-mt-16"><div className="wrap band">
+          <h2 className="hx max-w-[13ch]">How far your data travels</h2>
+          <p className="mt-6 mb-16 max-w-2xl text-xl text-dim lg:mb-24">Sarvam is the only outside service that receives your content. SAKSHAM does not train a model with it. A filled circle means it is stored there by SAKSHAM. A ring means it passes through.</p>
+          <div aria-hidden className="mb-4 hidden grid-cols-12 gap-x-12 text-dim lg:grid"><span className="col-span-5 col-start-4 flex justify-between"><span>You</span><span>SAKSHAM</span><span>Sarvam</span></span><span className="col-span-4">How long it stays</span></div>
+          <ul className="border-b border-rule">{DATA.map((d) => (
+            <li key={d.what} className="grid items-center gap-x-12 gap-y-4 border-t border-rule py-8 lg:grid-cols-12">
+              <h3 className="text-2xl font-semibold tracking-tight lg:col-span-3">{d.what}</h3>
+              <div className="lg:col-span-5"><div aria-hidden className="relative flex h-6 items-center justify-between"><span className="absolute inset-x-3 h-px bg-line" /><span className="absolute left-3 h-[3px] bg-volt" style={{ width: d.far === 3 ? "calc(100% - 1.5rem)" : "calc(50% - 0.75rem)" }} />
+                <span className="relative size-6 rounded-full bg-volt" /><span className={`relative size-6 rounded-full border-[3px] border-volt ${d.kept ? "bg-volt" : "bg-obsidian"}`} /><span className={`relative size-6 rounded-full border-[3px] bg-obsidian ${d.far === 3 ? "border-volt" : "border-line"}`} /></div>
+                <p className="mt-3 text-dim">{d.far === 3 ? <><span className="lg:sr-only">Goes to Sarvam. </span>{d.why}.</> : "Never leaves SAKSHAM."}</p></div>
+              <p className="text-lg text-soft lg:col-span-4">{d.stays}</p>
+            </li>
+          ))}</ul>
         </div></section>
-        <Split id="limits" className="border-t border-line" title="Known limits" intro="Better to read these here than to find out at a bad moment.">
-          <dl className="border-b border-line">{LIMITS.map(([k, v]) => <div key={k} className="border-t border-line py-6"><dt className="text-xl font-semibold tracking-tight">{k}</dt><dd className="mt-2 max-w-xl text-muted">{v}</dd></div>)}</dl>
-        </Split>
-        <Closing title="Try it without giving your email" text="Guest mode needs nothing from you. Guest work is removed after 14 days." />
+
+        <section id="limits" className="tone-stone scroll-mt-16"><div className="wrap band">
+          <h2 className="hx max-w-[12ch]">What it cannot do</h2><p className="mt-6 max-w-xl text-xl text-dim">Better to read this here than to find out at a bad moment.</p>
+          <dl className="mt-16 border-b border-rule lg:mt-24">{LIMITS.map(([k, v]) => <div key={k} className="grid items-baseline gap-x-12 gap-y-3 border-t border-rule py-8 lg:grid-cols-12"><dt className="hy lg:col-span-7">{k}</dt><dd className="text-lg text-dim lg:col-span-5">{v}</dd></div>)}</dl>
+        </div></section>
+        <Closing title="Try it without your email." text="Guest mode needs nothing from you. Guest work is removed after 14 days." />
       </main>
       <SiteFooter />
     </>
