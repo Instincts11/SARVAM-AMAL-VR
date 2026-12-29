@@ -15,7 +15,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 } },
     { name: "mobile", use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
   // Build first with BACKEND_URL=http://127.0.0.1:8100 (npm run build:e2e).
