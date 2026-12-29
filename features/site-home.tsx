@@ -1,79 +1,87 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, AudioLines, BellRing, CalendarCheck, Check, CircleCheck, FileText, Languages, Mic, Play, Send } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { JOBS, startWith } from "@/lib/content";
-import { Artefact } from "./site-artefacts";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Mark } from "@/components/brand";
+import { startWith } from "@/lib/content";
 
-const STORY = [
-  ["You say it once", "“Make a quotation for twenty office chairs.” That is all. No form, no template, no special words."],
-  ["It notices what you left out", "The chairs and the number are in your sentence. The price and the customer are not. An ordinary assistant might fill them in. SAKSHAM leaves the space empty."],
-  ["It asks, and you answer", "₹4,500 each, for Ravi Traders, with 18% GST. The questions come in your language, by text or read aloud."],
-  ["You see the total first", "Ordinary code works out the tax and the total. A language model never does the maths. Nothing is made until you approve."],
-  ["It checks its own work", "The finished PDF is opened again. Your price and the total are looked up inside it, and only then is the job marked done."],
+const NEEDS = ["ഒരു കസേരയുടെ വില എത്രയാണ്?", "GST എത്ര ശതമാനമാണ്?", "ഡെലിവറി ചാർജ് ഉണ്ടോ?"];
+const MADE = [
+  { icon: FileText, name: "Quotation.pdf", note: "Made and checked" },
+  { icon: CalendarCheck, name: "Task created", note: "Follow up on Friday" },
+  { icon: BellRing, name: "Reminder set", note: "Monday, 10 am" },
 ];
+/** The demo appears one line at a time. At the last step everything is shown, which is also how the page loads. */
+const END = 8;
 
-function Sheet({ n }: { n: number }) {
-  const known = n >= 2;
-  const gap = (v: string, w: string) => known ? <span className="rise inline-block">{v}</span> : <span className={`gap-mark h-7 ${w} ${n === 1 ? "bg-volt" : ""}`} />;
+/** The top of the home page. “Watch demo” replays the example; the box underneath opens the real product. */
+export function Hero() {
+  const router = useRouter();
+  const [step, setStep] = useState(END);
+  const [ask, setAsk] = useState("");
+  useEffect(() => {
+    if (step >= END) return;
+    const timer = setTimeout(() => setStep(step + 1), step === 1 ? 1100 : 650);
+    return () => clearTimeout(timer);
+  }, [step]);
+  const at = (n: number) => `transition duration-500 ${step >= n ? "" : "translate-y-2 opacity-0"}`;
   return (
-    <div className="paper w-full max-w-[44rem] p-6 shadow-[0_40px_80px_-40px_rgb(16_17_14/0.55)] sm:p-12">
-      <div className="flex items-baseline justify-between gap-4"><p className="text-3xl font-bold tracking-tight sm:text-5xl">Quotation</p><p className="text-right sm:text-lg">For {gap("Ravi Traders", "w-24")}</p></div>
-      <table className="mt-8 w-full text-left sm:mt-12 sm:text-lg"><thead className="border-b-2 border-obsidian text-sm sm:text-base"><tr><th className="pb-2">Item</th><th className="pb-2 text-right">Qty</th><th className="pb-2 text-right">Each</th><th className="pb-2 text-right">Amount</th></tr></thead>
-        <tbody className="border-b border-obsidian/20"><tr><td className="py-4">Office chair</td><td className="text-right">20</td><td className="text-right">{gap("₹4,500", "w-14 sm:w-20")}</td><td className="text-right">{gap("₹90,000", "w-16 sm:w-24")}</td></tr></tbody></table>
-      <dl className="mt-5 ml-auto grid max-w-80 grid-cols-2 items-baseline gap-y-2 text-right"><dt>GST 18%</dt><dd>{gap("₹16,200", "w-24")}</dd><dt className="text-lg font-bold">Total</dt><dd className="figure text-3xl sm:text-4xl">{gap("₹1,06,200", "w-28")}</dd></dl>
-      <div className="mt-8 flex min-h-14 items-center border-t border-obsidian/20 pt-5 text-lg font-semibold sm:mt-10">
-        {n === 0 && <p className="text-[#55584c]">Listening to your request</p>}
-        {n === 1 && <p className="rise text-moss">Five gaps. No guesses.</p>}
-        {n === 2 && <p className="rise text-moss">Every figure now comes from you</p>}
-        {n === 3 && <p className="rise w-full rounded-lg bg-obsidian px-5 py-3 text-center text-volt">Waiting for your approval</p>}
-        {n === 4 && <p className="rise flex items-center gap-2 text-moss"><Check className="size-6" strokeWidth={3} />Opened, intact, and the total matches</p>}
+    <div className="wrap relative grid items-center gap-x-10 gap-y-14 pt-28 pb-24 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:pt-32 lg:pb-36 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.05fr)_17rem] xl:gap-x-0">
+      <div className="xl:pr-12">
+        <p className="inline-flex items-center gap-2.5 rounded-full border border-volt/40 bg-coal px-4 py-1.5 text-sm font-semibold tracking-wide">AI WORKFORCE FOR INDIA
+          <svg aria-hidden viewBox="0 0 24 16" className="h-3.5 rounded-[2px]"><path fill="#ff9933" d="M0 0h24v5.4H0z" /><path fill="#fff" d="M0 5.3h24v5.4H0z" /><path fill="#138808" d="M0 10.6h24V16H0z" /><circle cx="12" cy="8" r="2" fill="none" stroke="#000080" strokeWidth=".7" /></svg></p>
+        <h1 className="display mt-6 text-[clamp(2.9rem,5.4vw,5.5rem)]">Your Personal <span className="block text-volt">AI Workforce.</span></h1>
+        <p className="mt-6 max-w-xl text-lg text-soft sm:text-xl">Tell SAKSHAM what you need to get done. It understands, clarifies, plans, executes and verifies, in your language.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/workspace" className="btn btn-main btn-lg">Get started free<ArrowRight className="size-5" /></Link>
+          <button onClick={() => setStep(0)} className="btn btn-lg border border-volt/50 bg-obsidian hover:bg-lift">Watch demo<Play className="size-4 fill-volt text-volt" /></button>
+        </div>
+        <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-[0.95rem] text-soft">{["Multilingual", "Voice first", "Task execution", "Real deliverables"].map((x) => <li key={x} className="flex items-center gap-1.5"><CircleCheck aria-hidden className="size-4 text-volt" />{x}</li>)}</ul>
+      </div>
+
+      <div className="[perspective:1400px]">
+        <div className="rounded-2xl border-2 border-volt bg-obsidian p-4 shadow-[0_0_60px_-8px_rgb(213_255_54/0.45),inset_0_0_40px_-20px_rgb(213_255_54/0.6)] sm:p-6 lg:[transform:rotateY(-9deg)_rotateX(2deg)_skewY(-1.5deg)]">
+          <p className="flex items-center gap-3"><span className="display text-lg">SAKSHAM</span><span className="text-sm text-muted">Example</span></p>
+          <div aria-live="polite">
+            <div className={`mt-5 ml-auto w-fit max-w-[95%] rounded-xl rounded-br-none border border-line bg-lift p-3.5 ${at(1)}`}><p lang="ml" className="flex items-center gap-3 font-medium"><AudioLines aria-hidden className="size-7 shrink-0 text-volt" />എനിക്ക് 20 കസേരകൾക്ക് ഒരു quotation വേണം.</p><p className="mt-1 text-right text-sm text-volt">Malayalam</p></div>
+            <div className={`mt-4 flex gap-3 ${at(2)}`}><span className="grid size-10 shrink-0 place-items-center rounded-full border border-volt/60"><Mark className="size-6 text-volt" /></span>
+              <div lang="ml" className="min-w-0 flex-1 rounded-xl rounded-tl-none border border-line bg-card p-4"><p>ശരി! Quotation തയ്യാറാക്കാം. ചില വിവരങ്ങൾ വേണം:</p>
+                <ul className="mt-3 space-y-2">{NEEDS.map((n, i) => <li key={n} className={`flex items-center gap-2.5 ${at(3 + i)}`}><span aria-hidden className="grid size-5 shrink-0 place-items-center rounded border border-volt text-volt"><Check className="size-3.5" strokeWidth={3} /></span>{n}</li>)}</ul></div></div>
+          </div>
+          <form className="mt-5 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); router.push(ask.trim() ? startWith(ask.trim()) : "/workspace"); }}>
+            <Link href="/workspace" aria-label="Speak in the workspace" className="grid size-11 shrink-0 place-items-center rounded-full border border-volt/50 text-volt transition-colors hover:bg-volt hover:text-obsidian"><Mic className="size-5" /></Link>
+            <div className="flex min-w-0 flex-1 items-center rounded-full border border-volt/40 pl-5 focus-within:border-volt"><input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={500} aria-label="What do you need to get done?" placeholder="Ask in any language" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
+              <button aria-label="Start this task" className="grid size-12 shrink-0 place-items-center rounded-full bg-volt text-obsidian transition-colors hover:bg-volt-deep"><Send className="size-5" /></button></div>
+          </form>
+        </div>
+      </div>
+
+      <div className="relative lg:col-span-2 xl:col-span-1 xl:pl-16">
+        <svg aria-hidden viewBox="0 0 60 330" className="absolute inset-y-0 left-0 hidden h-full w-16 overflow-visible drop-shadow-[0_0_6px_#d5ff36] xl:block" fill="none" stroke="#d5ff36" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          {["M2 130C34 130 22 55 54 55M46 48l8 7-8 7", "M2 165H54M46 158l8 7-8 7", "M2 205C34 205 22 275 54 275M46 268l8 7-8 7"].map((d, i) => <path key={d} d={d} className={`transition-opacity duration-500 ${step >= 6 + i ? "" : "opacity-0"}`} />)}
+        </svg>
+        <ul className="grid gap-3 sm:grid-cols-3 xl:h-[20.625rem] xl:grid-cols-1 xl:gap-0">{MADE.map((m, i) => <li key={m.name} className={`flex items-center ${at(6 + i)}`}><div className="glow-card flex w-full items-center gap-4 p-4"><m.icon aria-hidden className="size-7 shrink-0 text-volt" strokeWidth={1.7} /><p className="leading-snug"><span className="block font-semibold">{m.name}</span><span className="text-sm text-soft">{m.note}</span></p></div></li>)}</ul>
       </div>
     </div>
   );
 }
 
-/** The page stays still while the story scrolls past it. On a phone each step carries its own copy. */
-export function Story() {
-  const [n, setN] = useState(0);
-  const list = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const steps = [...list.current!.children];
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setN(steps.indexOf(e.target))), { rootMargin: "-50% 0px -50% 0px" });
-    steps.forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div className="grid gap-x-16 lg:grid-cols-12">
-      <ol ref={list} className="lg:col-span-5">{STORY.map(([title, text], i) => (
-        <li key={title} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[82vh] lg:py-0 ${n === i ? "" : "lg:opacity-60"}`}>
-          <h3 className="hy">{title}</h3><p className="mt-5 max-w-md text-lg text-dim sm:text-xl">{text}</p>
-          <div aria-hidden className="mt-8 lg:hidden"><Sheet n={i} /></div>
-        </li>
-      ))}</ol>
-      <div aria-hidden className="hidden lg:col-span-7 lg:block"><div className="sticky top-0 flex h-screen items-center justify-end"><Sheet n={n} /></div></div>
-    </div>
-  );
-}
+const PHRASES = [
+  ["en", "English", "English", "Can you help me?"], ["ml", "മലയാളം", "Malayalam", "എന്നെ സഹായിക്കാമോ?"], ["hi", "हिन्दी", "Hindi", "क्या आप मेरी मदद कर सकते हैं?"],
+  ["ta", "தமிழ்", "Tamil", "எனக்கு உதவ முடியுமா?"], ["te", "తెలుగు", "Telugu", "నాకు సహాయం చేయగలరా?"],
+] as const;
 
-/** Ten jobs as an index. Point at one, or tab to it, and see what it leaves on your desk. */
-export function JobIndex() {
-  const [on, setOn] = useState(0);
-  const job = JOBS[on];
+export function SpeakBand() {
+  const [n, setN] = useState(1);
+  const [code, , , say] = PHRASES[n];
   return (
-    <div className="grid gap-x-16 lg:grid-cols-12">
-      <ul className="border-b border-rule lg:col-span-7">{JOBS.map((j, i) => (
-        <li key={j.key} className="border-t border-rule">
-          <Link href={startWith(j.ask)} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)} className={`group block py-5 transition-[padding,color] duration-300 lg:py-4 ${on === i ? "lg:pl-6 lg:text-volt" : "lg:text-dim"}`}>
-            <span className="flex items-center justify-between gap-6"><span className="hy">{j.name}</span><ArrowRight aria-hidden className={`size-7 shrink-0 transition duration-300 lg:size-9 ${on === i ? "" : "lg:-translate-x-4 lg:opacity-0"}`} /></span>
-            <span className="mt-1 block text-lg text-dim lg:hidden">{j.get.join(". ")}.</span>
-          </Link>
-        </li>
-      ))}</ul>
-      <div className="hidden lg:col-span-5 lg:block"><div className="sticky top-28 flex min-h-[40rem] flex-col">
-        <div key={job.key} className="rise"><Artefact job={job.key} /><p className="mt-7 text-lg text-dim">{job.about}</p></div>
-      </div></div>
-    </div>
+    <>
+      <div className="lg:justify-self-center"><Link href={startWith(say)} className="flex min-h-16 items-center gap-4 rounded-full border border-volt/60 bg-obsidian/80 px-7 text-lg font-medium shadow-[0_0_40px_-12px_#d5ff36] transition-colors hover:border-volt hover:bg-lift"><Mic aria-hidden className="size-6 shrink-0 text-volt" /><span lang={code}>{say}</span></Link></div>
+      <div role="group" aria-label="Choose a language" className="grid grid-cols-2 gap-3 sm:grid-cols-3">{PHRASES.map(([c, native, en], i) => (
+        <button key={c} aria-label={en} aria-pressed={n === i} onClick={() => setN(i)} className="glow-card min-h-[4.25rem] px-4 py-2 text-left leading-snug aria-pressed:border-volt aria-pressed:shadow-[0_0_24px_-6px_#d5ff36]"><span lang={c} className="block text-lg font-semibold">{native}</span><span className="text-sm text-soft">{en}</span></button>))}
+        <Link href="/languages" className="glow-card flex min-h-[4.25rem] items-center gap-3 px-4 font-medium"><Languages aria-hidden className="size-5 text-volt" />6 more</Link></div>
+    </>
   );
 }

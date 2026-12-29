@@ -1,13 +1,29 @@
 "use client";
 
-import { ArrowUp, Menu, X } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronDown, Globe, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { startWith } from "@/lib/content";
+import { PEOPLE, slug, SOLUTIONS, startWith } from "@/lib/content";
 import { Logo } from "./brand";
 
-const LINKS = [["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
+const LINKS = [["/#product", "Product"], ["/use-cases", "Use cases"], ["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
+const MENUS: [string, [string, string][]][] = [
+  ["Use cases", [["/use-cases", "All use cases"], ...PEOPLE.map((p): [string, string] => [`/use-cases#${slug(p.who)}`, p.who])]],
+  ["Solutions", SOLUTIONS.map((s): [string, string] => [s.href, s.name])],
+  ["Resources", [["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"], ["/trust#questions", "Questions and answers"], ["/templates", "Templates"]]],
+];
+
+function Drop({ label, items }: { label: string; items: [string, string][] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative" onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <button aria-expanded={open} onClick={(e) => setOpen(e.detail ? true : !open)} className="flex min-h-11 items-center gap-1.5 font-medium text-soft transition-colors hover:text-chalk aria-expanded:text-chalk">{label}<ChevronDown aria-hidden className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} /></button>
+      {open && <div className="absolute top-full -left-4 pt-1"><ul className="w-64 rounded-xl border border-volt/35 bg-coal p-2 shadow-[0_24px_60px_-20px_#000]">{items.map(([href, name]) => <li key={name}><Link href={href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-soft transition-colors hover:bg-lift hover:text-volt">{name}</Link></li>)}</ul></div>}
+    </div>
+  );
+}
 
 /** Steps out of the way while you read down, and returns the moment you scroll up. */
 export function SiteHeader() {
@@ -39,18 +55,20 @@ export function SiteHeader() {
       <header className={`fixed inset-x-0 top-0 z-50 text-chalk transition duration-300 focus-within:translate-y-0 ${hidden && !open ? "-translate-y-full" : ""} ${solid || open ? "bg-obsidian" : ""}`}>
         <div className="wrap flex h-[4.5rem] items-center gap-10">
           <Link href="/" aria-label="SAKSHAM home" className="flex" onClick={() => setOpen(false)}><Logo /></Link>
-          <nav aria-label="Main" className="hidden gap-7 lg:flex">
-            {LINKS.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="py-2 font-medium text-muted transition-colors hover:text-chalk aria-[current]:text-volt">{label}</Link>)}
+          <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+            <Link href="/#product" className="font-medium text-soft transition-colors hover:text-chalk">Product</Link>
+            {MENUS.map(([label, items]) => <Drop key={label} label={label} items={items} />)}
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            <Link href="/sign-in" className="btn hidden px-3 text-muted hover:text-chalk sm:inline-flex">Sign in</Link>
-            <Link href="/workspace" className="btn btn-main">Get started</Link>
+            <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk xl:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />11 languages</Link>
+            <Link href="/sign-in" className="btn hidden border border-volt/50 px-4 hover:bg-lift sm:inline-flex">Sign in</Link>
+            <Link href="/workspace" className="btn btn-main">Get started<span className="-ml-1 hidden sm:inline">free</span><ArrowRight aria-hidden className="hidden size-4 sm:block" /></Link>
             <button className="icon-btn -mr-2 text-chalk lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
           </div>
         </div>
         {open && (
           <nav aria-label="Menu" className="wrap flex h-[calc(100dvh-4.5rem)] flex-col justify-center overflow-y-auto pb-16 lg:hidden">
-            {[...LINKS, ["/sign-in", "Sign in"] as const].map(([href, label], i) => <Link key={href} href={href} onClick={() => setOpen(false)} style={{ animationDelay: `${i * 40}ms` }} aria-current={path === href ? "page" : undefined} className="rise display py-3 text-5xl aria-[current]:text-volt">{label}</Link>)}
+            {[...LINKS, ["/sign-in", "Sign in"] as const].map(([href, label], i) => <Link key={href} href={href} onClick={() => setOpen(false)} style={{ animationDelay: `${i * 40}ms` }} aria-current={path === href ? "page" : undefined} className="rise display py-2.5 text-4xl sm:text-5xl aria-[current]:text-volt">{label}</Link>)}
           </nav>
         )}
       </header>
@@ -85,8 +103,8 @@ export function Closing({ title, text }: { title: string; text: string }) {
 }
 
 const COLUMNS = [
-  ["Product", [["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/#jobs", "Ten jobs"], ["/languages", "Languages"]]],
-  ["Trust", [["/trust", "You approve first"], ["/trust#data", "Where your data goes"], ["/trust#limits", "What it cannot do"], ["/#questions", "Questions"]]],
+  ["Product", [["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/#jobs", "What it can do"], ["/languages", "Languages"]]],
+  ["Trust", [["/trust", "You approve first"], ["/trust#data", "Where your data goes"], ["/trust#limits", "What it cannot do"], ["/trust#questions", "Questions"]]],
   ["Start", [["/workspace", "Open the workspace"], ["/templates", "Templates"], ["/sign-in", "Sign in"], ["/sign-in?mode=register", "Create an account"]]],
 ] as const;
 

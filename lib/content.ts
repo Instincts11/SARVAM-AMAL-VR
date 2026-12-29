@@ -15,7 +15,7 @@ export const JOBS: Job[] = [
   {
     key: "study_plan", name: "Study plan", ask: "Create a study plan for my exams",
     about: "Turn an exam date into a timetable you can follow. Your most important subjects get more time, and no day goes over the hours you said you have.",
-    get: ["A dated timetable in PDF and Excel", "A task for each study day", "Reminders for the first week"],
+    get: ["A dated timetable in PDF and Excel", "Tasks for the first week and each weekly goal", "Reminders for the first week"],
     checks: ["Every subject is included", "No day goes over your hours", "The plan finishes by your target date"],
   },
   {
@@ -92,7 +92,7 @@ export const PRODUCTS = [
 /** One ordinary Tuesday. `tone` darkens as the day goes on. */
 export const PEOPLE = [
   { who: "Shopkeeper", time: "09:40", tone: "chalk", title: "The price, before the customer calls someone else", ask: "Make a quotation for twenty office chairs", story: "A customer wants a price today. The shop is busy and the last quotation is somewhere on an old laptop. Say what they want between two customers. SAKSHAM asks for the price and the GST rate, shows the total, and makes a PDF you can share.", jobs: ["quotation", "invoice", "message_draft"] },
-  { who: "Student", time: "22:10", tone: "obsidian", title: "A timetable that fits the days you have", ask: "Create a realistic study schedule for my exams", story: "Six weeks, three subjects and no plan. Give your exam date, your subjects in order of importance, and the hours you can manage. Each study day becomes a task, and the first week has reminders.", jobs: ["study_plan", "document", "reminder"] },
+  { who: "Student", time: "22:10", tone: "obsidian", title: "A timetable that fits the days you have", ask: "Create a realistic study schedule for my exams", story: "Six weeks, three subjects and no plan. Give your exam date, your subjects in order of importance, and the hours you can manage. The first sessions and a goal for each week become tasks, and the first week has reminders.", jobs: ["study_plan", "document", "reminder"] },
   { who: "Freelancer", time: "14:05", tone: "stone", title: "A proposal while the conversation is still warm", ask: "Prepare a project proposal for my website client", story: "The call went well, and now the client is waiting for something in writing. Describe the work, what you will hand over, the price and the timeline. You get a proposal to send and a Word copy to adjust.", jobs: ["proposal", "invoice", "message_draft"] },
   { who: "Teacher", time: "20:30", tone: "lift", title: "Tomorrow’s lesson, ready tonight", ask: "Prepare a lesson plan on photosynthesis", story: "Give the topic, the class and the length of the period. You get goals, materials, activities and questions to review, change and print. You decide what is taught.", jobs: ["lesson_plan", "document", "meeting_summary"] },
   { who: "Farmer", time: "06:15", tone: "lime", title: "The whole season on one page", ask: "Organise my work for this season", story: "Sowing, weeding, irrigation and harvest usually live in one person’s head. Say the activities and the dates in your own language. You get a checklist to print and a task for each activity. The activities and dates are yours; SAKSHAM does not give farming advice.", jobs: ["action_plan", "reminder", "quotation"] },
@@ -141,7 +141,7 @@ export const GUIDES = {
     ["Get it checked", "Files are opened, totals are worked out again and tasks are read back before the job is marked finished."],
   ] },
   tasks: { title: "Getting more from your tasks", items: [
-    ["Let a goal make the tasks", "Ask for a study plan or a work plan. Each day or activity arrives here with its date already set."],
+    ["Let a goal make the tasks", "Ask for a study plan or a work plan. The first days, weekly goals or activities arrive here with their dates already set."],
     ["Break big things down", "Use the plus button on a card to add a step under it. Steps stay linked to the task they belong to."],
     ["Keep the order", "Some tasks wait for another one to finish. A card tells you what comes before it."],
     ["See how it was made", "Tasks created by SAKSHAM link back to the full record of the request, the plan and the checks."],
@@ -177,3 +177,13 @@ export const GUIDES = {
     ["Writing style", "How long drafted documents are. It never affects prices or dates."],
   ] },
 } as const;
+
+/** The six kinds of work shown on the home page and in the menu. Each opens the product, ready to start. */
+export const SOLUTIONS = [
+  { key: "priced", name: "Quotations and invoices", text: "Exact totals and GST, in PDF and Excel", href: startWith("Make a quotation for twenty office chairs") },
+  { key: "reports", name: "Reports and minutes", text: "Turn rough notes into clear documents", href: startWith("Summarise my meeting notes and list the follow-ups") },
+  { key: "plans", name: "Study and work plans", text: "Dated steps that fit the time you have", href: startWith("Create a realistic study schedule for my exams") },
+  { key: "reading", name: "Reading documents", text: "Pull the details out of a PDF or photo", href: "/workspace" },
+  { key: "messages", name: "Messages and emails", text: "Drafted in your tone, for you to send", href: startWith("Draft a follow-up message to a customer") },
+  { key: "tasks", name: "Tasks and automations", text: "Reminders and repeating work, on time", href: "/automations" },
+] as const;

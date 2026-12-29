@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Shot } from "@/components/shot";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { ApproveDemo } from "@/features/site-approve";
-import { TRUST } from "@/lib/content";
+import { FAQ, TRUST } from "@/lib/content";
+import trustActivity from "@/public/shots/trust-activity.webp";
+import trustChecks from "@/public/shots/trust-checks.webp";
+import trustData from "@/public/shots/trust-data.webp";
 
 export const metadata: Metadata = { title: "Trust", description: "What SAKSHAM keeps, what it sends to Sarvam, and what it can never do." };
 
@@ -39,6 +43,16 @@ export default function Page() {
           <dl className="mt-16 grid gap-x-16 lg:mt-24 lg:grid-cols-2">{TRUST.map((x) => <div key={x.title} className="settle border-t-2 border-obsidian pt-6 pb-16"><dt className="hy">{x.title}</dt><dd className="mt-5 max-w-xl text-xl">{x.text}</dd><dd className="mt-4 max-w-xl text-lg text-dim">{x.more}</dd></div>)}</dl>
         </div></section>
 
+        <section className="tone-coal"><div className="wrap band">
+          <h2 className="hx max-w-[13ch]">See it for yourself</h2>
+          <p className="mt-6 mb-14 max-w-xl text-xl text-dim lg:mb-20">Screens from the running app, after real requests. The names are examples.</p>
+          <Shot src={trustChecks} alt="The record of a study plan. Nine of nine checks passed, and an amber note from Sarvam Prism advises reading the plan carefully." note="Every check is listed. Here all nine passed, and Sarvam Prism still had doubts, so SAKSHAM says so instead of hiding it." />
+          <div className="mt-16 grid gap-x-10 gap-y-14 lg:mt-20 lg:grid-cols-2">
+            <Shot half src={trustActivity} alt="The activity page with counts of tasks, files and automation runs, and a dated list of what happened." note="Activity lists what happened and when." />
+            <Shot half src={trustData} alt="Settings, showing the choice of when to delete old conversations and buttons to delete all conversations or the account." note="Deleting everything takes one button, in Settings." />
+          </div>
+        </div></section>
+
         <section id="data" className="scroll-mt-16"><div className="wrap band">
           <h2 className="hx max-w-[13ch]">How far your data travels</h2>
           <p className="mt-6 mb-16 max-w-2xl text-xl text-dim lg:mb-24">Sarvam is the only outside service that receives your content. SAKSHAM does not train a model with it. A filled circle means it is stored there by SAKSHAM. A ring means it passes through.</p>
@@ -57,6 +71,12 @@ export default function Page() {
         <section id="limits" className="tone-stone scroll-mt-16"><div className="wrap band">
           <h2 className="hx max-w-[12ch]">What it cannot do</h2><p className="mt-6 max-w-xl text-xl text-dim">Better to read this here than to find out at a bad moment.</p>
           <dl className="mt-16 border-b border-rule lg:mt-24">{LIMITS.map(([k, v]) => <div key={k} className="grid items-baseline gap-x-12 gap-y-3 border-t border-rule py-8 lg:grid-cols-12"><dt className="hy lg:col-span-7">{k}</dt><dd className="text-lg text-dim lg:col-span-5">{v}</dd></div>)}</dl>
+        </div></section>
+        <section id="questions" className="tone-coal scroll-mt-16"><div className="wrap band grid gap-x-12 gap-y-14 lg:grid-cols-12">
+          <h2 className="hx lg:col-span-5">Good questions</h2>
+          <div className="border-b border-rule lg:col-span-7">{FAQ.map(([q, a]) => (
+            <details key={q} className="group border-t border-rule"><summary className="flex list-none items-center justify-between gap-6 py-6 text-xl font-semibold tracking-tight sm:text-2xl [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-4xl leading-none font-normal text-dim transition-transform duration-300 group-open:rotate-45 group-open:text-hi">+</span></summary><p className="max-w-2xl pb-8 text-lg text-dim">{a}</p></details>
+          ))}</div>
         </div></section>
         <Closing title="Try it without your email." text="Guest mode needs nothing from you. Guest work is removed after 14 days." />
       </main>

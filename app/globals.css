@@ -84,6 +84,9 @@ option { background: var(--color-card); color: var(--color-chalk); }
   .link { @apply font-semibold text-volt underline decoration-volt/40 underline-offset-4 transition-colors hover:decoration-volt; }
   .icon-btn { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-lift hover:text-chalk disabled:opacity-45; }
   .panel { @apply rounded-xl border border-line bg-card; }
+  /* A dark card lit from its edge, used on the home page and in the menus. */
+  .glow-card { @apply rounded-xl border border-volt/35 bg-[linear-gradient(170deg,#24261f,#10110e_85%)] transition duration-200; }
+  :is(a, button).glow-card:hover { @apply border-volt; box-shadow: 0 0 28px -10px var(--color-volt); }
   .input { @apply min-h-11 w-full rounded-lg border border-edge bg-obsidian px-3 py-2 text-chalk transition-colors placeholder:text-muted focus:border-volt; }
   .label { @apply mb-1.5 block font-semibold; }
   .chip { @apply min-h-11 rounded-lg border border-edge px-4 transition-colors hover:border-chalk aria-checked:border-volt aria-checked:bg-volt aria-checked:font-semibold aria-checked:text-obsidian; }
