@@ -10,6 +10,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
+import uharfbuzz
 from docx import Document
 from docx.shared import Pt, RGBColor
 from openpyxl import Workbook
@@ -20,7 +21,7 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase import pdfmetrics, ttfonts
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -35,6 +36,29 @@ SCRIPTS = (
     (0x0C00, 0x0C7F, "NotoSansTelugu"), (0x0C80, 0x0CFF, "NotoSansKannada"),
     (0x0D00, 0x0D7F, "NotoSansMalayalam"),
 )
+HB_SCRIPTS = {"NotoSansDevanagari": "Deva", "NotoSansBengali": "Beng", "NotoSansGurmukhi": "Guru",
+              "NotoSansGujarati": "Gujr", "NotoSansOriya": "Orya", "NotoSansTamil": "Taml", "NotoSansTelugu": "Telu",
+              "NotoSansKannada": "Knda", "NotoSansMalayalam": "Mlym"}
+
+
+class _Buffer(uharfbuzz.Buffer):
+    def guess_segment_properties(self):
+        """HarfBuzz goes by the first letter, so the Malayalam in "chair-ന്റെ" would never be joined up."""
+        super().guess_segment_properties()
+        for info in self.glyph_infos:  # still characters at this point
+            if name := _script(chr(info.codepoint)):
+                self.script = HB_SCRIPTS[name]
+                return
+
+
+class _Harfbuzz:
+    Buffer = _Buffer
+
+    def __getattr__(self, name):
+        return getattr(uharfbuzz, name)
+
+
+ttfonts.uharfbuzz = _Harfbuzz()
 _registered = False
 
 
@@ -49,23 +73,35 @@ def _register() -> None:
 
 
 def _script(ch: str) -> str | None:
-    if ch in "\u200c\u200d\u0964\u0965" or ch.isspace():
-        return None  # joins whatever run it is in
     cp = ord(ch)
-    return next((name for lo, hi, name in SCRIPTS if lo <= cp <= hi), "NotoSans")
+    if cp in (0x0964, 0x0965):  # the danda is shared by most scripts
+        return None
+    return next((name for lo, hi, name in SCRIPTS if lo <= cp <= hi), None)
+
+
+def _fonts(word: str) -> list[tuple[str, str]]:
+    """One font for the whole word. Every script's font also has Latin letters, digits and punctuation, and the
+    PDF library prints wrong glyphs, or fails, when the font changes in the middle of a shaped word."""
+    runs: list[list[str]] = []
+    for ch in word:
+        name = _script(ch)
+        if not runs:
+            runs.append([name or "", ch])
+        elif name is None or name == runs[-1][0] or not runs[-1][0]:
+            runs[-1][0], runs[-1][1] = runs[-1][0] or name or "", runs[-1][1] + ch
+        else:  # two Indian scripts in one word: rare, and only readable as two words
+            runs.append([name, ch])
+    return [(n or "NotoSans", t) for n, t in runs]
 
 
 def _markup(text: str, bold: bool = False) -> str:
-    """Wrap each run of text in the font for its script."""
-    runs: list[list[str]] = []
-    for ch in str(text):
-        name = _script(ch) or (runs[-1][0] if runs else "NotoSans")
-        if runs and runs[-1][0] == name:
-            runs[-1][1] += ch
-        else:
-            runs.append([name, ch])
+    """Wrap each word in the font for its script."""
     weight = "Bold" if bold else "Regular"
-    return "".join(f'<font name="{n}-{weight}">{escape(t)}</font>' for n, t in runs).replace("\n", "<br/>")
+    lines = []
+    for line in str(text).split("\n"):
+        lines.append(" ".join(f'<font name="{n}-{weight}">{escape(t)}</font>'
+                              for word in line.split() for n, t in _fonts(word)))
+    return "<br/>".join(lines)
 
 
 def _style(size: float, colour: str = INK, **kw) -> ParagraphStyle:
@@ -97,14 +133,15 @@ def render_pdf(doc: dict) -> bytes:
         if s.get("heading"):
             block.append(p(s["heading"], _style(13, ACCENT, spaceBefore=6, spaceAfter=3), True))
         block += [p(x, _style(10, spaceAfter=5)) for x in s.get("paragraphs", [])]
-        block += [p("•  " + x, _style(10, leftIndent=14, firstLineIndent=-9, spaceAfter=3))
+        block += [p("• " + x, _style(10, leftIndent=14, firstLineIndent=-9, spaceAfter=3))
                   for x in s.get("bullets", [])]
         story.append(KeepTogether(block[:3]))
         story += block[3:]
         if table := s.get("table"):
             numeric = set(table.get("numeric", []))
             head = _style(9, "#FFFFFF")
-            rows = [[p(c, head, True) for c in table["columns"]]] + [
+            head_right = _style(9, "#FFFFFF", alignment=TA_RIGHT)
+            rows = [[p(c, head_right if i in numeric else head, True) for i, c in enumerate(table["columns"])]] + [
                 [p(c, right if i in numeric else body) for i, c in enumerate(r)] for r in table["rows"]
             ]
             weights = table.get("widths") or [1] * len(table["columns"])
@@ -202,7 +239,7 @@ def render_priced_xlsx(title: str, labels: dict, totals: dict) -> bytes:
     last = first + len(totals["lines"]) - 1
     r = last + 2
     rows = [
-        (labels["Subtotal"], None, f"=SUM(D{first}:D{last})"),
+        (labels["Total before GST"], None, f"=SUM(D{first}:D{last})"),
         (labels["GST"], float(totals["gst_rate"]) / 100, f"=ROUND(D{r}*C{r + 1},2)"),
         (labels["Delivery"], None, float(totals["delivery"])),
         (labels["Grand total"], None, f"=D{r}+D{r + 1}+D{r + 2}"),

@@ -3,6 +3,7 @@ import io
 import pytest
 from pypdf import PdfReader
 
+from app.execution import documents
 from app.execution.documents import render_docx, render_pdf, render_priced_xlsx
 from app.languages import LANGUAGES
 
@@ -21,8 +22,20 @@ def test_word_and_excel_open():
     from openpyxl import load_workbook
 
     assert Document(io.BytesIO(render_docx({"title": "A", "sections": []}))).paragraphs[0].text == "A"
-    labels = {k: k for k in ("Item", "Quantity", "Unit price", "Amount", "Subtotal", "GST", "Delivery", "Grand total")}
+    labels = {k: k for k in ("Item", "Quantity", "Unit price", "Amount", "Total before GST", "GST", "Delivery", "Grand total")}
     data = render_priced_xlsx("Q", labels, {"lines": [{"name": "=HYPERLINK(1)", "quantity": "2", "unit_price": "5"}],
                                             "gst_rate": "18", "delivery": "0"})
     ws = load_workbook(io.BytesIO(data)).active
     assert ws["A4"].value.startswith("'=") and ws["D4"].value == "=ROUND(B4*C4,2)"
+
+
+def test_words_that_mix_scripts_keep_one_font():
+    """Mayura writes "chair-ന്റെ". Changing font inside a word printed wrong glyphs or broke the PDF."""
+    for text, font in (("chair-ന്റെ", "NotoSansMalayalam"), ("मेज़,", "NotoSansDevanagari"), ("(GST-सहित)।", "NotoSansDevanagari"),
+                       ("₹2,500.00", "NotoSans")):
+        assert documents._fonts(text) == [(font, text)]
+    lines = ["ഒരു chair-ന്റെ price എന്താണ്, പറയൂ. (ഫിസിക്സ്: 38 h) 20ന് വരും!", "हर item की price? “हाँ” 2:30 बजे (GST-सहित) ₹500/- तक।",
+             "ராஜா, website-க்கு 25,000 ரூபாய்.", "ఆర్డర్, WhatsApp-లో పంపండి.", "ಸರಿ, ok-ಆಗಿದೆ.", "ঠিক, app-এ আছে।", "ਠੀਕ, app-ਵਿੱਚ।",
+             "બરાબર, app-માં.", "ଠିକ୍, app-ରେ।"]
+    pdf = documents.render_pdf({"title": lines[0], "sections": [{"heading": lines[1], "paragraphs": lines, "bullets": lines}]})
+    assert pdf[:4] == b"%PDF"
