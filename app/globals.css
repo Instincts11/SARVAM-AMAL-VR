@@ -16,6 +16,7 @@
   --color-warn: #ffc457;
   --color-bad: #ff8e78;
   --color-moss: #475900; /* lime's ink form, for use on chalk */
+  --breakpoint-hero: 88rem; /* wide enough for the phone and its cards beside the headline */
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-2xl: 18px;
@@ -101,6 +102,10 @@ option { background: var(--color-card); color: var(--color-chalk); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes pulse-soft { 50% { opacity: 0.4; } }
 .rise { animation: rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.wave-bar { animation: wave 1.5s ease-in-out infinite; }
+@keyframes wave { 50% { transform: scaleY(0.45); } }
+.phone { box-shadow: 0 0 46px -4px rgb(213 255 54 / 0.6), 0 0 120px -20px rgb(213 255 54 / 0.55), 10px 14px 0 -4px #3a4500; }
+@media (min-width: 88rem) { .phone { transform: rotateY(-10deg) rotateX(3deg) rotateZ(4deg); } .phone:hover { transform: rotateY(-4deg) rotateX(1deg) rotateZ(2deg); } }
 .skeleton { @apply rounded-lg bg-lift; animation: pulse-soft 1.4s ease-in-out infinite; }
 
 /* Sections settle as they arrive. Browsers without scroll timelines simply show them. */
