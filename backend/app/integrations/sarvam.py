@@ -35,6 +35,9 @@ CHAT, REVIEW, PRISM = "Sarvam 105B", "Token Factory", "Sarvam Prism"
 STT, TTS, DICTATE = "Saaras", "Bulbul", "Dictate"
 TRANSLATE, DOCS = "Mayura / Sarvam Translate", "Document AI"
 
+# The SDK retries on its own by default. Those attempts would be missing from the audit trail and could
+# start a paid job twice, so `_call` is the only place that retries.
+NO_SDK_RETRY = {"max_retries": 0}
 RETRYABLE = {429, 500, 502, 503, 504}
 
 
@@ -216,6 +219,7 @@ class SarvamService:
                         max_tokens=max_tokens,
                         reasoning_effort=effort,
                         response_format=response_format,
+                        request_options=NO_SDK_RETRY,
                     ),
                     attempts=2,
                 )
@@ -235,7 +239,8 @@ class SarvamService:
         """Sarvam Prism: typed answers with calibrated probabilities. It cannot generate text."""
         reply = self._call(
             ctx, PRISM, "sarvam-prism", purpose,
-            lambda c: c.decisions.create(model="sarvam-prism", state=state, questions=questions),
+            lambda c: c.decisions.create(model="sarvam-prism", state=state, questions=questions,
+                                         request_options=NO_SDK_RETRY),
             attempts=2,
         )
         return {
@@ -252,6 +257,7 @@ class SarvamService:
                 model="saaras:v4",
                 mode="transcribe",
                 language_code=language if language in LANGUAGES else "unknown",
+                request_options=NO_SDK_RETRY,
             ),
             attempts=2,
         )
@@ -266,7 +272,8 @@ class SarvamService:
         r = self._call(
             ctx, DICTATE, "dictate", "Dictated notes",
             lambda c: c.dictate.transcribe(
-                file=("notes." + _ext(mime), audio, mime), style={"preset": "clean"}, **kwargs
+                file=("notes." + _ext(mime), audio, mime), style={"preset": "clean"},
+                request_options=NO_SDK_RETRY, **kwargs
             ),
             attempts=2,
         )
@@ -281,7 +288,7 @@ class SarvamService:
             ctx, TTS, "bulbul:v4-flash", "Spoken reply",
             lambda c: c.text_to_speech.convert(
                 text=text[:2400], language_code=language, speaker=voice, model="bulbul:v4-flash",
-                pace=pace, enable_preprocessing=True,
+                pace=pace, enable_preprocessing=True, request_options=NO_SDK_RETRY,
             ),
             attempts=2,
         )
@@ -304,7 +311,7 @@ class SarvamService:
             lambda c: c.text.translate(
                 input=text[:1950], source_language_code=source, target_language_code=target, model=model,
                 mode="modern-colloquial" if model == "mayura:v1" else "formal",
-                numerals_format="international",
+                numerals_format="international", request_options=NO_SDK_RETRY,
             ),
             attempts=2,
         )
@@ -330,7 +337,8 @@ class SarvamService:
     def read_document(self, ctx: CallContext, filename: str, content: bytes, mime: str, language: str) -> str:
         job = self._call(
             ctx, DOCS, "doc-ai/parse", "Read uploaded document",
-            lambda c: c.doc_ai.parse(file=[(filename, content, mime)], language=language, output_format="md"),
+            lambda c: c.doc_ai.parse(file=[(filename, content, mime)], language=language, output_format="md",
+                                     request_options=NO_SDK_RETRY),
             attempts=1,  # a retry could start, and bill, a second job
         )
         deadline = time.monotonic() + 150
@@ -344,7 +352,7 @@ class SarvamService:
                 raise SarvamError("Document AI could not read this file.", "document_failed")
             if status in ("completed", "partially_completed"):
                 r = self._call(ctx, DOCS, "doc-ai/parse", "Fetch document text",
-                               lambda c: c.doc_ai.get_results(job_id=job.job_id))
+                               lambda c: c.doc_ai.get_results(job_id=job.job_id, request_options=NO_SDK_RETRY))
                 blocks = [b.text for d in r.documents or [] for p in d.pages or [] for b in p.blocks or [] if b.text]
                 return "\n".join(blocks)
         raise SarvamError("Reading the document took too long. Try a shorter file.", "timeout", True)
