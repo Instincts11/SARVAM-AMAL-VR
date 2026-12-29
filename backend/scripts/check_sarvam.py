@@ -37,6 +37,7 @@ def reading() -> str:
     r = understand(CTX, SPOKEN, language="ml-IN", tz="Asia/Kolkata", profile="")
     assert r["workflow"] == "quotation", f"read it as {r['workflow']}"
     items = r["ledger"].get("items", {}).get("value", [])
+    assert items and items[0]["quantity"] == "20", f"the 20 chairs were missed: {items}"
     assert all(not i["unit_price"] for i in items), f"a price was invented: {items}"
     return f"quotation, items={[(i['name'], i['quantity']) for i in items]}, no invented price"
 

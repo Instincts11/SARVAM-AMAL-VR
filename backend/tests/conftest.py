@@ -4,6 +4,7 @@ real request and response handling are exercised without a key or credits."""
 import json
 import os
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -24,16 +25,27 @@ from app.main import app  # noqa: E402
 
 class FakeSarvam:
     def __init__(self):
+        self.lock = threading.Lock()
         self.reset()
 
     def reset(self):
         self.readings: list[dict] = []
+        self.second: dict | None = None  # set it to make the second reader disagree
+        self._shared: dict[str, dict] = {}
         self.draft: dict = {"title": "Draft", "sections": [], "actions": []}
         self.claims: list[dict] = []
         self.prism_choice = "quotation"
         self.translate = lambda text, target: text
         self.fail: dict[str, list[int]] = {}
+        self.fail_model: str | None = None
         self.calls: list[tuple[str, dict]] = []
+
+    def _reading(self, body: dict) -> dict:
+        """Two models read each request in parallel, so whichever asks second gets the same script."""
+        said = body["messages"][1]["content"]
+        with self.lock:
+            reading = self._shared.pop(said, None) or self._shared.setdefault(said, self.readings.pop(0))
+        return self.second if self.second and body["model"] != "sarvam-105b" else reading
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -45,8 +57,11 @@ class FakeSarvam:
             if code:
                 return httpx.Response(code, json={"error": {"message": "x", "code": "x", "request_id": "r"}})
         if path == "/v2/chat/completions":
+            if body["model"] == self.fail_model:
+                return httpx.Response(429, json={"error": {"message": "x", "code": "x", "request_id": "r"}})
             name = body["response_format"]["json_schema"]["name"]
-            content = {"Reading": lambda: self.readings.pop(0), "Draft": lambda: self.draft,
+            content = {"Reading": lambda: self._reading(body), "Draft": lambda: self.draft,
+                       "Prose": lambda: {k: v for k, v in self.draft.items() if k != "actions"},
                        "Review": lambda: {"unsupported": self.claims},
                        "Suggestions": lambda: {"items": ["Prepare soil", "Sow"]}}[name]()
             return httpx.Response(200, json={

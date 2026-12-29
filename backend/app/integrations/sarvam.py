@@ -12,6 +12,7 @@ import logging
 import time
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, TypeVar
@@ -39,6 +40,8 @@ TRANSLATE, DOCS = "Mayura / Sarvam Translate", "Document AI"
 # The SDK retries on its own by default. Those attempts would be missing from the audit trail and could
 # start a paid job twice, so `_call` is the only place that retries.
 NO_SDK_RETRY = {"max_retries": 0}
+RUNAWAY = ["\n    \n", "\n  \n", "\n \n", "\n\n\n"]
+COMPACT = "\n\nReply with compact JSON on a single line."
 RETRYABLE = {429, 500, 502, 503, 504}
 
 
@@ -215,12 +218,15 @@ class SarvamService:
     # ---- language models --------------------------------------------------------
 
     def structured(self, ctx: CallContext, purpose: str, system: str, user: str, schema: type[M],
-                   max_tokens: int = 4000, reviewer: bool = False) -> M:
+                   max_tokens: int = 4000, reviewer: bool = False, once: bool = False,
+                   used: list[str] | None = None) -> M:
         """Schema-constrained output, validated again here because the model is not trusted.
 
         `reviewer=True` runs on a Token Factory open-weight model, so drafts are checked by
         a different model from the one that wrote them. The same model is the stand-in if
-        Sarvam 105B is overloaded or returns something invalid twice.
+        Sarvam 105B is overloaded or returns something invalid twice. `once=True` skips the
+        second try and the stand-in, for callers that already have another reader.
+        `used` receives the product that really answered, so credit is never given to the wrong model.
         """
         s = get_settings()
         response_format = {
@@ -229,7 +235,7 @@ class SarvamService:
         }
         main = (CHAT, s.sarvam_chat_model, "low")
         other = (REVIEW, s.sarvam_review_model, "none")
-        route = [other] if reviewer else [main, main, other]
+        route = [other] if reviewer else [main] if once else [main, main, other]
         problem: SarvamError | None = None
         hint = ""
         for product, model, effort in route:
@@ -239,18 +245,24 @@ class SarvamService:
                     lambda c: c.chat.completions_v2(
                         model=model,
                         messages=[
-                            {"role": "system", "content": system},
+                            {"role": "system", "content": system + COMPACT},
                             {"role": "user", "content": user + hint},
                         ],
                         temperature=0.2,
                         max_tokens=max_tokens,
+                        # In schema mode the model sometimes pads with blank lines until it runs out of
+                        # tokens. Valid JSON escapes newlines inside text, so this never cuts a good answer.
+                        stop=RUNAWAY,
                         reasoning_effort=effort,
                         response_format=response_format,
                         request_options=NO_SDK_RETRY,
                     ),
                     attempts=2,
                 )
-                return schema.model_validate(json.loads(reply.choices[0].message.content or ""))
+                answer = schema.model_validate(json.loads(reply.choices[0].message.content or ""))
+                if used is not None:
+                    used[:] = [product]
+                return answer
             except (ValidationError, json.JSONDecodeError) as exc:
                 log.warning("invalid structured output purpose=%s model=%s", purpose, model)
                 problem = SarvamError("Sarvam returned an answer SAKSHAM could not use. Try again.",
@@ -326,13 +338,15 @@ class SarvamService:
     # ---- translation ----------------------------------------------------------------
 
     def translate(self, ctx: CallContext, text: str, target: str, source: str = "en-IN",
-                  purpose: str = "Translate reply", formal: bool = False) -> str:
+                  purpose: str = "Translate reply", formal: bool = False, lines: bool = False) -> str:
         """Translate, but never let a figure change. A translation that alters digits is discarded."""
         if target == source or not text.strip():
             return text
         style = "formal" if formal else _speaking_style(ctx)
-        model = "mayura:v1" if len(text) <= 950 else "sarvam-translate:v1"  # Mayura takes 1000 characters
-        key = hashlib.sha256(f"{model}|{style}|{source}|{target}|{text}".encode()).hexdigest()
+        # Mayura writes the way people speak but takes 1,000 characters and joins lines together.
+        model = "mayura:v1" if len(text) <= 950 and not lines else "sarvam-translate:v1"
+        native = model == "mayura:v1" and style == "modern-colloquial"
+        key = hashlib.sha256(f"{model}|{style}{'|native' if native else ''}|{source}|{target}|{text}".encode()).hexdigest()
         with SessionLocal() as db:
             if (hit := db.get(SarvamCache, key)) and hit.text:
                 return hit.text
@@ -341,6 +355,8 @@ class SarvamService:
             lambda c: c.text.translate(
                 input=text[:1950], source_language_code=source, target_language_code=target, model=model,
                 mode=style if model == "mayura:v1" else "formal",
+                # Everyday speech borrows English words. Write them in the person's own script.
+                **({"output_script": "spoken-form-in-native"} if native else {}),
                 numerals_format="international", request_options=NO_SDK_RETRY,
             ),
             attempts=2,
@@ -359,6 +375,25 @@ class SarvamService:
             return self.translate(ctx, text, target, **kw)
         except SarvamError:
             return text
+
+    def translate_lines(self, ctx: CallContext, texts: list[str], target: str, purpose: str) -> dict[str, str]:
+        """Many short texts in few requests. A batch whose lines do not match up stays in English."""
+        out = {t: t for t in texts}
+        if target == "en-IN" or not self.configured:
+            return out
+        batches: list[list[str]] = [[]]
+        for text in out:
+            if batches[-1] and sum(map(len, batches[-1])) + len(batches[-1]) + len(text) > 1800:
+                batches.append([])
+            batches[-1].append(text)
+        with ThreadPoolExecutor(3) as pool:
+            replies = pool.map(lambda b: self.try_translate(ctx, "\n".join(b), target, purpose=purpose, formal=True,
+                                                            lines=True), batches)
+            for batch, reply in zip(batches, replies, strict=True):
+                got = [x.strip() for x in reply.split("\n") if x.strip()]
+                if len(got) == len(batch):
+                    out |= zip(batch, got, strict=True)
+        return out
 
     # ---- documents --------------------------------------------------------------------
 
