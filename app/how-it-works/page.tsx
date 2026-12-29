@@ -1,8 +1,12 @@
 import { Check, Mic } from "lucide-react";
 import type { Metadata } from "next";
+import { Shot } from "@/components/shot";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { ProofLab } from "@/features/site-proof";
 import { PRODUCTS, STAGES } from "@/lib/content";
+import howQuestion from "@/public/shots/how-question.webp";
+import howRecord from "@/public/shots/how-record.webp";
+import howSarvam from "@/public/shots/how-sarvam.webp";
 
 export const metadata: Metadata = { title: "How it works", description: "How SAKSHAM turns one spoken sentence into finished, checked work without inventing facts." };
 
@@ -61,6 +65,13 @@ export default function Page() {
           ))}</ol>
         </div></section>
 
+        <section className="tone-coal"><div className="wrap band">
+          <h2 className="hx max-w-[14ch]">The same path, in the real product</h2>
+          <p className="mt-6 mb-14 max-w-xl text-xl text-dim lg:mb-20">These screens were taken from real requests, answered live by Sarvam. The names are examples.</p>
+          <Shot src={howQuestion} alt="The workspace after a request for 20 office chairs. The customer and the quantity are filled in. The price box is empty, and the GST rate is marked as missing." note="Clarify. Nobody mentioned a price, so the box stays empty and SAKSHAM asks." />
+          <Shot src={howRecord} className="mt-16 lg:mt-24" alt="The full record of a finished client proposal: the original request, three completed steps, and each fact beside the words that prove it." note="Verify. When the work is done, the record shows what you asked, what was known and why, and every check that ran." />
+        </div></section>
+
         <section className="relative lg:bg-[linear-gradient(90deg,var(--color-coal)_50%,var(--color-chalk)_50%)]">
           <h2 className="sr-only">Who decides what</h2>
           <div className="wrap grid lg:grid-cols-2 lg:py-36">
@@ -86,6 +97,7 @@ export default function Page() {
                 <div aria-hidden className="hidden h-12 grid-cols-6 lg:grid">{STAGES.map((s, i) => <span key={s.name} className="flex items-center border-l border-rule">{WHERE[p.name].includes(i) && <span className="h-12 w-full bg-volt" />}</span>)}</div></div>
             </li>
           ))}</ul>
+          <Shot src={howSarvam} className="mt-16 lg:mt-24" alt="The Sarvam page in the app, with a card for each of the eight products and counts of requests that worked, requests that failed and the average time." note="The same list inside the app, counting the real requests made for one account." />
         </div></section>
 
         <section className="tone-pale"><div className="wrap band grid gap-x-12 gap-y-14 lg:grid-cols-12">

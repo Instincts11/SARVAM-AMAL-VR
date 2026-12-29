@@ -1,8 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Shot } from "@/components/shot";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { Artefact } from "@/features/site-artefacts";
 import { jobOf, PEOPLE, slug, startWith } from "@/lib/content";
+import farmer from "@/public/shots/use-farmer.webp";
+import shopkeeper from "@/public/shots/use-shopkeeper.webp";
+import office from "@/public/shots/use-office-employee.webp";
+import freelancer from "@/public/shots/use-freelancer.webp";
+import entrepreneur from "@/public/shots/use-entrepreneur.webp";
+import teacher from "@/public/shots/use-teacher.webp";
+import student from "@/public/shots/use-student.webp";
+
+/** What each person gets, photographed in the running app after a real request. */
+const SCREENS = {
+  "Farmer": { src: farmer, alt: "The finished season plan: seven activities with start and finish dates from 4 January to 30 April, and two files.", note: "One sentence with seven activities and two dates became this checklist, a spreadsheet and seven tasks." },
+  "Shopkeeper": { src: shopkeeper, alt: "A finished invoice for six waiting room benches with 18% GST and a grand total of ₹36,816, with PDF and spreadsheet files.", note: "An invoice from one sentence. The panel on the right shows the words behind each figure." },
+  "Office employee": { src: office, alt: "Finished meeting minutes with a summary, decisions and open questions, saved as PDF and Word, with three follow-up tasks.", note: "Rough notes in, minutes out. The three follow-ups are already in the task list." },
+  "Freelancer": { src: freelancer, alt: "A finished proposal for an online shop with approach, deliverables and timeline, saved as PDF and Word.", note: "A proposal written from the details given, with a Word copy to adjust." },
+  "Entrepreneur": { src: entrepreneur, alt: "The automations page: a weekly PDF report on Fridays, a planning task on Mondays, and a follow-up task after each quotation.", note: "Three automations, each written as one plain sentence and each with a switch." },
+  "Teacher": { src: teacher, alt: "A finished lesson plan on photosynthesis for Class 7 with learning goals, materials and activities.", note: "A 40 minute lesson for Class 7, ready to read, change and print." },
+  "Student": { src: student, alt: "The task calendar for January, with the first study sessions in Physics, Chemistry and Maths and a goal at the end of each week.", note: "The first sessions and a goal for every week, on a calendar. The full timetable is in the PDF." },
+};
 
 export const metadata: Metadata = { title: "Use cases", description: "One ordinary day with a farmer, a shopkeeper, a teacher, a student and others who use SAKSHAM." };
 
@@ -35,6 +54,7 @@ export default function Page() {
                 </div>
                 <div className={`lg:col-span-6 ${n % 2 ? "lg:order-1" : ""}`}><Artefact job={p.jobs[0]} className="settle" /></div>
               </div>
+              <Shot {...SCREENS[p.who as keyof typeof SCREENS]} className="mt-16 lg:mt-24" />
               <ul className="mt-16 grid gap-x-12 sm:grid-cols-3 lg:mt-24">{p.jobs.map((k) => { const j = jobOf(k)!; return <li key={k} className="border-t border-rule py-6"><h3 className="text-xl font-semibold tracking-tight">{j.name}</h3><ul className="mt-2 space-y-1 text-dim">{j.get.map((g) => <li key={g}>{g}</li>)}</ul></li>; })}</ul>
             </div>
           </section>

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Shot } from "@/components/shot";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { Registers, VoiceWall } from "@/features/site-voices";
 import { LANGUAGES, langTag, TWENTY } from "@/lib/languages";
+import languagesDashboard from "@/public/shots/languages-dashboard.webp";
+import languagesQuestion from "@/public/shots/languages-question.webp";
+import languagesTemplates from "@/public/shots/languages-templates.webp";
 
 export const metadata: Metadata = { title: "Languages", description: "SAKSHAM listens, asks, speaks and writes documents in eleven Indian languages. Hear each one." };
 
@@ -42,6 +46,16 @@ export default function Page() {
             <table className="mt-6 w-full text-left text-xs max-sm:[&_:is(td,th)]:p-2 sm:text-base"><thead className="bg-obsidian text-chalk"><tr><th className="p-3">ഇനം</th><th className="p-3 text-right">എണ്ണം</th><th className="p-3 text-right">യൂണിറ്റ് വില</th><th className="p-3 text-right">തുക</th></tr></thead><tbody><tr className="border-b border-[#cfd1c3]"><td className="p-3">ഓഫീസ് കസേരകൾ</td><td className="p-3 text-right">20</td><td className="p-3 text-right">₹2,500.00</td><td className="p-3 text-right">₹50,000.00</td></tr></tbody></table>
             <dl className="mt-5 ml-auto grid max-w-sm grid-cols-2 gap-y-2 pr-3 text-right"><dt>ജിഎസ്ടി (18%)</dt><dd>₹9,000.00</dd><dt>ഡെലിവറി</dt><dd>₹0.00</dd><dt className="border-t-2 border-moss pt-2 font-bold">മൊത്തം തുക</dt><dd className="border-t-2 border-moss pt-2 font-bold">₹59,000.00</dd></dl>
           </figure>
+        </div></section>
+
+        <section className="tone-coal"><div className="wrap band">
+          <h2 className="hx max-w-[13ch]">The whole app changes with you</h2>
+          <p className="mt-6 mb-14 max-w-xl text-xl text-dim lg:mb-20">This is SAKSHAM in Malayalam. The translations come from Sarvam, and the names are examples.</p>
+          <Shot src={languagesDashboard} alt="The home screen of the app in Malayalam, with one request waiting for an answer." note="Home, with one job waiting for an answer." />
+          <div className="mt-16 grid gap-x-10 gap-y-14 lg:mt-20 lg:grid-cols-2">
+            <Shot half src={languagesQuestion} alt="A Malayalam request for a quotation. SAKSHAM asks in Malayalam for the price of a chair and the GST rate." note="A request in Malayalam gets its questions in Malayalam." />
+            <Shot half src={languagesTemplates} alt="The templates page in Malayalam, listing the jobs and the details each one needs." note="Templates, for days when you would rather not type at all." />
+          </div>
         </div></section>
 
         <section><div className="wrap band">
