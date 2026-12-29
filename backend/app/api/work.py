@@ -353,7 +353,7 @@ def sarvam_usage(user: CurrentUser, db: Db):
 
 # ---- public ---------------------------------------------------------------------------------------------------------
 
-DEMO_LINE = "Hello. Tell me what you need to get done. I will ask, plan, do the work and check it."
+DEMO_LINE = "Hello! What work can I help you with today?"
 
 
 @router.get("/public/demo/{code}")
@@ -362,7 +362,7 @@ def demo_text(code: str, request: Request):
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
     limiter.check(f"demo:{client_ip(request)}", 300, 600)
-    return {"text": sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Landing page demo"), "language": code}
+    return {"text": sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Language demo", formal=True), "language": code}
 
 
 @router.get("/public/demo/{code}/audio")
@@ -370,7 +370,7 @@ def demo_audio(code: str, request: Request):
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
     limiter.check(f"demo:{client_ip(request)}", 300, 600)
-    text = sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Landing page demo")
+    text = sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Language demo", formal=True)
     key = hashlib.sha256(f"audio|{code}|{text}".encode()).hexdigest()
     with SessionLocal() as db:
         hit = db.get(SarvamCache, key)
