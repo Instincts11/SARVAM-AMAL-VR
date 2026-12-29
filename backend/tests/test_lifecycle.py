@@ -136,7 +136,7 @@ def test_questions_are_translated_but_figures_never_change(client, fake, wait):
 
 
 def test_sarvam_outage_is_reported_and_recoverable(client, fake, wait):
-    fake.fail["/v2/chat/completions"] = [403]
+    fake.fail["/v2/chat/completions"] = [403, 403]  # both readers
     fake.readings = [reading("reminder")]
     eid = start(client, text="Remind me")
     ex = wait(client, eid, "failed")
@@ -145,9 +145,23 @@ def test_sarvam_outage_is_reported_and_recoverable(client, fake, wait):
     wait(client, eid, "needs_clarification")
 
 
-def test_rate_limit_is_retried_then_falls_back_to_token_factory(client, fake, wait):
-    fake.fail["/v2/chat/completions"] = [429, 429, 429, 429, 0]
+def test_one_reader_is_enough_when_the_other_is_down(client, fake, wait):
+    fake.fail_model = "sarvam-105b"
     fake.readings = [reading("reminder")]
     eid = start(client, text="Remind me")
     ex = wait(client, eid, "needs_clarification")
     assert [c["product"] for c in ex["sarvam_calls"] if c["status"] == "ok" and "Understand" in c["purpose"]] == ["Token Factory"]
+
+
+def test_every_label_a_document_uses_is_sent_for_translation(client, fake, wait):
+    fake.translate = lambda text, target: "\n".join(f"«{x}»" for x in text.split("\n"))
+    fake.readings = [reading("quotation", [("customer_name", "Ravi", "Ravi"), ("gst_rate", "18", "18% GST")],
+                             [("chairs", "20", "2500", "20 chairs at 2500")])]
+    eid = start(client, text="Quotation for Ravi for 20 chairs at 2500 with 18% GST", language="ml-IN")
+    wait(client, eid, "awaiting_approval")
+    client.post(f"/api/executions/{eid}/approve", json={})
+    ex = wait(client, eid, "completed", "failed")
+    assert ex["status"] == "completed", ex["error_message"]
+    assert {f["filename"].rsplit(".")[-1] for f in ex["files"]} == {"pdf", "xlsx"}
+    totals = [name for name, _ in ex["result"]["document"]["totals"]]
+    assert totals[0] == "«Total before GST»" and all("«" in t for t in totals)

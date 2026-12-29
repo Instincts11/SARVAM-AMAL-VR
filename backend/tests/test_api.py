@@ -137,4 +137,6 @@ def test_interface_is_translated_in_batches_sarvam_accepts(client, fake):
     out = client.get("/api/ui/ta-IN").json()
     assert out["Settings"] == "<Settings>" and len(out) == len(set(UI_STRINGS))
     sent = [body["input"] for path, body in fake.calls if path == "/translate"]
-    assert 1 < len(sent) and max(map(len, sent)) <= 950
+    assert 1 < len(sent) and max(map(len, sent)) <= 2000
+    # Mayura joins lines together, which would leave the whole interface in English.
+    assert {body["model"] for path, body in fake.calls if path == "/translate"} == {"sarvam-translate:v1"}

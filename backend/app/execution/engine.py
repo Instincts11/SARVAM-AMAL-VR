@@ -215,10 +215,11 @@ def _build_plan(db, ex: Execution) -> None:
     db.flush()
     ctx = CallContext(ex.user_id, ex.id)
     db.commit()
+    said = sarvam.translate_lines(ctx, [s.description for s in wf.steps], ex.language, "Explain the plan")
     for i, s in enumerate(wf.steps, 1):
         ex.steps.append(ExecutionStep(
             step_order=i, key=s.key, tool_name=s.tool, depends_on=list(s.depends_on), optional=s.optional,
-            description=sarvam.try_translate(ctx, s.description, ex.language, purpose="Explain the plan"),
+            description=said[s.description],
             expected_output=s.expected, status="skipped" if s.key in skipped else "pending"))
 
 

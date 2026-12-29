@@ -281,5 +281,9 @@
  "Language",
  "Work",
  "Permissions",
- "Your data"
+ "Your data",
+ "Reads the same request separately and says how likely each kind of job is. If the two readers disagree, its vote decides. Later it judges whether the finished work does what you asked.",
+ "Reads again and reviews",
+ "Reads every request alongside Sarvam 105B, so a detail one model misses the other can supply. It also checks each draft for claims you did not make, and steps in when 105B is overloaded.",
+ "Puts questions, plans and document labels into your language, in a formal, everyday or English-mixed style. Sarvam Translate also puts this whole interface into your language. If a translation changes a figure, it is thrown away."
 ]

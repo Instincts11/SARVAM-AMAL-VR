@@ -52,17 +52,31 @@ class Run:
     def call(self) -> CallContext:
         return CallContext(self.user.id, self.execution.id)
 
+    @property
+    def sender(self) -> str:
+        """Who a document is from. "Guest" is our word for a person without an account, not their name."""
+        return self.user.organisation or ("" if self.user.name == "Guest" else self.user.name)
+
     def label(self, text: str) -> str:
-        """Fixed wording, translated by Sarvam and cached. Falls back to English."""
-        if text not in self.labels:
-            self.labels[text] = sarvam.try_translate(
-                self.call, text, self.execution.language, purpose="Translate document labels",
-                formal=True)
-        return self.labels[text]
+        """Fixed wording, all translated by Sarvam in one request and cached. Falls back to English."""
+        if not self.labels:
+            self.labels |= sarvam.translate_lines(
+                self.call, list(LABELS), self.execution.language, "Translate document labels")
+        return self.labels.get(text, text)
 
     def day(self, iso: str) -> str:
         d = date.fromisoformat(iso[:10])
         return f"{d.day:02d}/{d.month:02d}/{d.year}"
+
+
+# "Quotation" is not here on purpose. Translators read it as words quoted from a book, and Indian
+# businesses write the English word anyway.
+LABELS = (
+    "Invoice", "Customer", "Date", "Invoice number", "Payment due", "Valid until", "Item", "Quantity", "Unit price",
+    "Amount", "Total before GST", "GST", "Delivery", "Grand total", "GST is calculated on the items, not on delivery.",
+    "Start date", "Finish by", "Start", "Activity", "Finish", "Done", "Target date", "Daily study hours",
+    "Total hours", "Time for each subject", "Subjects", "Hours", "Revision", "Schedule", "Action items", "Weekly goal",
+)
 
 
 @dataclass(frozen=True)
@@ -129,7 +143,7 @@ def _verify_schedule(r: Run, out: dict) -> list[dict]:
 def _draft(r: Run) -> dict:
     prefs = r.user.preferences
     return drafting.write(r.call, WORKFLOWS[r.execution.workflow], r.facts, r.execution.instruction,
-                          r.execution.language, r.user.organisation or r.user.name,
+                          r.execution.language, r.sender,
                           prefs.output_style if prefs else "concise")
 
 
@@ -137,7 +151,7 @@ def _verify_draft(r: Run, out: dict) -> list[dict]:
     text = " ".join([out["title"]] + [t for s in out["sections"] for t in s["paragraphs"] + s["bullets"]])
     result = [check("The draft has content", len(text) > 40)]
     if r.execution.workflow == "lesson_plan":
-        result.append(check("Subject content needs your review", True, "Written by Sarvam 105B"))
+        result.append(check("Subject content needs your review", True, f"Written by {out['writer']}"))
     else:
         left = drafting.unsupported_numbers(text, drafting.allowed_numbers(r.facts, r.execution.instruction))
         red = out["review"]["figures_redacted"]
@@ -220,7 +234,7 @@ def compose(r: Run) -> dict:
     """Build the document from stored facts and computed results. Used for files and the on-screen preview."""
     f, L, wf = r.facts, r.label, r.execution.workflow
     today = datetime.now(r.tz).date()
-    sender = r.user.organisation or r.user.name
+    sender = r.sender
     doc: dict = {"title": "", "subtitle": sender, "meta": [], "sections": [], "totals": [], "footer": ""}
     if totals := r.outputs.get("totals"):
         doc["title"] = L("Invoice" if wf == "invoice" else "Quotation")
@@ -236,7 +250,7 @@ def compose(r: Run) -> dict:
             "widths": [4, 1.6, 2.4, 2.6],
             "rows": [[x["name"], x["quantity"], calc.rupees(x["unit_price"]), calc.rupees(x["amount"])]
                      for x in totals["lines"]]}}]
-        doc["totals"] = [[L("Subtotal"), calc.rupees(totals["subtotal"])],
+        doc["totals"] = [[L("Total before GST"), calc.rupees(totals["subtotal"])],
                          [f"{L('GST')} ({totals['gst_rate']}%)", calc.rupees(totals["gst"])],
                          [L("Delivery"), calc.rupees(totals["delivery"])],
                          [L("Grand total"), calc.rupees(totals["total"])]]
@@ -248,7 +262,7 @@ def compose(r: Run) -> dict:
             table = {"columns": [L("Start"), L("Activity"), L("Finish"), L("Done")], "widths": [2, 5, 2, 1.2],
                      "rows": [[r.day(a["start"]), a["activity"], r.day(a["end"]), ""] for a in schedule["activities"]]}
         else:
-            doc["meta"] = [[L("Target date"), r.day(f["target_date"])], [L("Hours per day"), f["hours_per_day"]],
+            doc["meta"] = [[L("Target date"), r.day(f["target_date"])], [L("Daily study hours"), f["hours_per_day"]],
                            [L("Total hours"), schedule["total_hours"]]]
             doc["sections"].append({"heading": L("Time for each subject"), "paragraphs": [], "bullets": [
                 f"{s}: {h} h" for s, h in schedule["by_subject"].items()]})
@@ -292,7 +306,7 @@ def _docx(r: Run) -> dict:
 def _xlsx(r: Run) -> dict:
     L = r.label
     if totals := r.outputs.get("totals"):
-        names = ("Item", "Quantity", "Unit price", "Amount", "Subtotal", "GST", "Delivery", "Grand total")
+        names = ("Item", "Quantity", "Unit price", "Amount", "Total before GST", "GST", "Delivery", "Grand total")
         return _store(r, "xlsx", documents.render_priced_xlsx(r.execution.title, {n: L(n) for n in names}, totals))
     s = r.outputs["schedule"]
     if s["kind"] == "activities":
