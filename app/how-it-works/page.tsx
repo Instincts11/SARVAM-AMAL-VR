@@ -11,7 +11,7 @@ const EXAMPLE = [
   ["Customer", "Acme Ltd", "Acme Ltd", false, "Dropped. Those words are not in the request."],
 ] as const;
 const ROLES = [
-  ["Which job is this?", "Sarvam 105B decides, Prism gives a second opinion", "Only the ten listed jobs are allowed"],
+  ["Which job is this?", "Two models read it, and Prism settles a disagreement", "Only the ten listed jobs are allowed"],
   ["What are the details?", "Sarvam 105B suggests, with a quote for each", "Checks each quote against your words"],
   ["What is missing?", "Not involved", "Compares the details with what the job needs"],
   ["What is the total?", "Not involved", "Decimal arithmetic, worked out twice"],

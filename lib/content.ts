@@ -81,9 +81,9 @@ export const STAGES = [
 export const PRODUCTS = [
   { name: "Saaras", model: "saaras:v4", job: "Listens", text: "Turns speech into text, detects the language and copes with mixed speech. If it is not sure which language it heard, you are asked to check the words." },
   { name: "Sarvam 105B", model: "sarvam-105b", job: "Understands and writes", text: "Works out which job you need, quotes the words behind each fact, and writes drafts from your details." },
-  { name: "Sarvam Prism", model: "sarvam-prism", job: "Gives a second opinion", text: "Reads the same request separately and says how likely each kind of job is. Later it judges whether the finished work does what you asked." },
-  { name: "Token Factory", model: "deepseekv4.1-flash-1017", job: "Reviews", text: "A different model from the writer checks each draft for claims you did not make. It also steps in when Sarvam 105B is overloaded." },
-  { name: "Mayura / Sarvam Translate", model: "mayura:v1", job: "Translates", text: "Puts questions, plans and document labels into your language, in a formal, everyday or English-mixed style. If a translation changes a figure, it is thrown away." },
+  { name: "Sarvam Prism", model: "sarvam-prism", job: "Gives a second opinion", text: "Reads the same request separately and says how likely each kind of job is. If the two readers disagree, its vote decides. Later it judges whether the finished work does what you asked." },
+  { name: "Token Factory", model: "deepseekv4.1-flash-1017", job: "Reads again and reviews", text: "Reads every request alongside Sarvam 105B, so a detail one model misses the other can supply. It also checks each draft for claims you did not make, and steps in when 105B is overloaded." },
+  { name: "Mayura / Sarvam Translate", model: "mayura:v1", job: "Translates", text: "Puts questions, plans and document labels into your language, in a formal, everyday or English-mixed style. Sarvam Translate also puts this whole interface into your language. If a translation changes a figure, it is thrown away." },
   { name: "Bulbul", model: "bulbul:v4-flash", job: "Speaks", text: "Reads replies aloud, with a voice made for each language. You choose the speed." },
   { name: "Dictate", model: "dictate", job: "Takes notes", text: "Tidies longer speech, such as meeting notes. It removes false starts and keeps what you meant." },
   { name: "Document AI", model: "sarvam-vision-v1", job: "Reads documents", text: "Reads text from PDFs and photos. Facts found this way are marked for you to check, because scans can be misread." },
