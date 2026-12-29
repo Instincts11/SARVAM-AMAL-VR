@@ -1,69 +1,103 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Logo, Saathi } from "@/components/brand";
+import { HeroScene, LanguageDemo, LandingHeader, Problems, Walkthrough } from "@/features/landing";
 
-export default function Home() {
+const PEOPLE = [
+  ["Student", "Create a realistic study schedule for my exams", "A timetable, tasks and reminders"],
+  ["Freelancer", "Prepare a project proposal for my website client", "A proposal in PDF and Word"],
+  ["Shopkeeper", "Make a quotation for twenty office chairs", "A quotation with GST worked out"],
+  ["Teacher", "Prepare a lesson plan on photosynthesis", "A lesson plan to review and print"],
+  ["Farmer", "Organise my work for this season", "A dated checklist from your own activities"],
+  ["Office employee", "Summarise my meeting notes and list the follow-ups", "Minutes, with actions added as tasks"],
+  ["Entrepreneur", "Draft a follow-up message to a customer", "A message for you to send"],
+];
+const STAGES = [
+  ["Ask", "Speak or type, in your language."],
+  ["Understand", "Each fact is tied to the words you used."],
+  ["Clarify", "Missing a price? You get a question, not a guess."],
+  ["Plan", "See every step, and change what you like."],
+  ["Execute", "Work starts only when you approve."],
+  ["Verify", "Files are opened and totals recalculated."],
+];
+const TRUST = [
+  ["You approve first", "No task, reminder or file is created until you say yes."],
+  ["No invented figures", "In quotations, messages and proposals, a number you did not supply is caught and marked for you to confirm."],
+  ["A record of everything", "See each step, each check and each request made to Sarvam."],
+  ["Your data stays yours", "Delete conversations, documents or your whole account at any time."],
+];
+
+export default function Landing() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <LandingHeader />
+      <main id="top" className="overflow-x-clip">
+        <section className="relative mx-auto max-w-[92rem] px-5 pt-28 pb-24 sm:pt-32">
+          <div aria-hidden className="absolute top-40 right-0 -z-10 h-[34rem] w-[44rem] bg-[radial-gradient(closest-side,rgb(213_255_54/0.13),transparent)]" />
+          <p className="mb-5 font-semibold text-volt">Your personal AI workforce</p>
+          <h1 className="display text-[clamp(2.35rem,8.2vw,8.6rem)]">YOUR INTENTIONS DESERVE EXECUTION.</h1>
+          <div className="mt-10 grid gap-14 lg:mt-8 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+            <div>
+              <p className="max-w-md text-xl text-soft">Speak naturally. Tell SAKSHAM what needs to get done. It asks for what is missing, does the work, and checks the result.</p>
+              <div className="mt-8 flex flex-wrap gap-3"><Link href="/workspace" className="btn btn-main min-h-14 px-8 text-lg">Get started</Link><a href="#how" className="btn btn-quiet min-h-14 px-8 text-lg">Explore SAKSHAM</a></div>
+            </div>
+            <HeroScene />
+          </div>
+        </section>
+
+        <section className="border-t border-line bg-coal py-24"><div className="mx-auto max-w-[92rem] px-5">
+          <h2 className="display text-4xl sm:text-6xl">TOO MUCH TO DO. TOO LITTLE TIME.</h2>
+          <Problems />
+        </div></section>
+
+        <section id="how" className="mx-auto max-w-[92rem] scroll-mt-16 px-5 py-24">
+          <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
+            <h2 className="h1 lg:sticky lg:top-28 lg:self-start">Six stages. You see all of them.</h2>
+            <ol>
+              {STAGES.map(([name, text], i) => (
+                <li key={name} className="grid grid-cols-[4.5rem_1fr] items-baseline gap-4 border-t border-line py-6 last:border-b sm:grid-cols-[7rem_1fr_1.3fr]">
+                  <span className="figure text-6xl text-volt sm:text-7xl">{i + 1}</span>
+                  <span className="text-2xl font-bold sm:text-3xl">{name}</span>
+                  <span className="col-start-2 text-lg text-muted sm:col-start-3">{text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="product" className="scroll-mt-16 border-y border-line bg-coal py-24"><div className="mx-auto max-w-[92rem] px-5">
+          <h2 className="h1 max-w-4xl">It asks. It does not assume.</h2>
+          <p className="mt-4 mb-12 max-w-2xl text-lg text-muted">Follow one quotation from a vague request to a checked file. This is an illustration; the real one is a click away.</p>
+          <Walkthrough />
+        </div></section>
+
+        <section id="uses" className="mx-auto max-w-[92rem] scroll-mt-16 px-5 py-24">
+          <h2 className="h1 max-w-4xl">One workforce, whatever your work is</h2>
+          <ul className="mt-12 border-t border-line">
+            {PEOPLE.map(([who, ask, get]) => (
+              <li key={who} className="border-b border-line"><Link href={`/workspace?q=${encodeURIComponent(ask)}`} className="group -mx-3 grid gap-x-8 gap-y-1 rounded-xl px-3 py-6 transition-colors hover:bg-volt hover:text-obsidian md:grid-cols-[11rem_1.6fr_1fr_auto] md:items-center">
+                <span className="text-muted group-hover:text-obsidian">{who}</span><span className="text-2xl font-bold">“{ask}”</span><span className="text-muted group-hover:text-obsidian">{get}</span><span className="font-semibold text-volt group-hover:text-obsidian">Try it</span>
+              </Link></li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="languages" className="on-volt scroll-mt-16 bg-volt py-24 text-obsidian"><div className="mx-auto max-w-[92rem] px-5">
+          <h2 className="display text-5xl sm:text-7xl lg:text-8xl">Speak your language</h2>
+          <p className="mt-4 mb-12 max-w-2xl text-xl">Choose one. Sarvam translates a greeting and says it aloud, live.</p>
+          <LanguageDemo />
+        </div></section>
+
+        <section id="trust" className="mx-auto grid max-w-[92rem] scroll-mt-16 gap-14 px-5 py-24 lg:grid-cols-[1fr_1.6fr]">
+          <h2 className="h1">You stay in charge</h2>
+          <dl className="grid gap-x-12 gap-y-10 sm:grid-cols-2">{TRUST.map(([k, v]) => <div key={k}><dt className="text-2xl font-bold">{k}</dt><dd className="mt-1 text-lg text-muted">{v}</dd></div>)}</dl>
+        </section>
+
+        <section className="border-t border-line bg-coal px-5 py-24"><div className="mx-auto grid max-w-[92rem] items-end gap-10 lg:grid-cols-[1fr_auto]">
+          <h2 className="display max-w-5xl text-4xl sm:text-6xl lg:text-7xl">LESS TIME MANAGING WORK. MORE TIME GETTING IT DONE.</h2>
+          <div><Saathi className="mb-5 size-28" /><Link href="/workspace" className="btn btn-main min-h-14 px-8 text-lg">Start using SAKSHAM</Link></div>
+        </div></section>
       </main>
-    </div>
+      <footer className="border-t border-line px-5 py-8"><div className="mx-auto flex max-w-[92rem] flex-wrap items-center justify-between gap-4"><Logo /><p className="text-muted">Built with Sarvam AI for the Year-End Hackathon 2026.</p></div></footer>
+    </>
   );
 }
