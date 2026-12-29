@@ -164,6 +164,30 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
   await expect(page).toHaveURL(/\/trust#questions$/);
 });
 
+test("a lost answer is asked for again without doing the work twice", async ({ page }) => {
+  await enter(page, "/tasks");
+  let drops = 1;
+  await page.route("**/api/tasks", async (route) => {
+    if (route.request().method() !== "POST" || !drops--) return route.continue();
+    await route.fetch(); // the server does the work, but the answer never arrives
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Add task" }).first().click();
+  await page.getByLabel("Title").fill("Call the supplier");
+  await page.getByRole("button", { name: "Save task" }).click();
+  await expect(page.getByText("Call the supplier").first()).toBeVisible();
+  expect(await page.evaluate(async () => (await (await fetch("/api/tasks")).json()).length)).toBe(1);
+});
+
+test("you can take your data with you", async ({ page }) => {
+  await enter(page, "/settings");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download my data" }).click()]);
+  expect(download.suggestedFilename()).toBe("saksham-my-data.zip");
+  await page.getByRole("button", { name: "Sign out on every device" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
 test("every section of the site fits one screen", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "phones scroll normally");
   for (const [width, height] of [[1280, 640], [1500, 620], [1440, 760], [1920, 950]]) {

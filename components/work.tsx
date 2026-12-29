@@ -228,7 +228,7 @@ export function PlanCard({ execution, onChange }: { execution: Execution; onChan
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [skip, setSkip] = useState<string[]>([]);
-  const approve = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/approve`, { skip }), onSettled: onChange });
+  const approve = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/approve`, { skip, version: execution.plan_version }), onSettled: onChange });
   const cancel = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/cancel`), onSettled: onChange });
   if (editing)
     return (

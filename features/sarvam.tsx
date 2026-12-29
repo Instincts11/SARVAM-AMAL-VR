@@ -8,7 +8,7 @@ import { when } from "@/lib/format";
 import { useT } from "@/lib/hooks";
 import type { SarvamCall } from "@/lib/types";
 
-type Usage = { connected: boolean; products: { product: string; ok: number; error: number; latency_ms: number | null }[]; recent: SarvamCall[] };
+type Usage = { connected: boolean; products: { product: string; ok: number; error: number; latency_ms: number | null }[]; recent: SarvamCall[]; tokens: number };
 
 export function SarvamUsage() {
   const t = useT();
@@ -19,6 +19,7 @@ export function SarvamUsage() {
       <PageHead title={t("Sarvam inside")}>{t("Eight products share the work. Each number is a real request made for your account, and nothing is estimated.")}</PageHead>
       {error ? <LoadError error={error} retry={() => void refetch()} /> : !data ? <Skeleton rows={8} /> : (
         <>
+          {data.tokens > 0 && <p className="mb-6 text-muted"><span className="font-semibold text-chalk tabular-nums">{data.tokens.toLocaleString("en-IN")}</span> tokens used by the language models for your work so far.</p>}
           {!data.connected && <p role="status" className="mb-6 border-l-4 border-warn pl-4">Sarvam is not connected on this server. Set SARVAM_API_KEY to turn it on.</p>}
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{PRODUCTS.map((p) => { const u = by.get(p.name); return (
             <li key={p.name} className="panel flex flex-col p-6">

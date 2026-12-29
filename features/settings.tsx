@@ -32,7 +32,7 @@ function Form({ me }: { me: Me }) {
     response_language: me.response_language, timezone: me.timezone, output_style: me.preferences.output_style, speaking_style: me.preferences.speaking_style, voice_pace: me.preferences.voice_pace,
     notifications: me.preferences.notifications, retention_days: me.preferences.retention_days ?? 0,
   });
-  const [ask, setAsk] = useState<"account" | "chats" | null>(null);
+  const [ask, setAsk] = useState<"account" | "chats" | "leave" | null>(null);
   const uploads = useQuery({ queryKey: ["uploads"], queryFn: () => api.get<{ id: string; filename: string }[]>("/uploads") });
   const save = useMutation({ mutationFn: () => api.patch<Me>("/me", f), onSuccess: (m) => { cache.setQueryData(["me"], m); toast("Settings saved"); } });
   const dropUpload = useMutation({ mutationFn: (id: string) => api.delete(`/uploads/${id}`), onSettled: () => void uploads.refetch() });
@@ -41,6 +41,7 @@ function Form({ me }: { me: Me }) {
     onSuccess: () => { void cache.invalidateQueries({ queryKey: ["conversations"] }); toast("Conversations deleted"); },
   });
   const dropAccount = useMutation({ mutationFn: () => api.delete("/me"), onSuccess: () => { cache.clear(); router.replace("/"); } });
+  const leave = useMutation({ mutationFn: () => api.post("/auth/logout-everywhere"), onSuccess: () => { cache.clear(); router.replace("/sign-in"); } });
   const text = (k: "name" | "organisation" | "work_description", label: string) => <label className="block"><span className="label">{label}</span><input className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
   const lang = (k: "preferred_language" | "response_language", label: string) => <label className="block"><span className="label">{label}</span><select className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}>{LANGUAGES.map(([c, n, en]) => <option key={c} value={c}>{n} ({en})</option>)}</select></label>;
   return (
@@ -70,12 +71,14 @@ function Form({ me }: { me: Me }) {
       <Section title="Your data" note="What you provide is used for your tasks. SAKSHAM does not train a model with it.">
         <label className="block"><span className="label">Delete old conversations</span><select className="input" value={f.retention_days} onChange={(e) => setF({ ...f, retention_days: Number(e.target.value) })}><option value={0}>Only when I delete them</option><option value={30}>After 30 days</option><option value={90}>After 90 days</option><option value={365}>After a year</option></select></label>
         <div><p className="label">Text read from your documents</p>{uploads.data?.length ? <ul>{uploads.data.map((u) => <li key={u.id} className="flex items-center justify-between gap-3"><span className="truncate">{u.filename}</span><button type="button" className="btn text-bad" onClick={() => dropUpload.mutate(u.id)}>Delete</button></li>)}</ul> : <p className="text-muted">None stored. Original files are never kept.</p>}</div>
+        <div className="flex flex-wrap gap-3"><a className="btn btn-quiet" href="/api/me/export" download>Download my data</a><button type="button" className="btn btn-quiet" disabled={leave.isPending} onClick={() => me.is_guest ? setAsk("leave") : leave.mutate()}>Sign out on every device</button></div>
         <div className="flex flex-wrap gap-3"><button type="button" className="btn btn-bad" onClick={() => setAsk("chats")}>Delete all conversations</button><button type="button" className="btn btn-bad" onClick={() => setAsk("account")}>Delete my account</button></div>
       </Section>
       </div>
       </div>
       <Guide page="settings" />
       <Confirm open={ask === "chats"} onClose={() => setAsk(null)} title="Delete all conversations?" body="Every message is removed for good. Your tasks and files are kept." action="Delete all" onConfirm={() => dropChats.mutate()} />
+      <Confirm open={ask === "leave"} onClose={() => setAsk(null)} title="Sign out as a guest?" body="A guest cannot sign in again, so you would lose access to this work. Create an account first if you want to keep it." action="Sign out" onConfirm={() => leave.mutate()} />
       <Confirm open={ask === "account"} onClose={() => setAsk(null)} title="Delete your account?" body="Your profile, conversations, tasks, files and history are removed for good. This cannot be undone." action="Delete my account" onConfirm={() => dropAccount.mutate()} />
     </form>
   );

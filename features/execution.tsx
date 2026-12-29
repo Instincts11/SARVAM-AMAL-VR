@@ -51,6 +51,7 @@ export function ExecutionPage() {
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0"><h1 className="h1 break-words">{ex.title || "Your request"}</h1><p className="mt-2 flex flex-wrap gap-x-4 text-muted"><StatusText status={ex.status} /> Started {when(ex.created_at)}</p></div>
         <div className="flex flex-wrap gap-3">
+          {ex.status === "completed" && <a className="btn btn-quiet" href={`/api/executions/${ex.id}/receipt`} download>Download receipt</a>}
           {ex.conversation_id && <Link className="btn btn-quiet" href={`/workspace?c=${ex.conversation_id}`}>Open conversation</Link>}
           {ex.status === "failed" && <button className="btn btn-main" onClick={() => act.mutate("retry")} disabled={act.isPending}>Try again</button>}
           {open && <button className="btn btn-quiet" onClick={() => act.mutate("cancel")} disabled={act.isPending}>Cancel</button>}

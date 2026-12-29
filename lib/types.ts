@@ -48,6 +48,7 @@ export type Execution = Brief & {
     checks?: (Check & { step: string })[]; passed?: number; total?: number; assumptions?: string[]; skipped?: string[];
     judgement?: { fulfils?: number; invented?: number; unavailable?: string };
   };
+  plan_version: string | null;
   preview: {
     lines: (Item & { amount: string })[]; subtotal: string; gst: string; gst_rate: string; delivery: string; total: string;
   } | null;

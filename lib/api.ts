@@ -8,17 +8,31 @@ export class ApiError extends Error {
   }
 }
 
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
-  let res: Response;
-  try {
-    res = await fetch(`/api${path}`, {
-      method,
-      headers: { "x-saksham": "1", ...(body && !form ? { "content-type": "application/json" } : {}) },
-      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError("You seem to be offline. Check your connection and try again.", 0);
+  // With a key, sending the same request again cannot do the work twice, so a lost answer is safe to ask for again.
+  const once = method === "POST" && !form && !/^\/(auth|voice)\//.test(path);
+  const init: RequestInit = {
+    method,
+    headers: {
+      "x-saksham": "1",
+      ...(body && !form ? { "content-type": "application/json" } : {}),
+      ...(once ? { "idempotency-key": newKey() } : {}),
+    },
+    body: form ? body : body === undefined ? undefined : JSON.stringify(body),
+  };
+  let res: Response | undefined;
+  for (let attempt = 0; !res; attempt++) {
+    const last = attempt === 2 || !(once || method === "GET");
+    try {
+      res = await fetch(`/api${path}`, init);
+      if (res.status === 502 && !last) res = undefined;
+    } catch {
+      if (last) throw new ApiError("You seem to be offline. Check your connection and try again.", 0);
+    }
+    if (!res) await new Promise((r) => setTimeout(r, 400 * 2 ** attempt * (0.5 + Math.random() / 2)));
   }
   if (res.ok) {
     if (res.status === 204) return undefined as T;
