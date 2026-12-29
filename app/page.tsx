@@ -1,13 +1,14 @@
 import {
   ArrowRight, AudioLines, CalendarClock, ChartNoAxesColumn, CircleCheck, FileText, Files,
-  ListChecks, Mail, Mic, NotebookPen, ReceiptIndianRupee, ScanText, ShieldCheck,
+  ListChecks, Mail, NotebookPen, ReceiptIndianRupee, ScanText, ShieldCheck,
   Users, Zap, BellRing,
 } from "lucide-react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Dunes } from "@/features/site-dunes";
-import { Hero, SpeakBand } from "@/features/site-home";
+import { Hero } from "@/features/site-home";
 import { Later } from "@/features/site-later";
+import { Repeats } from "@/features/site-repeats";
 import { StageWalk } from "@/features/site-stages";
 import { SOLUTIONS, startWith } from "@/lib/content";
 
@@ -90,14 +91,12 @@ export default function Home() {
           <StageWalk />
         </div></section>
 
-        <section id="languages" className="screen"><div className="wrap"><div className="relative isolate overflow-hidden rounded-2xl border border-volt/40 bg-[linear-gradient(180deg,#171812_40%,#333f00)] shadow-[0_24px_60px_-40px_#d5ff36]">
-          <Dunes shape="sweep" className="absolute inset-x-0 bottom-0 -z-10 h-52 w-full opacity-80 [mask-image:linear-gradient(90deg,transparent_10%,#000_45%)]" />
-          <div className="grid items-center gap-x-16 gap-y-9 p-6 sm:p-10 lg:min-h-[33rem] lg:grid-cols-2 lg:p-14">
-            <div><span className="grid size-16 place-items-center rounded-xl border border-volt/60 bg-obsidian text-volt"><Mic aria-hidden className="size-8" /></span>
-              <p className={`${eyebrow} mt-7`}>Multilingual and voice first</p><h2 className={title}><span className="block">Speak in your language.</span> Get work done.</h2><p className="mt-5 max-w-lg text-lg text-soft">English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia.</p></div>
-            <div className="grid gap-8"><SpeakBand /></div>
-          </div>
-        </div></div></section>
+        <section id="repeats" className="screen"><div className="wrap grid items-center gap-x-20 gap-y-12 lg:grid-cols-12">
+          <div className="lg:col-span-5"><p className={eyebrow}>Work that repeats itself</p><h2 className="display mt-3 text-[clamp(2.5rem,4.6vw,4.25rem)]">Set it once. <span className="text-volt">Never put it off again.</span></h2>
+            <p className="mt-6 text-lg text-soft">Some work comes back every week, and every week it waits. Choose a moment and an action, and SAKSHAM does it on time. It works only inside your account and never messages anyone for you.</p>
+            <Link href="/automations" className="btn btn-main btn-lg mt-8">Set up an automation<ArrowRight className="size-5" /></Link></div>
+          <div className="lg:col-span-7"><Repeats /></div>
+        </div></section>
 
         <section id="jobs" className="screen border-t border-line"><div className="wrap">
           <div className="grid items-end gap-x-12 gap-y-3 lg:grid-cols-12"><h2 className="display text-[clamp(2.1rem,3.5vw,3.4rem)] lg:col-span-7">Real tasks. Real results.</h2>

@@ -84,14 +84,14 @@ export function SiteHeader() {
     <>
       <a href="#main" className="sr-only bg-volt p-3 text-obsidian focus:not-sr-only focus:fixed focus:z-[60]">Skip to content</a>
       <header className={`fixed inset-x-0 top-0 z-50 text-chalk transition duration-300 focus-within:translate-y-0 ${hidden && !open ? "-translate-y-full" : ""} ${solid || open ? "bg-obsidian" : ""}`}>
-        <div className="wrap flex h-[4.5rem] items-center gap-10">
-          <Link href="/" aria-label="SAKSHAM home" className="flex" onClick={() => setOpen(false)}><Logo /></Link>
+        <div className="wrap flex h-[4.5rem] items-center gap-10 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+          <Link href="/" aria-label="SAKSHAM home" className="flex lg:justify-self-start" onClick={() => setOpen(false)}><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
             <Link href="/#product" className="font-medium text-soft transition-colors hover:text-chalk">Product</Link>
             {MENUS.map(([label, items]) => <Drop key={label} label={label} items={items} />)}
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk xl:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />11 languages</Link>
+            <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk min-[85rem]:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />11 languages</Link>
             <Link href="/sign-in" className="btn hidden border border-volt/50 px-4 hover:bg-lift sm:inline-flex">Sign in</Link>
             <Link href="/workspace" className="btn btn-main">Get started<span className="-ml-1 hidden sm:inline">free</span><ArrowRight aria-hidden className="hidden size-4 sm:block" /></Link>
             <button className="icon-btn -mr-2 text-chalk lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>

@@ -139,21 +139,3 @@ export function Hero() {
     </div>
   );
 }
-
-const PHRASES = [
-  ["en", "English", "English", "Can you help me?"], ["ml", "മലയാളം", "Malayalam", "എന്നെ സഹായിക്കാമോ?"], ["hi", "हिन्दी", "Hindi", "क्या आप मेरी मदद कर सकते हैं?"],
-  ["ta", "தமிழ்", "Tamil", "எனக்கு உதவ முடியுமா?"], ["te", "తెలుగు", "Telugu", "నాకు సహాయం చేయగలరా?"],
-] as const;
-
-export function SpeakBand() {
-  const [n, setN] = useState(1);
-  const [code, , , say] = PHRASES[n];
-  return (
-    <>
-      <div><Link href={startWith(say)} className="flex min-h-20 items-center gap-4 rounded-full border border-volt/60 bg-obsidian/80 px-8 text-xl font-medium shadow-[0_0_40px_-12px_#d5ff36] transition-colors hover:border-volt hover:bg-lift"><Mic aria-hidden className="size-6 shrink-0 text-volt" /><span lang={code}>{say}</span></Link></div>
-      <div role="group" aria-label="Choose a language" className="grid grid-cols-2 gap-3 sm:grid-cols-3">{PHRASES.map(([c, native, en], i) => (
-        <button key={c} aria-label={en} aria-pressed={n === i} onClick={() => setN(i)} className="glow-card min-h-[4.25rem] px-4 py-2 text-left lg:min-h-28 lg:px-5 leading-snug aria-pressed:border-volt aria-pressed:shadow-[0_0_24px_-6px_#d5ff36]"><span lang={c} className="block text-lg font-semibold">{native}</span><span className="text-sm text-soft">{en}</span></button>))}
-        <Link href="/languages" className="glow-card flex min-h-[4.25rem] items-center lg:min-h-28 gap-3 px-4 font-medium"><Languages aria-hidden className="size-5 text-volt" />6 more</Link></div>
-    </>
-  );
-}
