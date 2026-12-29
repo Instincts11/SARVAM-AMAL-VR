@@ -100,18 +100,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
   const item = ([href, label, Icon]: (typeof NAV)[number], rail = false) => (
     <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active(href) ? "page" : undefined}
-      className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors ${active(href) ? "text-obsidian" : "text-muted hover:text-chalk"}`}>
-      {active(href) && <motion.span layoutId={rail ? "nav-rail" : "nav-sheet"} className="absolute inset-0 rounded-lg bg-volt" />}
-      <Icon className="relative size-5" /><span className="relative">{t(label)}</span>
+      className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors ${active(href) ? "text-chalk" : "text-muted hover:text-chalk"}`}>
+      {active(href) && <motion.span layoutId={rail ? "nav-rail" : "nav-sheet"} className="absolute inset-0 rounded-lg bg-lift" />}
+      <Icon className={`relative size-5 ${active(href) ? "text-volt" : ""}`} /><span className="relative">{t(label)}</span>
     </Link>
   );
 
   return (
-    <div className="md:grid md:min-h-dvh md:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="md:grid md:min-h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only z-50 bg-volt p-3 text-obsidian focus:not-sr-only focus:fixed">Skip to content</a>
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-coal p-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-coal p-4 md:flex">
         <Link href="/dashboard" className="mb-6 px-1 py-2"><Logo /></Link>
-        <Link href="/workspace" className="btn btn-quiet mb-5 justify-start !px-3"><Plus className="size-5" />{t("New task")}</Link>
+        <Link href="/workspace" className="btn btn-main mb-5 justify-start !px-3"><Plus className="size-5" />{t("New task")}</Link>
         <nav aria-label="Main" className="space-y-1">{NAV.map((n) => item(n, true))}</nav>
         <div className="mt-auto border-t border-line pt-3">
           <p className="truncate px-3 font-semibold">{me.name}</p>
@@ -120,12 +120,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-col">
-        <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-obsidian/95 px-4 py-2 backdrop-blur">
+        <div className="sticky top-0 z-30 border-b border-line bg-obsidian/95 backdrop-blur"><div className="mx-auto flex h-[3.75rem] max-w-[78rem] items-center gap-2 px-5 sm:px-8 lg:px-10">
           <Link href="/dashboard" className="text-volt md:hidden" aria-label="SAKSHAM home"><Mark /></Link>
           {!me.sarvam_connected && <p className="hidden text-sm text-warn sm:block">Sarvam is not connected. Templates work; voice and free text need an API key.</p>}
           <div className="ml-auto flex items-center gap-1"><LanguagePicker me={me} /><Bells /></div>
-        </div>
-        <main id="main" className="min-w-0 flex-1 pb-24 md:pb-0">{children}</main>
+        </div></div>
+        <main id="main" className="min-w-0 flex-1 pb-24 md:pb-8">{children}</main>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-coal pb-[env(safe-area-inset-bottom)] md:hidden">
         {[NAV[0], NAV[1], NAV[2], NAV[5]].map(([href, label, Icon]) => (

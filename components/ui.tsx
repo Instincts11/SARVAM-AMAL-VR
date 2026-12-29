@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Status } from "@/lib/types";
+import { GUIDES } from "@/lib/content";
 import { useT } from "@/lib/hooks";
 import { Saathi } from "./brand";
 
@@ -34,10 +35,9 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <Saathi />
-      <p className="text-lg font-semibold">{title}</p>
-      {children}
+    <div className="panel flex flex-col items-start gap-x-8 gap-y-5 p-6 sm:flex-row sm:items-center sm:p-8">
+      <Saathi className="size-20 shrink-0" />
+      <div className="space-y-3"><p className="text-xl font-semibold tracking-tight">{title}</p>{children}</div>
     </div>
   );
 }
@@ -83,9 +83,21 @@ export function Confirm({ open, onClose, title, body, action, onConfirm }: {
 
 export function PageHead({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl"><h1 className="h1">{title}</h1>{children && <p className="mt-2 text-muted">{children}</p>}</div>
+    <header className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b border-line pb-8">
+      <div className="max-w-2xl"><h1 className="h1">{title}</h1>{children && <p className="mt-3 text-lg text-muted">{children}</p>}</div>
       {action}
     </header>
+  );
+}
+
+/** The short guide at the foot of a page. */
+export function Guide({ page }: { page: keyof typeof GUIDES }) {
+  const t = useT();
+  const { title, items } = GUIDES[page];
+  return (
+    <section className="mt-20 border-t border-line pt-10">
+      <h2 className="text-2xl font-semibold tracking-tight">{t(title)}</h2>
+      <dl className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">{items.map(([k, v]) => <div key={k}><dt className="h3">{t(k)}</dt><dd className="mt-1.5 text-muted">{t(v)}</dd></div>)}</dl>
+    </section>
   );
 }

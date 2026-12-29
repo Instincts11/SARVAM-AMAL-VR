@@ -25,7 +25,7 @@
 
 :root { color-scheme: dark; }
 html { scroll-behavior: smooth; }
-body { @apply bg-obsidian text-chalk font-sans text-[17px] leading-relaxed antialiased; }
+body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
 ::selection { background: var(--color-volt); color: var(--color-obsidian); }
 :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 3px; border-radius: 6px; }
 .on-volt :focus-visible, .on-chalk :focus-visible { outline-color: var(--color-obsidian); }
@@ -36,10 +36,10 @@ option { background: var(--color-card); color: var(--color-chalk); }
 
 /* One typeface, two voices: expanded and heavy for display, normal for reading. */
 @utility display {
-  font-stretch: 125%;
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.035em;
+  font-stretch: 112%;
+  font-weight: 640;
+  line-height: 1.02;
+  letter-spacing: -0.042em;
   text-wrap: balance;
   /* Indic scripts need room above and below, and must not be squeezed. */
   &:lang(ml), &:lang(hi), &:lang(ta), &:lang(te), &:lang(kn), &:lang(bn), &:lang(mr), &:lang(gu), &:lang(pa), &:lang(or) {
@@ -49,18 +49,38 @@ option { background: var(--color-card); color: var(--color-chalk); }
 }
 
 @layer components {
-  .figure { font-stretch: 100%; font-weight: 700; line-height: 0.85; letter-spacing: -0.04em; }
-  .h1 { @apply display text-4xl sm:text-5xl xl:text-6xl; }
-  .h2 { @apply text-xl font-bold; }
+  /* One gutter and one measure for the whole site, so every edge lines up. */
+  .wrap { @apply mx-auto w-full max-w-[82rem] px-5 sm:px-8 lg:px-12; }
+  .page { @apply mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-12; }
+  .band { @apply py-20 sm:py-28 lg:py-36; }
+  .figure { font-stretch: 100%; font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .h0 { @apply display; font-size: clamp(2.75rem, 7.1vw, 6.75rem); }
+  .hx { @apply display; font-size: clamp(2.25rem, 4.6vw, 4.25rem); }
+  .h1 { @apply display text-[2.25rem] sm:text-5xl; }
+  .h2 { @apply text-xl font-semibold tracking-tight; }
+  .h3 { @apply text-lg font-semibold tracking-tight; }
+  .lead { @apply text-lg text-soft sm:text-xl; text-wrap: pretty; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 font-semibold transition duration-150 active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100; }
   .btn-main { @apply bg-volt text-obsidian hover:bg-volt-deep; }
   .btn-quiet { @apply border border-line bg-card text-chalk hover:border-edge hover:bg-lift; }
   .btn-bad { @apply border border-bad/50 text-bad hover:bg-bad/10; }
+  .btn-lg { @apply min-h-14 px-7 text-lg; }
+  .link { @apply font-semibold text-volt underline decoration-volt/40 underline-offset-4 transition-colors hover:decoration-volt; }
   .icon-btn { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-lift hover:text-chalk disabled:opacity-45; }
   .panel { @apply rounded-xl border border-line bg-card; }
   .input { @apply min-h-11 w-full rounded-lg border border-edge bg-obsidian px-3 py-2 text-chalk transition-colors placeholder:text-muted focus:border-volt; }
   .label { @apply mb-1.5 block font-semibold; }
   .chip { @apply min-h-11 rounded-lg border border-edge px-4 transition-colors hover:border-chalk aria-checked:border-volt aria-checked:bg-volt aria-checked:font-semibold aria-checked:text-obsidian; }
+  /* Comparison tables: columns on a wide screen, stacked rows on a phone so nothing hides off the edge. */
+  .compare { @apply w-full text-left; }
+  .compare thead th { @apply pr-6 pb-3 font-medium text-muted; }
+  .compare tbody tr { @apply border-t border-line align-baseline; }
+  .compare tbody :is(th, td) { @apply py-5 pr-6; }
+  @media (width < 48rem) {
+    .compare thead { @apply sr-only; }
+    .compare tbody tr { @apply block py-5; }
+    .compare tbody :is(th, td) { @apply block w-full py-1 pr-0; }
+  }
   /* The product's signature: a fact underlined by the words that prove it. */
   .proof { text-decoration: underline; text-decoration-color: var(--color-volt); text-decoration-thickness: 3px; text-underline-offset: 7px; }
 }
@@ -69,6 +89,14 @@ option { background: var(--color-card); color: var(--color-chalk); }
 @keyframes pulse-soft { 50% { opacity: 0.4; } }
 .rise { animation: rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .skeleton { @apply rounded-lg bg-lift; animation: pulse-soft 1.4s ease-in-out infinite; }
+
+/* Sections settle as they arrive. Browsers without scroll timelines simply show them. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+@keyframes settle { from { opacity: 0.7; transform: translateY(32px); } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
