@@ -129,6 +129,8 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
   await page.getByRole("button", { name: "Watch demo" }).click();
   await expect(page.locator("#demo").getByText("₹1,06,200", { exact: true })).toBeVisible({ timeout: 8000 });
   await expect(page.locator("#demo").getByText("Approved")).toBeVisible({ timeout: 10_000 }); // about six seconds in
+  await page.getByRole("button", { name: "I’ll type up the minutes later." }).click();
+  await expect(page.locator("#uses")).toContainText("“Summarise my meeting notes and list the follow-ups”");
   await page.getByRole("tab", { name: "Clarify" }).click();
   await expect(page.getByRole("tabpanel")).toContainText("What is the price of one chair?");
   await page.keyboard.press("ArrowRight");

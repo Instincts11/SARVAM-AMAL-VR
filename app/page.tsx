@@ -1,22 +1,15 @@
 import {
-  ArrowRight, AudioLines, CalendarClock, ChartNoAxesColumn, CircleCheck, FileText, Files, GraduationCap, House, Laptop, 
-  Lightbulb, ListChecks, Mail, Mic, NotebookPen, ReceiptIndianRupee, ScanText, ShieldCheck,
-  Sprout, Store, Users, Zap, BriefcaseBusiness, BellRing,
+  ArrowRight, AudioLines, CalendarClock, ChartNoAxesColumn, CircleCheck, FileText, Files,
+  ListChecks, Mail, Mic, NotebookPen, ReceiptIndianRupee, ScanText, ShieldCheck,
+  Users, Zap, BellRing,
 } from "lucide-react";
-import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Dunes } from "@/features/site-dunes";
 import { Hero, SpeakBand } from "@/features/site-home";
+import { Later } from "@/features/site-later";
 import { StageWalk } from "@/features/site-stages";
-import { slug, SOLUTIONS, startWith } from "@/lib/content";
-import entrepreneur from "@/public/people/entrepreneur.webp";
-import farmer from "@/public/people/farmer.webp";
-import freelancer from "@/public/people/freelancer.webp";
-import office from "@/public/people/office-employee.webp";
-import shopkeeper from "@/public/people/shopkeeper.webp";
-import student from "@/public/people/student.webp";
-import teacher from "@/public/people/teacher.webp";
+import { SOLUTIONS, startWith } from "@/lib/content";
 
 const FACTS = [
   [AudioLines, "11 languages", "English and ten Indian languages"], [Zap, "10 complete jobs", "From request to finished file"],
@@ -29,13 +22,8 @@ const AROUND = [
   [ChartNoAxesColumn, "Write a report", "Write a short report from my information", "xl:left-[4%] xl:top-[70%]"], [ListChecks, "Plan my work", "Organise my work for this season", "xl:right-[3%] xl:top-0"],
   [NotebookPen, "Plan a lesson", "Prepare a lesson plan on photosynthesis", "xl:right-0 xl:top-[33%]"], [BellRing, "Set a reminder", "Remind me to call the supplier tomorrow at ten", "xl:right-[3%] xl:top-[66%]"],
 ] as const;
-const PEOPLE: [string, StaticImageData, typeof Store, string][] = [
-  ["Student", student, GraduationCap, "Study plans, reports and reminders"], ["Freelancer", freelancer, Laptop, "Proposals, invoices and client messages"],
-  ["Shopkeeper", shopkeeper, Store, "Quotations, invoices and follow-ups"], ["Teacher", teacher, Lightbulb, "Lesson plans, activities and documents"],
-  ["Farmer", farmer, Sprout, "Season plans, checklists and reminders"], ["Office employee", office, BriefcaseBusiness, "Minutes, reports and follow-ups"],
-  ["Entrepreneur", entrepreneur, House, "Quotations, plans and weekly reports"],
-];
 const SOLUTION_ICONS = [ReceiptIndianRupee, Files, ListChecks, ScanText, Mail, CalendarClock];
+const SAY = ["“Make a quotation for twenty office chairs”", "“Summarise my meeting notes”", "“Create a study schedule for my exams”", "Attach a bill, a letter or a photo", "“Draft a follow-up message to a customer”", "A report of your week, every Friday"];
 const eyebrow = "text-sm font-bold tracking-[0.08em] text-volt uppercase";
 const title = "display mt-3 text-[clamp(2.1rem,3.5vw,3.4rem)]";
 
@@ -92,34 +80,30 @@ export default function Home() {
         </section></div>
 
         <section id="uses" className="screen"><div className="wrap">
-          <p className={eyebrow}>Built for real people</p>
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={title}>One platform. <span className="text-volt">Many professions.</span></h2><Link href="/use-cases" className="group flex min-h-11 items-center gap-2 text-lg font-semibold text-volt">Explore all use cases<ArrowRight className="size-5 transition-transform group-hover:translate-x-1" /></Link></div>
-          <ul tabIndex={0} aria-label="Who uses SAKSHAM" className="-mx-5 mt-10 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pt-1 pb-3 [scrollbar-color:var(--color-edge)_transparent] sm:-mx-8 sm:scroll-px-8 sm:px-8 xl:mx-0 xl:grid xl:grid-cols-7 xl:overflow-visible xl:px-0">{PEOPLE.map(([who, photo, Icon, text]) => (
-            <li key={who} className="w-52 shrink-0 snap-start xl:w-auto"><Link href={`/use-cases#${slug(who)}`} className="glow-card group flex h-full flex-col overflow-hidden">
-              <Image src={photo} alt="" placeholder="blur" sizes="300px" className={`aspect-[2/1] w-full object-cover xl:aspect-square ${who === "Student" ? "object-[72%_50%]" : ""}`} />
-              <span className="flex flex-1 flex-col p-3.5"><span className="flex items-center gap-2 text-[1.06rem] whitespace-nowrap leading-tight font-semibold tracking-tight"><Icon aria-hidden className="size-5 shrink-0 text-volt" strokeWidth={1.8} />{who}</span><span className="mt-3 mb-5 leading-snug text-soft">{text}</span><span aria-hidden className="mt-auto ml-auto grid size-8 place-items-center rounded-full bg-volt text-obsidian transition-transform group-hover:translate-x-1"><ArrowRight className="size-4" strokeWidth={2.5} /></span></span>
-            </Link></li>))}</ul>
+          <p className={eyebrow}>Stop procrastinating</p>
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={title}>You keep saying later. <span className="text-volt">Say it once instead.</span></h2><Link href="/use-cases" className="group flex min-h-11 items-center gap-2 text-lg font-semibold text-volt">Explore all use cases<ArrowRight className="size-5 transition-transform group-hover:translate-x-1" /></Link></div>
+          <Later />
         </div></section>
 
         <section id="how" className="screen border-y border-line bg-coal"><div className="wrap">
-          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="display text-[clamp(2.6rem,5.2vw,4.75rem)] lg:col-span-7">How SAKSHAM works</h2><div className="lg:col-span-5"><p className="text-lg text-soft">Follow one request through all six stages. Choose a stage, or let it walk you through. <Link href="/how-it-works" className="font-semibold text-volt underline decoration-volt/40 underline-offset-4 hover:decoration-volt">See each stage in detail</Link></p></div></div>
+          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="display text-[clamp(2.6rem,5.2vw,4.75rem)] lg:col-span-7">How SAKSHAM works</h2><div className="lg:col-span-5"><p className="text-lg text-soft">Follow one request through all six stages. Choose a stage, or let it walk you through. <Link href="/how-it-works" className="font-semibold text-volt underline decoration-volt/40 underline-offset-4 hover:decoration-volt">See what happens inside</Link></p></div></div>
           <StageWalk />
         </div></section>
 
-        <div className="screen"><section id="languages"><div className="wrap"><div className="relative isolate overflow-hidden rounded-2xl border border-volt/40 bg-[linear-gradient(180deg,#171812_40%,#333f00)] shadow-[0_24px_60px_-40px_#d5ff36]">
-          <Dunes shape="sweep" className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full opacity-80 [mask-image:linear-gradient(90deg,transparent_30%,#000_60%)]" />
-          <div className="grid items-center gap-x-8 gap-y-9 p-6 sm:p-10 lg:gap-y-5 lg:p-6 xl:grid-cols-[1.25fr_1fr_1.25fr]">
-            <div className="flex flex-col gap-6 sm:flex-row"><span className="grid size-16 shrink-0 place-items-center rounded-xl border border-volt/60 bg-obsidian text-volt"><Mic aria-hidden className="size-8" /></span>
-              <div><p className={eyebrow}>Multilingual and voice first</p><h2 className="display mt-2 text-3xl xl:text-[1.9rem]"><span className="block">Speak in your language.</span> Get work done.</h2><p className="mt-4 text-soft">English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia.</p></div></div>
-            <SpeakBand />
+        <section id="languages" className="screen"><div className="wrap"><div className="relative isolate overflow-hidden rounded-2xl border border-volt/40 bg-[linear-gradient(180deg,#171812_40%,#333f00)] shadow-[0_24px_60px_-40px_#d5ff36]">
+          <Dunes shape="sweep" className="absolute inset-x-0 bottom-0 -z-10 h-52 w-full opacity-80 [mask-image:linear-gradient(90deg,transparent_10%,#000_45%)]" />
+          <div className="grid items-center gap-x-16 gap-y-9 p-6 sm:p-10 lg:min-h-[33rem] lg:grid-cols-2 lg:p-14">
+            <div><span className="grid size-16 place-items-center rounded-xl border border-volt/60 bg-obsidian text-volt"><Mic aria-hidden className="size-8" /></span>
+              <p className={`${eyebrow} mt-7`}>Multilingual and voice first</p><h2 className={title}><span className="block">Speak in your language.</span> Get work done.</h2><p className="mt-5 max-w-lg text-lg text-soft">English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia.</p></div>
+            <div className="grid gap-8"><SpeakBand /></div>
           </div>
         </div></div></section>
 
-        <section id="jobs"><div className="wrap pt-20 lg:pt-10">
-          <h2 className="display text-[clamp(2.1rem,3.5vw,3.4rem)]">Real tasks. Real results.</h2>
-          <p className="mt-3 text-lg text-soft">Here is what SAKSHAM can do for you right now. Choose one to start.</p>
-          <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:mt-6 lg:grid-cols-3 xl:grid-cols-6">{SOLUTIONS.map((s, i) => { const Icon = SOLUTION_ICONS[i]; return <li key={s.key}><Link href={s.href} className="glow-card flex h-full flex-col p-5"><Icon aria-hidden className="size-8 text-volt" strokeWidth={1.6} /><span className="mt-5 text-lg leading-tight font-semibold tracking-tight">{s.name}</span><span className="mt-2 leading-snug text-soft">{s.text}</span></Link></li>; })}</ul>
-        </div></section></div>
+        <section id="jobs" className="screen border-t border-line"><div className="wrap">
+          <div className="grid items-end gap-x-12 gap-y-3 lg:grid-cols-12"><h2 className="display text-[clamp(2.1rem,3.5vw,3.4rem)] lg:col-span-7">Real tasks. Real results.</h2>
+            <p className="text-lg text-soft lg:col-span-5">Here is what SAKSHAM can do for you right now. Choose one to start.</p></div>
+          <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{SOLUTIONS.map((s, i) => { const Icon = SOLUTION_ICONS[i]; return <li key={s.key}><Link href={s.href} className="glow-card group flex h-full flex-col p-6 lg:min-h-[13.5rem]"><span className="flex items-start justify-between"><Icon aria-hidden className="size-9 text-volt" strokeWidth={1.6} /><ArrowRight aria-hidden className="size-5 text-volt transition-transform group-hover:translate-x-1" /></span><span className="mt-5 text-xl leading-tight font-semibold tracking-tight">{s.name}</span><span className="mt-1.5 leading-snug text-soft">{s.text}</span><span className="mt-auto pt-4 text-sm text-muted">{SAY[i]}</span></Link></li>; })}</ul>
+        </div></section>
 
         <section className="screen screen-end relative isolate border-y border-volt/50 bg-[radial-gradient(50rem_14rem_at_55%_100%,rgb(213_255_54/0.14),transparent_75%)]">
           <Dunes shape="peak" className="absolute bottom-0 left-0 -z-10 h-full w-[34rem] max-w-full opacity-45 [mask-image:linear-gradient(90deg,#000_55%,transparent)] lg:opacity-100" />
