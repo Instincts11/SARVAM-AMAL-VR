@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     sarvam_hourly_calls_per_user: int = 120
     sarvam_daily_calls_total: int = 4000
 
+    # Dubbing costs about 40 rupees a minute for each language, so it has its own small limits.
+    voice_notes_per_user_daily: int = 3
+    voice_notes_total_daily: int = 15
+    research_total_daily: int = 300
+    # Sarvam Voice Agents. Create the agent and its key in the dashboard; see docs/SARVAM.md.
+    sarvam_voice_api_key: str = ""
+    sarvam_voice_org_id: str = ""
+    sarvam_voice_workspace_id: str = ""
+    sarvam_voice_app_id: str = ""
+    voice_talks_total_daily: int = 60
+
     session_days: int = 14
     max_upload_bytes: int = 5_000_000
     max_json_bytes: int = 256_000

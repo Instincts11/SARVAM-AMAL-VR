@@ -10,12 +10,12 @@ from sqlalchemy import select
 
 from ..models import (
     ActivityLog, Automation, AutomationRun, Conversation, Execution, GeneratedFile, Message, Notification, Reminder,
-    Task, Upload, User,
+    StudioJob, Task, Upload, User,
 )
 
 HIDDEN = {"password_hash", "content", "lease_owner", "lease_until"}  # `content` is added back for messages
 OWNED = {"conversations": Conversation, "tasks": Task, "work": Execution, "reminders": Reminder, "files": GeneratedFile,
-         "documents_read": Upload, "automations": Automation, "notifications": Notification, "activity": ActivityLog}
+         "documents_read": Upload, "voice_notes_and_research": StudioJob, "automations": Automation, "notifications": Notification, "activity": ActivityLog}
 
 
 def _row(item, keep: tuple[str, ...] = ()) -> dict:

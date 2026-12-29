@@ -266,6 +266,23 @@ class Upload(Base):
     created_at: Mapped[datetime] = created()
 
 
+class StudioJob(Base):
+    """A voice note being dubbed, or a question being researched. The recording itself is never kept here."""
+
+    __tablename__ = "studio_jobs"
+    __table_args__ = (Index("ix_studio_jobs_user_created", "user_id", "created_at"),)
+    id: Mapped[uuid.UUID] = pk()
+    user_id: Mapped[uuid.UUID] = owner()
+    kind: Mapped[str] = mapped_column(String(12))
+    title: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12), default="running")
+    external_id: Mapped[str] = mapped_column(String(120))
+    request: Mapped[dict] = mapped_column(JSON, default=dict)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+
+
 class Automation(Base):
     __tablename__ = "automations"
     id: Mapped[uuid.UUID] = pk()

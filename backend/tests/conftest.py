@@ -39,6 +39,12 @@ class FakeSarvam:
         self.fail: dict[str, list[int]] = {}
         self.fail_model: str | None = None
         self.calls: list[tuple[str, dict]] = []
+        self.dub_state = "completed"
+        self.agents: list[dict] = []
+        self.agent_state = "completed"
+        self.page = "There will be no fee for filing Udyam Registration. Aadhaar number shall be required."
+        self.points = [{"claim": "Udyam registration has no fee.", "url": "https://www.udyamregistration.gov.in/",
+                        "quote": "There will be no fee for filing Udyam Registration"}]
 
     def _reading(self, body: dict) -> dict:
         """Two models read each request in parallel, so whichever asks second gets the same script."""
@@ -47,10 +53,46 @@ class FakeSarvam:
             reading = self._shared.pop(said, None) or self._shared.setdefault(said, self.readings.pop(0))
         return self.second if self.second and body["model"] != "sarvam-105b" else reading
 
+    def _agent(self, method: str, path: str, body: dict) -> httpx.Response:
+        if path == "/v2/agents" and method == "GET":
+            return httpx.Response(200, json={"data": self.agents})
+        if path == "/v2/agents":
+            self.agents.append({"id": "agent-1", "name": body["name"], "liveVersion": None})
+            return httpx.Response(201, json=self.agents[-1])
+        if path.endswith("/versions"):
+            return httpx.Response(201, json={"version": 1})
+        if path.endswith("/deploy"):
+            self.agents[-1]["liveVersion"] = 1
+            return httpx.Response(200, json=self.agents[-1])
+        if path == "/v1/conversations":
+            return httpx.Response(201, json={"id": "session-1"})
+        if path == "/v1/responses":
+            return httpx.Response(202, json={"responseId": "turn-1", "status": "in_progress"})
+        if path.endswith("/status"):
+            return httpx.Response(200, json={"status": self.agent_state, "usage": {"inputTokens": 900, "outputTokens": 90}})
+        if method == "DELETE":
+            return httpx.Response(204)
+        return httpx.Response(200, json={
+            "status": "completed", "structuredOutput": {"points": self.points},
+            "output": [{"role": "assistant", "parts": [{
+                "type": "dynamic-tool", "toolName": "web_search", "output": {"results": [{
+                    "url": "https://www.udyamregistration.gov.in/", "title": "Udyam Registration",
+                    "highlights": [self.page]}]}}]}]})
+
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         body = json.loads(request.content) if "json" in request.headers.get("content-type", "") else {}
         self.calls.append((path, body))
+        if request.url.host == "files.example":  # signed links: no key may be sent to them
+            assert not {"api-subscription-key", "authorization", "x-api-key"} & set(request.headers)
+            return httpx.Response(200, content=b"1\n00:00:00,059 --> 00:00:04,400\nvanakkam Ravi\n"
+                                  if path.endswith("srt") else b"RIFFsound")
+        if request.url.host == "chat.sarvamclaw.sarvam.ai":
+            assert request.headers["authorization"] == "Bearer test-key"
+            return self._agent(request.method, path, body)
+        if request.url.host == "apps.sarvam.ai":
+            assert request.headers["x-api-key"] == "voice-key"
+            return httpx.Response(200, json={"url": "wss://talk.example/ws?token=signed", "reference_id": "ref-1"})
         assert request.headers["api-subscription-key"] == "test-key"
         if queue := self.fail.get(path):
             code = queue.pop(0)
@@ -86,6 +128,21 @@ class FakeSarvam:
                                              "language_probability": 0.42})
         if path == "/text-to-speech":
             return httpx.Response(200, json={"request_id": "a", "audios": ["UklGRg=="]})
+        if path == "/dubbing/jobs":
+            return httpx.Response(200, json={"status": "success", "message": "", "data": {
+                "job_id": "dub-1", "upload_url": "https://files.example/upload", "expires_in_hours": 1,
+                "processing_started": False, "voice_cloning": True}})
+        if path.endswith("/start"):  # what the real API sends, which SDK 0.1.52 does not expect
+            return httpx.Response(200, json={"status": "success", "message": "", "data": {
+                "project_id": "dub-1", "task_submitted": True}})
+        if path.endswith("/live-status"):
+            return httpx.Response(200, json={"status": "success", "message": "", "data": {
+                "job_id": "dub-1", "status": self.dub_state, "progress": 40, "error_message": None}})
+        if path.endswith("/export-status"):
+            return httpx.Response(200, json={"status": "success", "message": "", "data": {"exports": [{
+                "id": k, "export_type": k, "target_language": t, "status": "completed", "is_stale": False,
+                "created_at": "2026-12-29T15:50:42", "download_url": f"https://files.example/{t}.{k}"}
+                for t in ("ta-IN", "or-IN") for k in ("audio", "srt")]}})
         return httpx.Response(404, json={})
 
 
@@ -101,6 +158,7 @@ def fake(_fake, monkeypatch):
     _fake.reset()
     security.limiter._hits.clear()
     breaker.reset()
+    sarvam._agent_id = None
     monkeypatch.setattr("app.integrations.sarvam.time.sleep", lambda s: None)
     return _fake
 

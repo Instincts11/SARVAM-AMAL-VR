@@ -9,13 +9,16 @@ import base64
 import hashlib
 import json
 import logging
+import threading
 import time
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any, TypeVar
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -28,7 +31,7 @@ from ..core.config import get_settings
 from ..core.db import SessionLocal
 from ..core.observe import metrics, redact
 from ..core.resilience import Breaker, Bulkhead, backoff
-from ..languages import DICTATE_CODES, LANGUAGES, language_name
+from ..languages import DICTATE_CODES, LANGUAGES, VOICED, language_name
 from ..models import IntegrationEvent, SarvamCache, UserPreferences, now
 
 log = logging.getLogger("saksham.sarvam")
@@ -38,6 +41,11 @@ M = TypeVar("M", bound=BaseModel)
 CHAT, REVIEW, PRISM = "Sarvam 105B", "Token Factory", "Sarvam Prism"
 STT, TTS, DICTATE = "Saaras", "Bulbul", "Dictate"
 TRANSLATE, DOCS = "Mayura / Sarvam Translate", "Document AI"
+STUDIO, AGENTS, VOICE = "Content Studio", "Cowork", "Voice Agents"
+# Agents made in Cowork and through the Managed Agents API live on the same platform. This is its address.
+AGENT_HOST = "https://chat.sarvamclaw.sarvam.ai"
+VOICE_HOST = "https://apps.sarvam.ai/api/app-runtime"
+DUB_PRICE_PER_MINUTE = 40
 
 # The SDK retries on its own by default. Those attempts would be missing from the audit trail and could
 # start a paid job twice, so `_call` is the only place that retries.
@@ -137,6 +145,9 @@ class SarvamService:
     def __init__(self, http_client: httpx.Client | None = None):
         self._http = http_client
         self._client: SarvamAI | None = None
+        self._plain: httpx.Client | None = None
+        self._agent_id: str | None = None
+        self._agent_lock = threading.Lock()
         self._slots = Bulkhead(get_settings().max_sarvam_calls_at_once, wait=30)
 
     @property
@@ -180,11 +191,11 @@ class SarvamService:
                 raise SarvamError("SAKSHAM has reached today's limit for AI requests.", "budget")
 
     def _record(self, ctx, product, model, purpose, status, started, http_status=None, request_id=None, error=None,
-                usage=None, characters=0, prompt=None):
+                usage=None, characters=0, prompt=None, cost=None):
         seconds = time.perf_counter() - started
         tokens_in = getattr(usage, "prompt_tokens", None) or getattr(usage, "input_tokens", None)
         tokens_out = getattr(usage, "completion_tokens", None) or getattr(usage, "output_tokens", None)
-        cost = None
+        cost = cost if status == "ok" else None
         if product in TOKEN_PRICE and tokens_in is not None:
             price_in, price_out = TOKEN_PRICE[product]
             cost = (tokens_in * price_in + (tokens_out or 0) * price_out) / 1_000_000
@@ -216,7 +227,7 @@ class SarvamService:
             db.commit()
 
     def _call(self, ctx: CallContext, product: str, model: str, purpose: str, fn: Callable[[SarvamAI], T],
-              attempts: int = 3, characters: int = 0, prompt: str | None = None) -> T:
+              attempts: int = 3, characters: int = 0, prompt: str | None = None, cost: float | None = None) -> T:
         client = self.client
         self._check_budget(ctx)
         for attempt in range(1, attempts + 1):
@@ -235,7 +246,8 @@ class SarvamService:
                     or getattr(result, "job_id", None)
                 breaker.success(product)
                 self._record(ctx, product, model, purpose, "ok", started, 200, request_id,
-                             usage=getattr(result, "usage", None), characters=characters, prompt=prompt)
+                             usage=getattr(result, "usage", None), characters=characters, prompt=prompt,
+                             cost=cost)
                 return result
             except ApiError as exc:
                 status = exc.status_code
@@ -388,7 +400,9 @@ class SarvamService:
             return text
         style = "formal" if formal else _speaking_style(ctx)
         # Mayura writes the way people speak but takes 1,000 characters and joins lines together.
-        model = "mayura:v1" if len(text) <= 950 and not lines else "sarvam-translate:v1"
+        # It covers eleven languages. Sarvam Translate covers all twenty-three.
+        short = len(text) <= 950 and not lines and {source, target} <= VOICED
+        model = "mayura:v1" if short else "sarvam-translate:v1"
         native = model == "mayura:v1" and style == "modern-colloquial"
         key = hashlib.sha256(f"{model}|{style}{'|native' if native else ''}|{source}|{target}|{text}".encode()).hexdigest()
         with SessionLocal() as db:
@@ -469,6 +483,176 @@ class SarvamService:
                 blocks = [b.text for d in r.documents or [] for p in d.pages or [] for b in p.blocks or [] if b.text]
                 return "\n".join(blocks)
         raise SarvamError("Reading the document took too long. Try a shorter file.", "timeout", True)
+
+    # ---- products without a method in the SDK ------------------------------------------
+
+    def _rest(self, method: str, url: str, headers: dict[str, str], body: dict | None = None) -> dict:
+        if self._plain is None:
+            self._plain = self._http or httpx.Client(timeout=get_settings().sarvam_timeout_seconds)
+        r = self._plain.request(method, url, headers=headers, json=body)
+        if r.status_code >= 400:
+            raise ApiError(status_code=r.status_code, headers=dict(r.headers), body=r.text[:300])
+        return r.json() if r.content else {}
+
+    def download(self, url: str) -> bytes:
+        """A signed link from Sarvam. The link is the permission, so no key is sent with it."""
+        if urlsplit(url).scheme != "https":
+            raise SarvamError("Sarvam sent a link SAKSHAM cannot use.", "invalid_output")
+        if self._plain is None:
+            self._plain = self._http or httpx.Client(timeout=get_settings().sarvam_timeout_seconds)
+        try:
+            r = self._plain.get(url)
+            r.raise_for_status()
+        except httpx.HTTPError:
+            raise SarvamError("The audio could not be fetched. Try again.", "unavailable", True) from None
+        return r.content
+
+    # ---- Content Studio: the same words, in the same voice, in another language ----------
+
+    def dub_start(self, ctx: CallContext, wav: bytes, source: str | None, targets: list[str], seconds: float) -> str:
+        def run(c: SarvamAI):
+            try:
+                job = c.dubbing.create(
+                    source_language_code=DICTATE_CODES.get(source, source) if source else "auto",
+                    target_language_codes=[DICTATE_CODES.get(t, t) for t in targets],
+                    export_options=["audio", "srt"], voice_cloning=True, num_speakers=1,
+                    job_name="SAKSHAM voice note", request_options=NO_SDK_RETRY).data
+            except ValidationError as exc:
+                raise ApiError(status_code=502, headers={}, body="unexpected reply") from exc
+            if self._plain is None:
+                self._plain = self._http or httpx.Client(timeout=get_settings().sarvam_timeout_seconds)
+            sent = self._plain.put(job.upload_url, content=wav,
+                                   headers={"content-type": "audio/wav", "x-ms-blob-type": "BlockBlob"})
+            if sent.status_code >= 400:
+                raise ApiError(status_code=sent.status_code, headers={}, body="upload refused")
+            try:
+                c.dubbing.start(job_id=job.job_id, request_options=NO_SDK_RETRY)
+            except ValidationError:
+                pass  # It did start. SDK 0.1.52 expects `job_id` in the reply, and the API sends `project_id`.
+            return job
+
+        # One attempt: trying again could start, and bill, a second job.
+        return self._call(ctx, STUDIO, "dubbing", "Voice note in your own voice", run, attempts=1,
+                          cost=seconds * len(targets) * DUB_PRICE_PER_MINUTE / 60).job_id
+
+    def dub_status(self, job_id: str) -> tuple[str, int, str | None]:
+        try:
+            d = self.client.dubbing.get_live_status(job_id=job_id, request_options=NO_SDK_RETRY).data
+        except (ApiError, httpx.HTTPError):
+            raise SarvamError("Content Studio did not answer.", "unavailable", True) from None
+        return d.status, int(d.progress or 0), d.error_message
+
+    def dub_files(self, job_id: str) -> dict[tuple[str, str], dict]:
+        """(language, "audio" or "srt") -> its state and a fresh signed link."""
+        try:
+            d = self.client.dubbing.get_export_status(job_id=job_id, limit=100, request_options=NO_SDK_RETRY).data
+        except (ApiError, httpx.HTTPError):
+            raise SarvamError("Content Studio did not answer.", "unavailable", True) from None
+        back = {v: k for k, v in DICTATE_CODES.items()}
+        return {(back.get(e.target_language, e.target_language), e.export_type):
+                {"status": e.status, "url": e.download_url} for e in d.exports or []}
+
+    # ---- Cowork: an agent that Sarvam hosts, with web search and nothing else -------------
+
+    @property
+    def _agent_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {get_settings().sarvam_api_key}", "X-Panja-Origin": "managed_agents"}
+
+    def _agent(self, method: str, path: str, body: dict | None = None) -> dict:
+        return self._rest(method, AGENT_HOST + path, self._agent_headers, body)
+
+    def _researcher(self) -> str:
+        """The agent is made once for the whole account. Its name changes when its instructions do."""
+        from ..ai.research import INSTRUCTIONS, SCHEMA  # local import: that file has no Sarvam dependency
+
+        with self._agent_lock:
+            if self._agent_id:
+                return self._agent_id
+            off = ("sandbox", "code_mode", "todo", "schedules", "clarify", "subagents")
+            settings = {"version": 1, "output_schema": SCHEMA, "temperature": 0.1,
+                        "limits": {"max_turns": 6, "max_tool_calls_per_turn": 4, "max_tokens_per_turn": 120_000},
+                        "builtin_tools": {"web_search": True} | dict.fromkeys(off, False)}
+            mark = hashlib.sha256(json.dumps([INSTRUCTIONS, settings], sort_keys=True).encode()).hexdigest()[:10]
+            name = f"saksham-research-{mark}"
+            known = self._agent("GET", "/v2/agents?limit=100").get("data") or []
+            agent = next((a for a in known if a.get("name") == name), None)
+            if agent is None:
+                agent = self._agent("POST", "/v2/agents", {"name": name, "instructions": INSTRUCTIONS,
+                                                           "settings": settings})
+            if not agent.get("liveVersion"):
+                version = self._agent("POST", f"/v2/agents/{agent['id']}/versions", {"note": "SAKSHAM"})["version"]
+                self._agent("POST", f"/v2/agents/{agent['id']}/deploy", {"version": version})
+            self._agent_id = agent["id"]
+            return self._agent_id
+
+    def research_start(self, ctx: CallContext, question: str) -> str:
+        def run(_: SarvamAI):
+            agent = self._researcher()
+            try:
+                session = self._agent("POST", "/v1/conversations", {"agentId": agent})["id"]
+                turn = self._agent("POST", "/v1/responses", {
+                    "id": session, "agentId": agent, "stream": False,
+                    "message": {"id": str(uuid.uuid4()), "role": "user", "parts": [{"type": "text", "text": question}]}})
+            except ApiError as exc:
+                if exc.status_code in (403, 404, 409):
+                    self._agent_id = None  # somebody removed or paused it: look again next time
+                raise
+            return SimpleNamespace(id=f"{session}:{turn['responseId']}")
+
+        return self._call(ctx, AGENTS, "managed-agent", "Research question", run, attempts=2).id
+
+    def research_result(self, ctx: CallContext, turn: str) -> dict | None:
+        """None while the agent is still working."""
+        session, response = turn.split(":")
+        path = f"/v1/conversations/{session}/responses/{response}"
+        try:
+            state = self._agent("GET", path + "/status")
+        except (ApiError, httpx.HTTPError):
+            raise SarvamError("The research agent did not answer.", "unavailable", True) from None
+        if state.get("status") in ("in_progress", "queued"):
+            return None
+        if state.get("status") != "completed":
+            raise SarvamError("The research agent could not finish this question. Try asking it another way.",
+                              "agent_failed")
+        used = state.get("usage") or {}
+        return self._call(
+            ctx, AGENTS, "managed-agent", "Research answer",
+            lambda _: SimpleNamespace(id=response, data=self._agent("GET", path), usage=SimpleNamespace(
+                input_tokens=used.get("inputTokens"), output_tokens=used.get("outputTokens"))),
+            attempts=2).data
+
+    def research_forget(self, turn: str) -> None:
+        """The answer is saved here, so Sarvam does not need to keep the question."""
+        try:
+            self._agent("DELETE", f"/v1/conversations/{turn.split(':')[0]}")
+        except (ApiError, httpx.HTTPError):
+            log.warning("a finished research session could not be deleted")
+
+    # ---- Voice Agents: a live talk ---------------------------------------------------------
+
+    @property
+    def voice_configured(self) -> bool:
+        s = get_settings()
+        return self.configured and all((s.sarvam_voice_api_key, s.sarvam_voice_org_id, s.sarvam_voice_workspace_id,
+                                        s.sarvam_voice_app_id))
+
+    def voice_session(self, ctx: CallContext, caller: str) -> str:
+        """The same signed address the official SDK asks for. It carries no key, so a browser may use it."""
+        if not self.voice_configured:
+            raise SarvamError("Live talk is not set up on this server.", "not_configured")
+        s = get_settings()
+        path = (f"{VOICE_HOST}/orgs/{s.sarvam_voice_org_id}/workspaces/{s.sarvam_voice_workspace_id}"
+                f"/apps/{s.sarvam_voice_app_id}/url?interaction_type=call")
+        reply = self._call(
+            ctx, VOICE, "voice-agent", "Live talk",
+            lambda _: SimpleNamespace(data=(d := self._rest("GET", path, {"X-API-Key": s.sarvam_voice_api_key})),
+                                      id=d.get("reference_id")), attempts=2).data
+        url = urlsplit(reply["url"])
+        if url.scheme != "wss":
+            raise SarvamError("Sarvam sent a link SAKSHAM cannot use.", "invalid_output")
+        extra = {"user_identifier": caller, "user_identifier_type": "custom", "sample_rate": "16000",
+                 "interaction_type": "call"}
+        return urlunsplit(url._replace(query=urlencode(dict(parse_qsl(url.query)) | extra)))
 
 
 def _ext(mime: str) -> str:

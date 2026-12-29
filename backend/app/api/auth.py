@@ -37,7 +37,7 @@ def me_out(user: User) -> dict:
                 "preferred_language", "response_language", "timezone", "onboarded") | {
         "preferences": dump(user.preferences, "work_start", "work_end", "interaction_mode", "output_style",
                             "speaking_style", "voice_pace", "common_tasks", "notifications", "retention_days"),
-        "sarvam_connected": sarvam.configured,
+        "sarvam_connected": sarvam.configured, "voice_agent": sarvam.voice_configured,
     }
 
 

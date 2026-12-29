@@ -22,6 +22,7 @@ class Scripted(conftest.FakeSarvam):
     def reset(self):
         super().reset()
         self.prism_choice = "study_plan"
+        self.points = [*self.points, {**self.points[0], "claim": "Registration costs ₹500."}]
 
     def __call__(self, request):
         import json
