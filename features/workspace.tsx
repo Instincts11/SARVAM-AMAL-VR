@@ -59,7 +59,7 @@ function Composer({ conversationId, initial, language, onStarted }: { conversati
   };
   const submit = () => { if (text.trim() && !send.isPending && attached?.status !== "processing") send.mutate(text.trim()); };
   return (
-    <form className="rounded-2xl border border-edge bg-card p-3 transition-colors focus-within:border-volt" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="rounded-2xl border border-edge bg-card p-2 transition-colors focus-within:border-volt" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {attached && (
         <p className="mb-2 flex items-center gap-2 rounded-lg bg-lift px-3 text-sm">
           {attached.status === "processing" ? <LoaderCircle className="size-4 animate-spin" /> : <FileText className="size-4" />}
@@ -67,17 +67,17 @@ function Composer({ conversationId, initial, language, onStarted }: { conversati
           <button type="button" className="icon-btn" aria-label="Remove document" onClick={() => setUpload(null)}><X className="size-4" /></button>
         </p>
       )}
-      <textarea ref={area} rows={2} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Tell me what you need, in any language")}
-        placeholder={t("Tell me what you need, in any language")} className="w-full resize-none bg-transparent px-2 py-1 text-lg placeholder:text-muted focus:outline-none"
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-end gap-1 sm:flex-nowrap">
         <input ref={file} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ""; }} />
         <button type="button" className="icon-btn" aria-label={t("Attach a document")} title={t("Attach a document")} onClick={() => file.current?.click()}><Paperclip className="size-5" /></button>
         <select aria-label="Language you are speaking" value={heard} onChange={(e) => setHeard(e.target.value)} className="min-h-11 min-w-0 rounded-lg bg-card px-2 text-muted">
           <option value="auto">Any language</option>
           {LANGUAGES.map(([c, native]) => <option key={c} value={c}>{native}</option>)}
         </select>
-        <span className="flex-1" />
+        <span className="flex-1 sm:hidden" />
+        <textarea ref={area} rows={1} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Tell me what you need, in any language")}
+          placeholder={t("Tell me what you need, in any language")} className="order-first w-full resize-none bg-transparent px-2 py-1.5 text-lg sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 placeholder:text-muted focus:!outline-none"
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
         <MicButton language={heard === "auto" ? "unknown" : heard} mode="instruction" onText={(said, lang) => { setText((x) => (x ? `${x} ${said}` : said)); if (LANGUAGES.some(([c]) => c === lang)) setHeard(lang); area.current?.focus(); }} />
         <button className="icon-btn !text-volt" disabled={!text.trim() || send.isPending} aria-label={t("Send")}>{send.isPending ? <LoaderCircle className="size-6 animate-spin" /> : <SendHorizontal className="size-6" />}</button>
       </div>

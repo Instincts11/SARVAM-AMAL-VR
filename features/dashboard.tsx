@@ -67,7 +67,7 @@ export function Dashboard() {
       <section className="border-b border-line bg-coal"><div className="page !pb-8 lg:!pt-16">
         <h1 className="hy max-w-4xl">{t("What would you like to get done today?")}</h1>
         <form className="mt-10 flex items-center gap-2 rounded-2xl border border-edge bg-obsidian py-2 pr-2 pl-5 transition-colors focus-within:border-volt" onSubmit={(e) => { e.preventDefault(); go(); }}>
-          <input className="min-h-14 min-w-0 flex-1 bg-transparent text-lg placeholder:text-muted focus:outline-none sm:text-xl" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Tell me what you need, in any language")} aria-label={t("Tell me what you need, in any language")} />
+          <input className="min-h-14 min-w-0 flex-1 bg-transparent text-lg placeholder:text-muted focus:!outline-none sm:text-xl" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Tell me what you need, in any language")} aria-label={t("Tell me what you need, in any language")} />
           <MicButton big language="unknown" mode="instruction" onText={(said) => setText((x) => (x ? `${x} ${said}` : said))} />
           <button className="icon-btn !size-14 !text-volt" disabled={!text.trim()} aria-label={t("Continue")}><ArrowRight className="size-7" /></button>
         </form>
