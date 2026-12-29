@@ -3,6 +3,7 @@
 import hashlib
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -168,19 +169,34 @@ def languages():
 UI_STRINGS: list[str] = json.loads((Path(__file__).parents[1] / "ui_strings.json").read_text(encoding="utf8"))
 
 
+def _batches(strings: list[str], limit: int = 900) -> list[list[str]]:
+    """Mayura takes up to 1,000 characters, so pack whole lines up to just under that."""
+    out: list[list[str]] = [[]]
+    for text in strings:
+        if out[-1] and sum(map(len, out[-1])) + len(out[-1]) + len(text) > limit:
+            out.append([])
+        out[-1].append(text)
+    return out
+
+
+def _translate_batch(batch: list[str], code: str) -> dict[str, str]:
+    text = sarvam.try_translate(CallContext(), "\n".join(batch), code, purpose="Translate the interface")
+    lines = [x.strip() for x in text.split("\n") if x.strip()]
+    # If the lines do not match up, the pairs cannot be trusted, so keep English.
+    return dict(zip(batch, lines)) if len(lines) == len(batch) else {}
+
+
 @router.get("/ui/{code}")
-def interface_text(code: str, user: CurrentUser, response: Response):
+def interface_text(code: str, user: CurrentUser, response: Response, db: Db):
     """The interface itself, translated by Sarvam in small batches and cached for everyone."""
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
+    db.close()
     out: dict[str, str] = {}
     if code != "en-IN" and sarvam.configured:
-        for i in range(0, len(UI_STRINGS), 10):
-            batch = UI_STRINGS[i:i + 10]
-            text = sarvam.try_translate(CallContext(), "\n".join(batch), code, purpose="Translate the interface")
-            lines = [x.strip() for x in text.split("\n") if x.strip()]
-            if len(lines) == len(batch):  # otherwise the pairs cannot be trusted, so keep English
-                out |= dict(zip(batch, lines))
+        with ThreadPoolExecutor(4) as pool:
+            for part in pool.map(lambda b: _translate_batch(b, code), _batches(UI_STRINGS)):
+                out |= part
     response.headers["Cache-Control"] = "private, max-age=3600"
     return out
 

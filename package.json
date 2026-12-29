@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "strings": "node scripts/ui-strings.mjs",
     "build:e2e": "node -e \"process.env.BACKEND_URL='http://127.0.0.1:8100';require('child_process').execSync('npx next build',{stdio:'inherit'})\"",
     "test:e2e": "playwright test"
   },

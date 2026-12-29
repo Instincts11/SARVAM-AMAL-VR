@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.work import UI_STRINGS
 from app.integrations.sarvam import CallContext, sarvam
 from app.main import app
 
@@ -129,3 +130,11 @@ def test_same_translation_wanted_twice_at_once(fake):
     with ThreadPoolExecutor(2) as pool:
         jobs = [pool.submit(sarvam.translate, CallContext(), "Same words", "ml-IN") for _ in range(2)]
         assert [j.result() for j in jobs] == ["ഒരേ വാക്യം"] * 2
+
+
+def test_interface_is_translated_in_batches_sarvam_accepts(client, fake):
+    fake.translate = lambda text, target: "\n".join(f"<{x}>" for x in text.split("\n"))
+    out = client.get("/api/ui/ta-IN").json()
+    assert out["Settings"] == "<Settings>" and len(out) == len(set(UI_STRINGS))
+    sent = [body["input"] for path, body in fake.calls if path == "/translate"]
+    assert 1 < len(sent) and max(map(len, sent)) <= 950
