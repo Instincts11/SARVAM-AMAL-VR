@@ -143,6 +143,31 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
   await expect(page).toHaveURL(/\/trust#questions$/);
 });
 
+test("every section of the site fits one screen", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "phones scroll normally");
+  for (const [width, height] of [[1280, 640], [1500, 620], [1440, 760], [1920, 950]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) {
+      await page.goto(path);
+      const tall = await page.locator(".screen").evaluateAll((all) => all.map((e) => {
+        const footer = e.classList.contains("screen-end") ? document.querySelector("footer")!.offsetHeight : 0;
+        return { name: e.textContent!.slice(0, 40), over: Math.round(e.getBoundingClientRect().height + footer - innerHeight) };
+      }).filter((x) => x.over > 1));
+      expect(tall, `${path} at ${width} by ${height}`).toEqual([]);
+    }
+  }
+  await page.waitForLoadState("networkidle");
+  // One notch of the wheel ends on the next whole section, and one back returns.
+  const top = (n: number) => page.locator(".screen").nth(n).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)));
+  await page.mouse.move(20, 300);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => top(1)).toBeLessThan(3);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => top(2)).toBeLessThan(3);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => top(1)).toBeLessThan(3);
+});
+
 for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) test(`every picture on ${path} loads`, async ({ page }) => {
   await page.goto(path);
   for (const picture of await page.locator("main img").all()) {
