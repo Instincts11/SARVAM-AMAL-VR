@@ -1,0 +1,62 @@
+# Sarvam documentation audit
+
+Checked against [docs.sarvam.ai](https://docs.sarvam.ai) and the official `sarvamai` Python SDK 0.1.52 on 29 December 2026. Prices are for Pay as you go, in rupees, before GST.
+
+## What SAKSHAM uses
+
+| Need | Model and SDK method | Input and output | Languages | Limit per minute | Price |
+|---|---|---|---|---|---|
+| Speech to text | `saaras:v4`, `speech_to_text.transcribe` | Audio file in; transcript, language and language probability out | 23, or `unknown` to detect | 150 | ₹0.49 a minute |
+| Tidy dictation | Dictate, `dictate.transcribe` | Audio in; clean text out | 23 | 150 | ₹0.50 a minute |
+| Understanding, drafting | `sarvam-105b`, `chat.completions_v2` | Messages and a strict JSON schema in; JSON out | Prompted in the user's language | 60 | ₹10 in, ₹25 out per million tokens |
+| Draft review, fallback | `deepseekv4.1-flash-1017`, same method | Same | Same | See the dashboard | ₹14 in, ₹55 out per million tokens |
+| Second opinion | `sarvam-prism`, `decisions.create` | State and typed questions in; choices with probabilities out | Not generative | 120 | ₹4 per million input tokens |
+| Conversation, labels | `mayura:v1`, `text.translate` | Text up to 1,000 characters | 11 | See the dashboard | ₹2 per 1,000 characters |
+| Long passages | `sarvam-translate:v1`, same method | Text up to 2,000 characters, formal only | 23 | See the dashboard | ₹2 per 1,000 characters |
+| Voice | `bulbul:v4-flash`, `text_to_speech.convert` | Text in; base64 WAV out | 11 | 150 | ₹2 per 1,000 characters |
+| Reading documents | Document AI Parse, `doc_ai.parse` | PDF or image in; a job to poll, then Markdown blocks | 23 | See the dashboard | ₹0.50 a page, 20 pages a request |
+
+SAKSHAM offers the 11 languages that every one of these supports.
+
+## Findings that shaped the code
+
+- **Odia has two codes.** It is `od-IN` for speech, voice and translation, but `or-IN` for Dictate. The service layer converts between them.
+- **Bad keys return 403 on most APIs and 401 on Document AI.** Both show the same clear message.
+- **402 means the credit balance is empty.** It is never retried. Only timeouts, 429, 500, 502, 503 and 504 are.
+- **The SDK retries by itself.** That would hide attempts from the audit log and could start a paid document job twice, so SDK retries are off and `_call` does them, with exponential backoff.
+- **`sarvam-m` and `sarvam-30b` are removed**, and `saarika:v2.5` is deprecated. None are used.
+- **Parse does not report a confidence for text.** Facts from a document therefore never count as verified. They are labelled "please check", and the user sees them before approving.
+- **Translation can change a figure.** If the digits differ after translation, the translation is discarded and the original is shown.
+
+## The service layer
+
+[`backend/app/integrations/sarvam.py`](../backend/app/integrations/sarvam.py) is the only file that calls Sarvam. Each call goes through one function that:
+
+1. checks the hourly limit for the user and the daily limit for the whole site;
+2. makes the request with a timeout;
+3. records the product, model, purpose, status, time taken and Sarvam request ID, but never the content;
+4. retries only what is safe to retry;
+5. turns the failure into a sentence a person can act on.
+
+Structured answers are requested with a strict JSON schema and validated again with Pydantic. An invalid answer is sent back once with the error, then tried on the Token Factory model.
+
+## Settings people can change
+
+| Setting | What it changes |
+|---|---|
+| How SAKSHAM talks to you | Mayura mode: `modern-colloquial`, `formal` or `code-mixed`. With `code-mixed`, Saaras uses `codemix` so English words stay in English letters. Document labels are always formal. |
+| Voice speed | Bulbul `pace` |
+| Reply and document language | Target language for Mayura and Bulbul |
+
+## Status
+
+| Part | Built | Automated tests, scripted replies | Checked with a live key |
+|---|---|---|---|
+| Sarvam 105B, Token Factory, Prism, Mayura, Saaras, Bulbul | Yes | Yes | Run `scripts/check_sarvam.py` |
+| Dictate, Document AI | Yes | No | Run `scripts/check_sarvam.py` |
+
+## Reviewed but not used
+
+- **Voice Agents, WhatsApp bot:** these reach other people by phone or chat. SAKSHAM only acts inside the user's own account.
+- **Podcast Generator, Hindi Tutor recipes:** useful examples of Bulbul and chat, but not part of this product's job.
+- **Document AI Extract:** returns a confidence for each field. A good next step for reading invoices into a quotation.
