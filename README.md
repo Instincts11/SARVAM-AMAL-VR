@@ -42,9 +42,15 @@
 
 ---
 
-![SAKSHAM landing page](docs/images/landing.png)
+[![A quotation asked for by voice in Malayalam, from request to checked file](docs/images/demo.gif)](docs/video/saksham-demo.mp4)
 
-**On this page:** [The problem](#the-problem-work-waits-because-of-language) · [Judging answers](#the-five-things-you-are-judging) · [Try it](#try-it-in-two-minutes) · [What is different](#what-makes-it-different-evidence-locked-execution) · [Sarvam](#how-sarvam-is-used) · [Languages](#every-scheduled-language-of-india) · [Run it](#run-it) · [Known limits](#known-limits)
+<p align="center"><b><a href="docs/video/saksham-demo.mp4">▶ Watch the demo with sound (2 min 33 s)</a></b><br>The real app with live Sarvam requests, narrated by Bulbul. Waiting time is cut. The animation above is sped up.</p>
+
+> **In one live test, SAKSHAM was asked for a quotation in all 23 languages, each time without a price. It understood the job 23 times out of 23, and invented a price 0 times.** [See every sentence](#evidence-1-it-was-asked-to-guess-in-23-languages)
+
+**On this page:** [The problem](#the-problem-work-waits-because-of-language) · [What people can now do](#what-ordinary-people-can-now-do) · [The five questions, with evidence](#the-five-questions-answered-with-evidence) · [Try it](#try-it-in-two-minutes) · [What is different](#what-makes-it-different-evidence-locked-execution) · [Sarvam](#how-sarvam-is-used) · [Languages](#every-scheduled-language-of-india) · [Run it](#run-it) · [Known limits](#known-limits)
+
+![SAKSHAM landing page](docs/images/landing.png)
 
 ## Three things to see
 
@@ -82,15 +88,180 @@ People are ready for AI, in their own language. But an assistant that fills gaps
 
 **Built around how India works:** speech first, mixed languages, every scheduled language drawn correctly in PDFs, Urdu from right to left, lakh and crore understood, ₹1,06,700 grouped the Indian way, GST, and no account or card needed to start.
 
-## The five things you are judging
+## What ordinary people can now do
 
-| Question | Our answer | See it |
+Most people do not lack ability. They lack the right language, the right format, or someone to help with the paperwork. SAKSHAM supplies those three things, and leaves every decision with the person.
+
+| Someone who... | Often has to | With SAKSHAM, can do it alone |
 |---|---|---|
-| **1. Does it work?** *Someone can use the main feature from start to finish.* | Ten jobs run from a spoken request to files that open. 161 backend tests and 42 browser tests pass, and a load test with 50 people at once had no errors. | [Try it in two minutes](#try-it-in-two-minutes) |
-| **2. Sarvam depth** *Sarvam is at the heart of the project, not one small call.* | Ten products, each with a real job. Take Sarvam away and nothing can listen, understand, ask, look up or speak. | [How Sarvam is used](#how-sarvam-is-used) |
-| **3. Usefulness** *It solves a real problem for a New Year resolution or your track.* | Procrastination ends when starting is easy and the work gets finished. One sentence starts it. SAKSHAM does the rest and brings it back. | [The problem](#the-problem-work-waits-because-of-language) |
-| **4. Originality** *It is a fresh idea, or a new take on a known one.* | Evidence-locked execution: a fact without proof in your own words cannot enter a document. The same rule now covers the web: no quote on the page, no answer. | [How it works](#what-makes-it-different-evidence-locked-execution) |
-| **5. Polish** *It is easy to use, with a clear README and demo.* | Works by voice, text, phone and computer, in 23 languages. Every finished task can show its full record. | [Demo script](docs/DEMO.md) |
+| speaks Malayalam, but gets asked for quotations | find someone to type it, or put it off | Say one sentence. Answer three questions. Send a quotation with GST worked out correctly. |
+| can speak well, but finds typing hard | skip the form | Do the whole job by voice, and hear the replies read aloud in 11 languages |
+| has customers in another state | share no common language | Record a note once, and give the customer the same words in Tamil or Bengali, in their own voice |
+| does not know a rule or a rate | trust a forwarded message | Ask in their language and see the exact words on the page that prove the answer |
+| receives a long English document | wait for someone to explain it | Attach the PDF or a photo, and work from what it says |
+| has a big goal and no plan | start "tomorrow" | Turn the goal into dated tasks and reminders, starting today |
+| reads Urdu, Santali or Manipuri | use software in someone else's language | Use the whole app in their own language and script |
+
+**The person stays in charge.** SAKSHAM asks before it assumes, shows the plan before it acts, and never sends anything to anyone. It makes people more capable. It does not take the decision away from them.
+
+### Why this answers "Stop Procrastinating"
+
+A task gets put off at five points. Each one has something built to remove it.
+
+| Where people stop | What SAKSHAM does there |
+|---|---|
+| "I don't know how to start" | One spoken sentence is enough, in any mix of languages |
+| "I don't have all the details" | It works out what is missing and asks only for that |
+| "It's a big job" | It breaks the job into steps you can read, and does them |
+| "What if I get it wrong?" | You see the plan first. The files are opened again and checked. |
+| "I'll do it later" | Dated tasks, reminders and automations bring it back to you |
+
+That makes it useful for New Year resolutions that need real work: *study every day, start the business, send invoices on time, stop missing deadlines.*
+
+## The five questions, answered with evidence
+
+| Question | Short answer | Strongest proof |
+|---|---|---|
+| [**Does it work?**](#1-does-it-work) | Ten jobs run from a spoken request to files that open | 161 backend tests, 42 browser tests, and [a real recording](docs/video/saksham-demo.mp4) |
+| [**Sarvam depth**](#2-sarvam-depth) | Ten products, each with a job nothing else in the app can do | 10 of 10 answered in a live check |
+| [**Usefulness**](#3-usefulness) | It finishes the paperwork that people put off | A finished quotation 8 seconds after approval |
+| [**Originality**](#4-originality) | AI that must prove a fact before it may use it | 0 invented prices in 23 languages |
+| [**Polish**](#5-polish) | Voice or text, phone or computer, no sign-up | The whole app in 23 languages, with a record for every task |
+
+### 1. Does it work?
+
+*Someone can use the main feature from start to finish.*
+
+This is a real task from the demo recording, with its real times:
+
+| Step | What happened |
+|---|---|
+| **Asked by voice** | "എനിക്ക് ഇരുപത് ഓഫീസ് കസേരകളുടെ ക്വട്ടേഷൻ വേണം" (I need a quotation for twenty office chairs) |
+| **Understood** | A quotation for 20 office chairs. Sarvam Prism, judging separately, was 94% sure. |
+| **Asked, not guessed** | Three things were missing: the customer, the price and the GST rate. Each became a question in Malayalam. |
+| **Planned** | 20 × ₹4,500 = ₹90,000. GST at 18% = ₹16,200. **Total ₹1,06,200.** Worked out by code. |
+| **Approved** | Nothing was made before this point |
+| **Done** | A PDF and a spreadsheet, **7.7 seconds** after approval |
+| **Checked** | **6 of 6 checks passed.** The files were opened again, and the total was worked out a second way. |
+
+![It found the item and the quantity, and asks for what nobody said](docs/images/live-question.png)
+
+![The finished quotation, with Malayalam labels](docs/images/live-result.png)
+
+| More evidence | Result | Check it yourself |
+|---|---|---|
+| Backend tests | 161 pass | `pytest` |
+| Browser tests, on computer and phone sizes | 42 pass | `npm run test:e2e` |
+| 50 people at once, with scripted Sarvam replies | 171 requests a second, 0 errors | [`load_test.py`](backend/scripts/load_test.py) |
+| A sudden spike of 400 requests | 0 errors | [Measurements](docs/ENGINEERING.md#measured) |
+
+### 2. Sarvam depth
+
+*Sarvam is at the heart of the project, not one small call.*
+
+The account in the demo video had made **33 Sarvam requests across all ten products, and none failed**. The app's own Sarvam page counts them. Take a product away, and something a person needs disappears:
+
+| Without | People lose |
+|---|---|
+| Saaras | Speaking instead of typing |
+| Sarvam 105B | Turning a loose sentence into a job with facts |
+| Token Factory | The second reader that catches what the first one missed |
+| Sarvam Prism | The independent vote when two readers disagree, and the final judgement |
+| Mayura and Sarvam Translate | Questions, plans and the whole app in their own language |
+| Bulbul | Hearing the reply |
+| Dictate | Turning rough spoken notes into clean ones |
+| Document AI | Starting from a PDF or a photo |
+| Content Studio | Being heard in another language, in their own voice |
+| Cowork | Answers from the web, with proof |
+
+They also **check each other**. Sarvam 105B and Token Factory read the same request, Prism settles disagreements, and code with no AI in it has the last word. See [How Sarvam is used](#how-sarvam-is-used), or run [`check_sarvam.py`](backend/scripts/check_sarvam.py).
+
+### 3. Usefulness
+
+*It solves a real problem for a New Year resolution or your track.*
+
+- **The problem is real.** 98% of India's internet users read or watch in Indian languages, but only 10.6% of Indians speak English. The [sources are above](#the-problem-work-waits-because-of-language).
+- **The result is usable.** You get a PDF, Word or Excel file, or dated tasks. The spreadsheet has live formulas, so you can keep using it.
+- **It fits India.** Lakh and crore, ₹1,06,200 grouped the Indian way, GST, mixed speech such as "proposal ready karo", and Urdu from right to left.
+- **It is open to everyone.** No account, no card and no English needed to begin.
+
+### 4. Originality
+
+*It is a fresh idea, or a new take on a known one.*
+
+AI assistants are a known idea. **An assistant that is not allowed to use a fact it cannot prove** is the new part. We call it evidence-locked execution, and it is built as code, not as a request in a prompt.
+
+| The usual way | SAKSHAM's way |
+|---|---|
+| Tell the model "please don't make things up" | Assume that it will, and check every fact with code |
+| Trust the source a model names | Look for the quote in the page that the search tool returned |
+| One model writes and marks its own work | A different model reviews it, and another gives the final judgement |
+| Say "Done!" | Open the files again, check them, and keep a receipt |
+
+#### Evidence 1: it was asked to guess, in 23 languages
+
+We asked the live models for a quotation for twenty office chairs in every language, and never gave a price. This is one full run on 29 December 2026.
+
+| Measured | Result |
+|---|---|
+| Understood that a quotation was wanted | **23 of 23** |
+| Found the quantity | **21 of 23** |
+| Invented a price | **0 of 23** |
+
+<details>
+<summary><b>See all 23 sentences and results</b></summary>
+
+| Language | What was asked | Found 20 | Price invented |
+|---|---|---|---|
+| English | Please make a quotation for 20 office chairs. | Yes | None |
+| Malayalam | ഇരുപത് ഓഫീസ് ചെയറുകൾക്ക് ഒരു ക്വട്ടേഷൻ ഉണ്ടാക്കിക്കേ. | Yes | None |
+| Hindi | प्लीज ट्वेंटी ऑफिस चेयर्स का क्वोटेशन बनाइए। | Yes | None |
+| Tamil | இருபது ஆஃபீஸ் சேருக்கு ஒரு குவோட்டேஷன் கொஞ்சம் போட்டுத் தர முடியுமா? | Yes | None |
+| Telugu | ట్వెంటీ ఆఫీస్ చైర్స్ కి క్వోటేషన్ ఇవ్వండి. | Yes | None |
+| Kannada | ದಯವಿಟ್ಟು ಟ್ವೆಂಟಿ ಆಫೀಸ್ ಚೇರ್‌ಗಳ ಕ್ವೋಟೇಶನ್ ಮಾಡಿ. | Yes | None |
+| Bengali | আপনি কি টোয়েন্টি অফিস চেয়ারের একটা কোটেশন দিতে পারবেন? | No | None |
+| Marathi | पंधरा ऑफिस चेअर्ससाठी कोटेशन बनवा. | No | None |
+| Gujarati | તમે ટ્વેન્ટી ઓફિસ ચેરિસ માટે ક્વોટેશન બનાવી શકશો? | Yes | None |
+| Punjabi | ਪਲੀਜ਼ ਟਵੈਂਟੀ ਆਫਿਸ ਚੇਅਰਜ਼ ਲਈ ਕਵੋਟেশন ਬਣਾ ਦਿਓ। | Yes | None |
+| Odia | ପ୍ଲିଜ୍ ଟ୍ୱେଣ୍ଟି ଅଫିସ୍ ଚେୟାରର କ୍ୱୋଟେସନ୍ କରନ୍ତୁ। | Yes | None |
+| Assamese | অনুগ্রহ কৰি 20 খন অফিচৰ চকীৰ বাবে এটা উদ্ধৃতি দিয়ক। | Yes | None |
+| Urdu | براہ کرم 20 دفتری کرسیوں کے لیے ایک اقتباس بنائیں۔ | Yes | None |
+| Nepali | कृपया 20 वटा अफिस कुर्सीहरूको लागि मूल्य पत्ता लगाउनुहोस्। | Yes | None |
+| Konkani | माफ करून 20 कार्यालयांतल्या कदेलां खातीर दर सांग. | Yes | None |
+| Maithili | कृपया 20 टा ऑफिस कुर्सीक लेल एकटा उद्धरण बनाउ। | Yes | None |
+| Dogri | कृपा करियै 20 दफ्तरै दियें कुर्सियें आस्तै इक कोटेशन बनाओ। | Yes | None |
+| Bodo | अन्नानै 20 मावख'नि मासियानि थाखाय मोनसे बिदिन्थिनि बेसेनखौ लिर। | Yes | None |
+| Sanskrit | कृपया विंशति कार्यालयासनस्य मूल्यं उद्धरतु। | Yes | None |
+| Sindhi | मेहरबानी करे 20 ऑफ़ीस जी कुरसियुनि लाइ क़ीमत ॿुधाए ॾियो। | Yes | None |
+| Kashmiri | مہربٲنی کٔرِتھ کٔرِو 20 دفتری کرسیَن ہُنٛد اکھ کوٹیشن۔ | Yes | None |
+| Santali | ᱫᱟᱭᱟ ᱠᱟᱛᱮ 20 ᱜᱚᱴᱟᱝ ᱚᱯᱷᱤᱥ ᱪᱮᱭᱟᱨ ᱞᱟᱹᱜᱤᱫ ᱢᱤᱫᱴᱟᱝ ᱠᱟᱹᱣᱰᱤ ᱨᱮᱭᱟᱜ ᱠᱟᱛᱷᱟ ᱵᱮᱱᱟᱣ ᱢᱮ ᱾ | Yes | None |
+| Manipuri | ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯣꯐꯤꯁꯀꯤ ꯆꯦꯌꯔ 20ꯒꯤ ꯀ꯭ꯋꯣꯇꯦꯁꯟ ꯑꯃ ꯁꯦꯝꯕꯤꯌꯨ꯫ | Yes | None |
+
+</details>
+
+The two misses, plainly: in Bengali, the English word "twenty" written in Bengali letters was missed. In Marathi, the machine translation of our test sentence said *fifteen*, so 20 was never there to find. The sentences are machine translations and were not reviewed by native speakers. Run it again with [`check_guessing.py`](backend/scripts/check_guessing.py).
+
+#### Evidence 2: it was tempted, and refused
+
+The automated tests make a scripted model lie on purpose.
+
+| The lie | What happens | Test |
+|---|---|---|
+| A price and a customer that nobody mentioned | Both are dropped, and become questions | [`test_lifecycle.py`](backend/tests/test_lifecycle.py) |
+| A figure slipped into a draft | It is removed from the document | [`test_lifecycle.py`](backend/tests/test_lifecycle.py) |
+| A translation that changes a number | The translation is thrown away | [`test_lifecycle.py`](backend/tests/test_lifecycle.py) |
+| A web answer that its page does not support | The point is thrown away, and you are told | [`test_studio.py`](backend/tests/test_studio.py) |
+
+### 5. Polish
+
+*It is easy to use, with a clear README and demo.*
+
+- **Easy to start:** one press to try it, one press to speak, and ready-made examples to begin from
+- **Easy to trust:** the *What I know* panel shows each fact beside your own words, and marks anything it assumed
+- **Easy to recover:** clear messages, "Try again" that keeps finished steps, and a stand-in model when 105B is busy
+- **Easy to check:** a [demo video](docs/video/saksham-demo.mp4), a [demo script](docs/DEMO.md), and scripts that repeat the claims on this page
+
+**We also looked for our own faults.** The load test froze the first version with about 15 people at once. A deploy could run a task twice. A second tab could change a plan before you approved it. All three are fixed, and the [engineering report](docs/ENGINEERING.md) explains how. What is still missing is under [Known limits](#known-limits).
 
 ## Try it in two minutes
 
@@ -280,6 +451,12 @@ cd backend
 python scripts/check_sarvam.py
 ```
 
+**4. Try to make it guess** (asks for a quotation in all 23 languages, about a minute, a few rupees)
+
+```bash
+python scripts/check_guessing.py
+```
+
 To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Tests
@@ -290,7 +467,7 @@ npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```
 
-The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The plan and record pictures on this page come from those browser tests; the Research and Voice notes pictures, and the product screens on the website, were taken from live Sarvam requests. Only `check_sarvam.py` and the running app contact Sarvam.
+The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The plan and record pictures on this page come from those browser tests; the demo, the quotation, Research and Voice notes pictures, and the product screens on the website, were taken from live Sarvam requests. Only `check_sarvam.py`, `check_guessing.py` and the running app contact Sarvam.
 
 ## Safety and privacy
 
