@@ -55,8 +55,9 @@ Structured answers are requested with a strict JSON schema and validated again w
 | Sarvam 105B, Token Factory, Prism, Mayura, Saaras, Bulbul | Yes | Yes | Run `scripts/check_sarvam.py` |
 | Dictate, Document AI | Yes | No | Run `scripts/check_sarvam.py` |
 
-## Reviewed but not used
+## Not used
 
 - **Voice Agents, WhatsApp bot:** these reach other people by phone or chat. SAKSHAM only acts inside the user's own account.
+- **Content Studio (dubbing, voice cloning) and Cowork:** they make media or separate agents, which this product does not need.
 - **Podcast Generator, Hindi Tutor recipes:** useful examples of Bulbul and chat, but not part of this product's job.
 - **Document AI Extract:** returns a confidence for each field. A good next step for reading invoices into a quotation.

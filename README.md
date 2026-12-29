@@ -32,7 +32,7 @@ The code is in [`grounding.py`](backend/app/ai/grounding.py), and [`test_lifecyc
 
 Ten jobs run from request to checked result: study plan, quotation, invoice, client proposal, meeting summary, lesson plan, message or email, action plan, document, and reminder.
 
-There is also a task board, a calendar, reminders, automations, templates and a full activity record. It works in 11 languages: English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. You can try it as a guest, with no sign-up.
+There is also a task board, a calendar, reminders, automations, templates and a full activity record. Every page explains itself, and automations have ready-made ideas to start from. It works in 11 languages: English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi and Odia. You can try it as a guest, with no sign-up.
 
 ## How Sarvam is used
 
@@ -124,7 +124,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest   # 51 tests
+cd backend && pip install -r requirements-dev.txt && pytest   # 52 tests
 npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```
