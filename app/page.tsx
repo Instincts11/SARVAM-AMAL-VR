@@ -1,103 +1,125 @@
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { Logo, Saathi } from "@/components/brand";
-import { HeroScene, LanguageDemo, LandingHeader, Problems, Walkthrough } from "@/features/landing";
+import { Closing, SiteFooter, SiteHeader, Split } from "@/components/site";
+import { HeroScene, LanguageDemo, Problems, Walkthrough } from "@/features/landing";
+import { FAQ, JOBS, PEOPLE, PRODUCTS, STAGES, TRUST } from "@/lib/content";
+import { LANGUAGES } from "@/lib/languages";
+import workspace from "@/public/shots/workspace.png";
 
-const PEOPLE = [
-  ["Student", "Create a realistic study schedule for my exams", "A timetable, tasks and reminders"],
-  ["Freelancer", "Prepare a project proposal for my website client", "A proposal in PDF and Word"],
-  ["Shopkeeper", "Make a quotation for twenty office chairs", "A quotation with GST worked out"],
-  ["Teacher", "Prepare a lesson plan on photosynthesis", "A lesson plan to review and print"],
-  ["Farmer", "Organise my work for this season", "A dated checklist from your own activities"],
-  ["Office employee", "Summarise my meeting notes and list the follow-ups", "Minutes, with actions added as tasks"],
-  ["Entrepreneur", "Draft a follow-up message to a customer", "A message for you to send"],
-];
-const STAGES = [
-  ["Ask", "Speak or type, in your language."],
-  ["Understand", "Each fact is tied to the words you used."],
-  ["Clarify", "Missing a price? You get a question, not a guess."],
-  ["Plan", "See every step, and change what you like."],
-  ["Execute", "Work starts only when you approve."],
-  ["Verify", "Files are opened and totals recalculated."],
-];
-const TRUST = [
-  ["You approve first", "No task, reminder or file is created until you say yes."],
-  ["No invented figures", "In quotations, messages and proposals, a number you did not supply is caught and marked for you to confirm."],
-  ["A record of everything", "See each step, each check and each request made to Sarvam."],
-  ["Your data stays yours", "Delete conversations, documents or your whole account at any time."],
-];
+const lang = (code: string) => (code === "od-IN" ? "or" : code.slice(0, 2));
+const start = (ask: string) => `/workspace?q=${encodeURIComponent(ask)}`;
+
+function QuotationArt() {
+  return (
+    <div aria-hidden className="mt-auto translate-y-8 rounded-t-xl bg-chalk px-6 pt-5 pb-12 text-sm text-obsidian tabular-nums transition-transform duration-300 group-hover:translate-y-4">
+      <div className="flex justify-between border-b-2 border-obsidian pb-2 font-bold"><span>Office chair × 20</span><span>₹90,000</span></div>
+      <div className="flex justify-between pt-2"><span>GST 18%</span><span>₹16,200</span></div>
+      <div className="flex justify-between pt-1 text-lg font-bold"><span>Total</span><span>₹1,06,200</span></div>
+    </div>
+  );
+}
+
+function StudyArt() {
+  const days = [[2, 1], [1, 2], [2, 1], [1, 1], [2, 1], [1, 2], [0, 0], [2, 1], [1, 2], [2, 1], [1, 1], [2, 1], [1, 2], [0, 0]];
+  return (
+    <div aria-hidden className="mt-auto grid translate-y-2 grid-cols-7 gap-1.5 pb-8">
+      {days.map(([a, b], i) => <span key={i} className="flex h-16 flex-col justify-end gap-1 rounded-md bg-obsidian p-1.5">{a > 0 && <><span className="rounded-sm bg-volt" style={{ height: `${a * 14}px` }} /><span className="rounded-sm bg-edge" style={{ height: `${b * 8}px` }} /></>}</span>)}
+    </div>
+  );
+}
 
 export default function Landing() {
+  const [quotation, study, ...rest] = JOBS;
   return (
     <>
-      <LandingHeader />
-      <main id="top" className="overflow-x-clip">
-        <section className="relative mx-auto max-w-[92rem] px-5 pt-28 pb-24 sm:pt-32">
-          <div aria-hidden className="absolute top-40 right-0 -z-10 h-[34rem] w-[44rem] bg-[radial-gradient(closest-side,rgb(213_255_54/0.13),transparent)]" />
-          <p className="mb-5 font-semibold text-volt">Your personal AI workforce</p>
-          <h1 className="display text-[clamp(2.35rem,8.2vw,8.6rem)]">YOUR INTENTIONS DESERVE EXECUTION.</h1>
-          <div className="mt-10 grid gap-14 lg:mt-8 lg:grid-cols-[1fr_1.15fr] lg:items-start">
-            <div>
-              <p className="max-w-md text-xl text-soft">Speak naturally. Tell SAKSHAM what needs to get done. It asks for what is missing, does the work, and checks the result.</p>
-              <div className="mt-8 flex flex-wrap gap-3"><Link href="/workspace" className="btn btn-main min-h-14 px-8 text-lg">Get started</Link><a href="#how" className="btn btn-quiet min-h-14 px-8 text-lg">Explore SAKSHAM</a></div>
-            </div>
-            <HeroScene />
+      <SiteHeader />
+      <main id="main" className="overflow-x-clip">
+        <section className="wrap pt-32 pb-20 sm:pt-40 lg:pb-28">
+          <h1 className="h0">Your intentions <br className="hidden sm:block" />deserve execution.</h1>
+          <div className="mt-8 mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-16 lg:grid-cols-12">
+            <p className="lead lg:col-span-6">Say what you need, in your own language. SAKSHAM asks for what is missing, shows you a plan, does the work, and checks the result.</p>
+            <div className="flex flex-wrap gap-3 lg:col-span-6 lg:justify-end"><Link href="/workspace" className="btn btn-main btn-lg">Get started</Link><Link href="/how-it-works" className="btn btn-quiet btn-lg">See how it works</Link></div>
           </div>
+          <HeroScene />
         </section>
 
-        <section className="border-t border-line bg-coal py-24"><div className="mx-auto max-w-[92rem] px-5">
-          <h2 className="display text-4xl sm:text-6xl">TOO MUCH TO DO. TOO LITTLE TIME.</h2>
+        <section aria-label="Languages" className="border-y border-line"><ul className="wrap flex flex-wrap justify-between gap-x-8 gap-y-3 py-7 text-lg text-muted">{LANGUAGES.map(([c, n]) => <li key={c} lang={lang(c)}>{n}</li>)}</ul></section>
+
+        <Split title="The work is small. The delay is not." intro="Most things we put off would take twenty minutes. They wait because the form is in another language, the template is on another computer, or the first line is hard to write.">
           <Problems />
-        </div></section>
+        </Split>
 
-        <section id="how" className="mx-auto max-w-[92rem] scroll-mt-16 px-5 py-24">
-          <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
-            <h2 className="h1 lg:sticky lg:top-28 lg:self-start">Six stages. You see all of them.</h2>
-            <ol>
-              {STAGES.map(([name, text], i) => (
-                <li key={name} className="grid grid-cols-[4.5rem_1fr] items-baseline gap-4 border-t border-line py-6 last:border-b sm:grid-cols-[7rem_1fr_1.3fr]">
-                  <span className="figure text-6xl text-volt sm:text-7xl">{i + 1}</span>
-                  <span className="text-2xl font-bold sm:text-3xl">{name}</span>
-                  <span className="col-start-2 text-lg text-muted sm:col-start-3">{text}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section id="product" className="scroll-mt-16 border-y border-line bg-coal py-24"><div className="mx-auto max-w-[92rem] px-5">
-          <h2 className="h1 max-w-4xl">It asks. It does not assume.</h2>
-          <p className="mt-4 mb-12 max-w-2xl text-lg text-muted">Follow one quotation from a vague request to a checked file. This is an illustration; the real one is a click away.</p>
+        <section id="product" className="scroll-mt-16 border-y border-line bg-coal"><div className="wrap band">
+          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">A guess can cost you a customer</h2><p className="lead lg:col-span-5 lg:self-end">Ask an ordinary assistant for a quotation and it may fill in a price. SAKSHAM must find each fact in your words, or ask you for it. Follow one request through.</p></div>
           <Walkthrough />
+          <p className="mt-6 text-sm text-muted">An illustration with sample figures.</p>
         </div></section>
 
-        <section id="uses" className="mx-auto max-w-[92rem] scroll-mt-16 px-5 py-24">
-          <h2 className="h1 max-w-4xl">One workforce, whatever your work is</h2>
-          <ul className="mt-12 border-t border-line">
-            {PEOPLE.map(([who, ask, get]) => (
-              <li key={who} className="border-b border-line"><Link href={`/workspace?q=${encodeURIComponent(ask)}`} className="group -mx-3 grid gap-x-8 gap-y-1 rounded-xl px-3 py-6 transition-colors hover:bg-volt hover:text-obsidian md:grid-cols-[11rem_1.6fr_1fr_auto] md:items-center">
-                <span className="text-muted group-hover:text-obsidian">{who}</span><span className="text-2xl font-bold">“{ask}”</span><span className="text-muted group-hover:text-obsidian">{get}</span><span className="font-semibold text-volt group-hover:text-obsidian">Try it</span>
-              </Link></li>
+        <section id="jobs" className="scroll-mt-16"><div className="wrap band">
+          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Ten jobs it finishes, not just talks about</h2><p className="lead lg:col-span-5 lg:self-end">Each one ends with something you can use: a file, a set of tasks, a message or a reminder.</p></div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[[quotation, <QuotationArt key="q" />], [study, <StudyArt key="s" />]].map(([job, art]) => { const j = job as typeof quotation; return (
+              <Link key={j.key} href={start(j.ask)} className="panel settle group flex min-h-[27rem] flex-col overflow-hidden px-6 pt-6 transition-colors hover:border-edge hover:bg-lift sm:col-span-2 sm:px-8 sm:pt-8">
+                <h3 className="text-3xl font-semibold tracking-tight">{j.name}</h3><p className="mt-3 mb-8 max-w-md text-soft">{j.about}</p>{art as React.ReactNode}
+              </Link>
+            ); })}
+            {rest.map((j) => (
+              <Link key={j.key} href={start(j.ask)} className="panel settle group flex flex-col p-6 transition-colors hover:border-edge hover:bg-lift">
+                <h3 className="text-xl font-semibold tracking-tight">{j.name}</h3><p className="mt-2 mb-6 text-muted">{j.about}</p><span className="mt-auto flex items-center gap-2 font-semibold text-volt">Try it<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
+              </Link>
             ))}
-          </ul>
-        </section>
+          </div>
+        </div></section>
 
-        <section id="languages" className="on-volt scroll-mt-16 bg-volt py-24 text-obsidian"><div className="mx-auto max-w-[92rem] px-5">
-          <h2 className="display text-5xl sm:text-7xl lg:text-8xl">Speak your language</h2>
-          <p className="mt-4 mb-12 max-w-2xl text-xl">Choose one. Sarvam translates a greeting and says it aloud, live.</p>
+        <Split id="how" className="border-t border-line" title="Six stages, all in the open" intro="You can see where a task is, what it knows and what it is about to do. You can stop it at any point.">
+          <ol>{STAGES.map((s, i) => (
+            <li key={s.name} className="settle grid grid-cols-[3rem_1fr] gap-x-6 border-t border-line py-8 last:border-b sm:grid-cols-[5rem_1fr]">
+              <span className="figure text-4xl text-volt sm:text-5xl">{i + 1}</span>
+              <div><h3 className="text-2xl font-semibold tracking-tight">{s.name}</h3><p className="mt-1 text-lg text-chalk">{s.short}</p><p className="mt-3 max-w-xl text-muted">{s.long}</p></div>
+            </li>
+          ))}</ol>
+        </Split>
+
+        <section className="border-t border-line bg-coal"><div className="wrap band">
+          <div className="mb-12 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Everything it knows, beside your words</h2><p className="lead lg:col-span-5 lg:self-end">This is the workspace with a quotation ready for approval. The total is there before the document exists.</p></div>
+          <Image src={workspace} alt="The SAKSHAM workspace. On the left, a plan with a total of ₹1,06,200 waits for approval. On the right, each fact is listed with where it came from." placeholder="blur" sizes="(min-width: 1312px) 1216px, 95vw" className="settle h-auto w-full rounded-2xl border border-line" />
+          <div className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-3">{[["The conversation", "Speak, type or attach a document. Replies can be read aloud in your language."], ["The plan", "Steps you can switch off, details you can change, and exact figures."], ["What I know", "Each fact shows its source: your words, your answer, a document or an assumption."]].map(([k, v]) => <div key={k}><h3 className="h3">{k}</h3><p className="mt-1 text-muted">{v}</p></div>)}</div>
+        </div></section>
+
+        <section id="sarvam" className="scroll-mt-16"><div className="wrap band">
+          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="lead lg:col-span-5 lg:self-end">One listens, one writes, another checks the writer. The app shows how many requests each one handled for you, including those that failed.</p></div>
+          <ul className="border-b border-line">{PRODUCTS.map((p) => (
+            <li key={p.name} className="grid gap-x-12 gap-y-1 border-t border-line py-6 md:grid-cols-12 md:items-baseline"><h3 className="text-xl font-semibold tracking-tight md:col-span-3">{p.name}</h3><p className="font-semibold text-volt md:col-span-3">{p.job}</p><p className="text-muted md:col-span-6">{p.text}</p></li>
+          ))}</ul>
+        </div></section>
+
+        <Split id="uses" className="border-t border-line" title="Useful on an ordinary Tuesday" intro="A shop, a classroom, a field, a desk. The same six stages, for very different work.">
+          <ul className="border-b border-line">{PEOPLE.map((p) => (
+            <li key={p.who} className="border-t border-line"><Link href={start(p.ask)} className="group grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[9rem_1fr_auto] sm:items-baseline"><span className="text-muted">{p.who}</span><span className="text-xl font-semibold tracking-tight transition-colors group-hover:text-volt sm:text-2xl">“{p.ask}”</span><ArrowRight aria-hidden className="hidden size-5 self-center text-muted transition group-hover:translate-x-1 group-hover:text-volt sm:block" /></Link></li>
+          ))}</ul>
+          <Link href="/use-cases" className="link mt-8 inline-block">Read each story</Link>
+        </Split>
+
+        <section id="languages" className="on-volt scroll-mt-16 bg-volt text-obsidian"><div className="wrap band">
+          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Speak the language you think in</h2><p className="text-lg sm:text-xl lg:col-span-5 lg:self-end">Choose one. Mayura translates a greeting and Bulbul says it aloud, live.</p></div>
           <LanguageDemo />
         </div></section>
 
-        <section id="trust" className="mx-auto grid max-w-[92rem] scroll-mt-16 gap-14 px-5 py-24 lg:grid-cols-[1fr_1.6fr]">
-          <h2 className="h1">You stay in charge</h2>
-          <dl className="grid gap-x-12 gap-y-10 sm:grid-cols-2">{TRUST.map(([k, v]) => <div key={k}><dt className="text-2xl font-bold">{k}</dt><dd className="mt-1 text-lg text-muted">{v}</dd></div>)}</dl>
-        </section>
-
-        <section className="border-t border-line bg-coal px-5 py-24"><div className="mx-auto grid max-w-[92rem] items-end gap-10 lg:grid-cols-[1fr_auto]">
-          <h2 className="display max-w-5xl text-4xl sm:text-6xl lg:text-7xl">LESS TIME MANAGING WORK. MORE TIME GETTING IT DONE.</h2>
-          <div><Saathi className="mb-5 size-28" /><Link href="/workspace" className="btn btn-main min-h-14 px-8 text-lg">Start using SAKSHAM</Link></div>
+        <section id="trust" className="scroll-mt-16"><div className="wrap band">
+          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">You stay in charge</h2><p className="lead lg:col-span-5 lg:self-end">Handing over work should not mean handing over control. <Link href="/trust" className="link">Read how your data is handled</Link></p></div>
+          <dl className="grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">{TRUST.map((x) => <div key={x.title} className="settle border-t border-line py-8"><dt className="text-xl font-semibold tracking-tight">{x.title}</dt><dd className="mt-2 text-muted">{x.text}</dd></div>)}</dl>
         </div></section>
+
+        <Split id="questions" className="border-t border-line" title="Questions people ask">
+          <div className="border-b border-line">{FAQ.map(([q, a]) => (
+            <details key={q} className="group border-t border-line"><summary className="flex list-none items-center justify-between gap-6 py-6 text-xl font-semibold tracking-tight [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-3xl leading-none font-normal text-muted transition-transform group-open:rotate-45 group-open:text-volt">+</span></summary><p className="max-w-2xl pb-7 text-soft">{a}</p></details>
+          ))}</div>
+        </Split>
+
+        <Closing title="What have you been putting off?" text="Try it as a guest. It takes one sentence to begin." />
       </main>
-      <footer className="border-t border-line px-5 py-8"><div className="mx-auto flex max-w-[92rem] flex-wrap items-center justify-between gap-4"><Logo /><p className="text-muted">Built with Sarvam AI for the Year-End Hackathon 2026.</p></div></footer>
+      <SiteFooter />
     </>
   );
 }
