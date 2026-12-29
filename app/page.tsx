@@ -6,6 +6,7 @@ import {
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Dunes } from "@/features/site-dunes";
+import { Peak } from "@/features/site-peak";
 import { Hero } from "@/features/site-home";
 import { Later } from "@/features/site-later";
 import { Repeats } from "@/features/site-repeats";
@@ -104,12 +105,17 @@ export default function Home() {
           <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{SOLUTIONS.map((s, i) => { const Icon = SOLUTION_ICONS[i]; return <li key={s.key}><Link href={s.href} className="glow-card group flex h-full flex-col p-6 lg:min-h-[13.5rem]"><span className="flex items-start justify-between"><Icon aria-hidden className="size-9 text-volt" strokeWidth={1.6} /><ArrowRight aria-hidden className="size-5 text-volt transition-transform group-hover:translate-x-1" /></span><span className="mt-5 text-xl leading-tight font-semibold tracking-tight">{s.name}</span><span className="mt-1.5 leading-snug text-soft">{s.text}</span><span className="mt-auto pt-4 text-sm text-muted">{SAY[i]}</span></Link></li>; })}</ul>
         </div></section>
 
-        <section className="screen screen-end relative isolate border-y border-volt/50 bg-[radial-gradient(50rem_14rem_at_55%_100%,rgb(213_255_54/0.14),transparent_75%)]">
-          <Dunes shape="peak" className="absolute bottom-0 left-0 -z-10 h-full w-[34rem] max-w-full opacity-45 [mask-image:linear-gradient(90deg,#000_55%,transparent)] lg:opacity-100" />
-          <div className="wrap grid items-center gap-x-10 gap-y-8 text-center lg:grid-cols-[1fr_2.2fr_1fr]">
-            <h2 className="display text-[clamp(1.9rem,3vw,3rem)] !leading-[1.15] lg:col-start-2">Turn your ideas, tasks and responsibilities into completed work <span className="text-volt">with SAKSHAM.</span></h2>
-            <div><Link href="/workspace" className="btn btn-main btn-lg">Get started free<ArrowRight className="size-5" /></Link><p className="mt-3 text-soft">No account or card needed</p></div>
+        <section className="screen screen-end relative isolate overflow-hidden max-lg:!pb-64">
+          <div className="relative py-14 lg:py-24">
+            <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(45%_75%_at_60%_0%,rgb(213_255_54/0.3),transparent),radial-gradient(45%_60%_at_52%_100%,rgb(213_255_54/0.2),transparent),linear-gradient(90deg,transparent,rgb(213_255_54/0.07)_35%,rgb(213_255_54/0.07)_70%,transparent)]" />
+            {["top-0", "bottom-0"].map((edge) => <div key={edge} aria-hidden className={`absolute inset-x-0 -z-20 h-0.5 bg-[linear-gradient(90deg,transparent_12%,var(--color-volt)_45%,#efffa8_60%,var(--color-volt)_72%,transparent_96%)] shadow-[0_0_24px_-4px_#d5ff36] ${edge}`} />)}
+            <div className="wrap grid items-center gap-x-10 gap-y-8 text-center lg:grid-cols-[minmax(0,0.42fr)_auto_minmax(0,0.42fr)]">
+              <h2 className="display text-[clamp(1.9rem,2.3vw,3rem)] !leading-[1.2] lg:col-start-2">Turn your ideas, tasks and responsibilities <br className="max-lg:hidden" />into completed work <span className="text-volt">— with SAKSHAM.</span></h2>
+              <div className="lg:justify-self-end"><Link href="/workspace" className="btn btn-main btn-lg whitespace-nowrap">Get started free<ArrowRight className="size-5" /></Link><p className="mt-3 text-soft">No credit card required</p></div>
+            </div>
           </div>
+          <Peak className="absolute bottom-0 left-0 -z-10 h-64 w-full lg:h-[79%] lg:w-[39%]" />
+          <Dunes shape="rise" className="absolute right-0 bottom-0 -z-10 hidden h-[46%] w-[17%] [mask-image:linear-gradient(90deg,transparent,#000_45%)] lg:block" />
         </section>
       </main>
       <SiteFooter />

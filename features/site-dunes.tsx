@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-type Shape = "sides" | "sweep" | "peak";
+type Shape = "sides" | "sweep" | "rise";
 const ROWS = 34;
 
 /** How high the ground stands at `x` (0 to 1). `d` is the depth, 0 at the back. */
@@ -10,8 +10,7 @@ function height(shape: Shape, x: number, d: number, t: number) {
   const roll = 0.5 + 0.3 * Math.sin(x * 7 + d * 2.6 + t * 0.35) + 0.2 * Math.sin(x * 15 - d * 4 - t * 0.25);
   if (shape === "sides") return roll * (0.12 + 0.88 * Math.abs(x * 2 - 1) ** 1.6);
   if (shape === "sweep") return roll * (0.35 + 0.65 * Math.sin(Math.PI * x));
-  const ridge = 1 - Math.abs(Math.sin(x * 46 + d * 7)) * 0.2 - Math.abs(Math.sin(x * 97 - d * 11)) * 0.1;
-  return Math.max(0, 1 - Math.abs(x - 0.4) / 0.42) ** 1.25 * ridge * (1 - d * 0.55) + roll * 0.08;
+  return x ** 1.7 * (0.85 + 0.15 * roll) + roll * 0.05;
 }
 
 /** Ground drawn in points of light. Purely decoration, and still when the visitor prefers less motion. */
@@ -21,12 +20,12 @@ export function Dunes({ shape, className = "" }: { shape: Shape; className?: str
     const canvas = ref.current!;
     const g = canvas.getContext("2d");
     if (!g) return;
-    const still = shape === "peak" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0, h = 0, frame = 0, seen = false, last = 0;
     const draw = (ms: number) => {
       g.clearRect(0, 0, w, h);
       g.fillStyle = "#d5ff36";
-      const gap = shape === "peak" ? 3 : Math.max(4, w / 260);
+      const gap = Math.max(4, w / 260);
       for (let r = 0; r < ROWS; r++) {
         const d = r / (ROWS - 1);
         const ground = h * (0.62 + 0.4 * d);
