@@ -22,11 +22,9 @@ export function QueryField() {
   };
   return (
     <form onSubmit={send}>
-      <div className="flex items-center rounded-lg border border-edge bg-card pr-1 transition-colors focus-within:border-volt">
-        <input value={text} onChange={(e) => { setText(e.target.value); if (state.note) setState({}); }} maxLength={1000} aria-label="Your email and question" placeholder="Your email and question" className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-chalk placeholder:text-muted focus:!outline-none" />
-        <button aria-label="Send your question" disabled={state.busy} className="grid size-11 shrink-0 place-items-center text-volt disabled:opacity-45"><ArrowRight aria-hidden className="size-5" /></button>
-      </div>
-      <p role="status" className={`mt-2 text-sm leading-snug break-words empty:hidden ${state.bad ? "text-warn" : "text-soft"}`}>{state.note}</p>
+      <input value={text} onChange={(e) => { setText(e.target.value); if (state.note) setState({}); }} maxLength={1000} aria-label="Your email and question" placeholder="Your email and question" className="min-h-12 w-full rounded-lg border border-edge bg-card px-4 text-chalk transition-colors placeholder:text-muted focus:border-volt" />
+      <button disabled={state.busy} className="btn btn-main mt-3 min-h-12 w-full">{state.busy ? "Sending" : "Send your question"}<ArrowRight aria-hidden className="size-5" /></button>
+      <p role="status" className={`mt-3 text-sm leading-snug break-words empty:hidden ${state.bad ? "text-warn" : "text-soft"}`}>{state.note}</p>
     </form>
   );
 }

@@ -88,14 +88,14 @@ export function Closing({ title, text }: { title: string; text: string }) {
     <section className="tone-lime screen screen-end">
       <div className="wrap">
         <h2 className="h0 max-lg:max-w-[11ch] lg:text-[5.5rem]">{title}</h2>
-        <form className="mt-14 lg:mt-7" onSubmit={(e) => { e.preventDefault(); router.push(ask.trim() ? startWith(ask.trim()) : "/workspace"); }}>
+        <form className="mt-14 lg:mt-5" onSubmit={(e) => { e.preventDefault(); router.push(ask.trim() ? startWith(ask.trim()) : "/workspace"); }}>
           <div className="flex items-center gap-4 border-b-[3px] border-obsidian pb-4 focus-within:border-b-[5px] focus-within:pb-3.5">
             <input ref={box} value={ask} onChange={(e) => setAsk(e.target.value)} aria-label="What do you need to get done?" placeholder="Write it here" maxLength={500} className="hy min-w-0 flex-1 bg-transparent !leading-[1.4] outline-none placeholder:text-obsidian/60" />
             <button aria-label="Start this task" className="grid size-14 shrink-0 place-items-center rounded-full bg-obsidian text-volt transition-transform hover:-translate-y-1 active:translate-y-0 sm:size-16"><ArrowUp className="size-6 sm:size-8" /></button>
           </div>
           <div className="mt-6 flex flex-wrap items-start justify-between gap-x-12 gap-y-6">
             <ul className="flex flex-wrap gap-2">{EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => { setAsk(x); box.current?.focus(); }} className="min-h-11 rounded-full border border-obsidian/40 px-4 font-medium transition-colors hover:bg-obsidian hover:text-volt">{x}</button></li>)}</ul>
-            <p className="max-w-sm text-dim">{text}</p>
+            <p className="max-w-sm text-dim lg:max-w-xs">{text}</p>
           </div>
         </form>
       </div>
@@ -111,10 +111,10 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer wrap grid gap-x-12 gap-y-14 pt-20 pb-10 sm:grid-cols-3 lg:grid-cols-[1.75fr_1fr_1.15fr_1.15fr_2.1fr] lg:content-between lg:gap-y-0 lg:pt-9 lg:pb-5">
+    <footer className="site-footer wrap grid gap-x-12 gap-y-14 pt-20 pb-10 sm:grid-cols-3 lg:grid-cols-[1.75fr_1fr_1.15fr_1.15fr_2.1fr] lg:content-between lg:gap-y-0 lg:pt-14 lg:pb-7">
       <div className="sm:col-span-3 lg:col-span-1"><Logo /><p className="mt-5 max-w-xs text-lg text-muted">Saksham (<span lang="hi">सक्षम</span>) is Hindi for capable.</p></div>
       {COLUMNS.map(([title, links]) => (
-        <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-1.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.3rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
+        <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-2.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.45rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
       <div className="sm:col-span-3 lg:col-span-1"><QueryField /></div>
       <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>

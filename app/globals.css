@@ -78,8 +78,8 @@ option { background: var(--color-card); color: var(--color-chalk); }
   @media (min-width: 64rem) {
     .screen { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-block: 5rem 2.5rem; }
     /* The last part shares its screen with the footer. */
-    .screen-end { min-height: calc(100svh - 17rem); padding-block: 4.5rem 2rem; }
-    .site-footer { height: 17rem; }
+    .screen-end { min-height: calc(100svh - 22rem); padding-block: 4.5rem 2rem; }
+    .site-footer { height: 22rem; }
   }
   .figure { font-stretch: 100%; font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
   .h0 { @apply display; font-weight: 600; font-size: clamp(3.1rem, 9.4vw, 7rem); line-height: 0.94; letter-spacing: -0.055em; }
