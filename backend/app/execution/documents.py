@@ -27,7 +27,7 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 from ..core.config import BACKEND_DIR
 
 FONTS = BACKEND_DIR / "assets" / "fonts"
-INK, ACCENT, MUTED, PAPER = "#2A1513", "#B4500B", "#75605A", "#FBF3EA"
+INK, ACCENT, MUTED, PAPER = "#10110E", "#475900", "#5F6257", "#F2F5E1"
 SCRIPTS = (
     (0x0900, 0x097F, "NotoSansDevanagari"), (0x0980, 0x09FF, "NotoSansBengali"),
     (0x0A00, 0x0A7F, "NotoSansGurmukhi"), (0x0A80, 0x0AFF, "NotoSansGujarati"),
@@ -111,7 +111,7 @@ def render_pdf(doc: dict) -> bytes:
             t = Table(rows, colWidths=[width * w / sum(weights) for w in weights], repeatRows=1)
             t.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(INK)), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor("#DCC9BB")),
+                ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor("#CDD0C0")),
                 ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]))
             story += [t, Spacer(1, 3 * mm)]
@@ -143,7 +143,7 @@ def render_docx(doc: dict) -> bytes:
     for s in doc.get("sections", []):
         if s.get("heading"):
             for run in d.add_heading(s["heading"], 1).runs:
-                run.font.color.rgb = RGBColor(0xB4, 0x50, 0x0B)
+                run.font.color.rgb = RGBColor(0x47, 0x59, 0x00)
         for x in s.get("paragraphs", []):
             d.add_paragraph(x)
         for x in s.get("bullets", []):
