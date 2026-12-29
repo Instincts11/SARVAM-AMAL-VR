@@ -1,0 +1,358 @@
+"""The only module that talks to Sarvam.
+
+Every request goes through `_call`, which enforces credit limits, retries only what is
+safe to retry, and writes one IntegrationEvent per outcome. If a row says a product was
+used, a request really went to it.
+"""
+
+import base64
+import hashlib
+import json
+import logging
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any, TypeVar
+
+import httpx
+from pydantic import BaseModel, ValidationError
+from sarvamai import SarvamAI
+from sarvamai.core.api_error import ApiError
+from sqlalchemy import func, select
+
+from ..core.config import get_settings
+from ..core.db import SessionLocal
+from ..languages import DICTATE_CODES, LANGUAGES, language_name
+from ..models import IntegrationEvent, SarvamCache, now
+
+log = logging.getLogger("saksham.sarvam")
+T = TypeVar("T")
+M = TypeVar("M", bound=BaseModel)
+
+CHAT, REVIEW, PRISM = "Sarvam 105B", "Token Factory", "Sarvam Prism"
+STT, TTS, DICTATE = "Saaras", "Bulbul", "Dictate"
+TRANSLATE, DOCS = "Mayura / Sarvam Translate", "Document AI"
+
+RETRYABLE = {429, 500, 502, 503, 504}
+
+
+class SarvamError(Exception):
+    """Carries a message that is safe and useful to show to a person."""
+
+    def __init__(self, message: str, code: str = "sarvam_error", retryable: bool = False):
+        super().__init__(message)
+        self.message, self.code, self.retryable = message, code, retryable
+
+
+@dataclass(frozen=True)
+class CallContext:
+    user_id: uuid.UUID | None = None
+    execution_id: uuid.UUID | None = None
+
+
+def _explain(status: int | None) -> SarvamError:
+    if status in (401, 403):
+        return SarvamError("Sarvam rejected the API key. Check SARVAM_API_KEY on the server.", "auth")
+    if status == 402:
+        return SarvamError("The Sarvam credit balance is empty.", "credits")
+    if status == 429:
+        return SarvamError("Sarvam is busy right now. Wait a few seconds and try again.", "rate_limit", True)
+    if status in (400, 413, 422):
+        return SarvamError("Sarvam could not accept this input.", "invalid_input")
+    if status is None:
+        return SarvamError("Sarvam did not answer in time. Your work so far is saved.", "timeout", True)
+    return SarvamError("Sarvam had a temporary problem. Your work so far is saved.", "unavailable", True)
+
+
+def strict_schema(model: type[BaseModel]) -> dict:
+    """Pydantic schema → the closed, reference-free form strict structured output needs."""
+    schema = model.model_json_schema()
+    defs = schema.pop("$defs", {})
+
+    def close(node: Any) -> Any:
+        if isinstance(node, list):
+            return [close(n) for n in node]
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            return close(defs[node["$ref"].split("/")[-1]])
+        # `title` and `default` are annotations here, but `title` can also be a field name.
+        out = {
+            k: ({name: close(sub) for name, sub in v.items()} if k == "properties" else close(v))
+            for k, v in node.items()
+            if not (k in ("title", "default") and not isinstance(v, dict))
+        }
+        if out.get("type") == "object" and "properties" in out:
+            out["additionalProperties"] = False
+            out["required"] = list(out["properties"])
+        return out
+
+    return close(schema)
+
+
+class SarvamService:
+    def __init__(self, http_client: httpx.Client | None = None):
+        self._http = http_client
+        self._client: SarvamAI | None = None
+
+    @property
+    def configured(self) -> bool:
+        return bool(get_settings().sarvam_api_key)
+
+    @property
+    def client(self) -> SarvamAI:
+        if not self.configured:
+            raise SarvamError(
+                "Sarvam is not connected on this server yet. Add SARVAM_API_KEY to turn on "
+                "voice and language understanding.",
+                "not_configured",
+            )
+        if self._client is None:
+            s = get_settings()
+            self._client = SarvamAI(
+                api_subscription_key=s.sarvam_api_key,
+                timeout=s.sarvam_timeout_seconds,
+                httpx_client=self._http,
+            )
+        return self._client
+
+    # ---- plumbing -------------------------------------------------------------
+
+    def _check_budget(self, ctx: CallContext) -> None:
+        s = get_settings()
+        with SessionLocal() as db:
+            count = select(func.count()).select_from(IntegrationEvent)
+            if ctx.user_id:
+                used = db.scalar(
+                    count.where(
+                        IntegrationEvent.user_id == ctx.user_id,
+                        IntegrationEvent.created_at > now() - timedelta(hours=1),
+                    )
+                )
+                if used >= s.sarvam_hourly_calls_per_user:
+                    raise SarvamError("You have reached the hourly limit for AI requests.", "budget")
+            total = db.scalar(count.where(IntegrationEvent.created_at > now() - timedelta(days=1)))
+            if total >= s.sarvam_daily_calls_total:
+                raise SarvamError("SAKSHAM has reached today's limit for AI requests.", "budget")
+
+    def _record(self, ctx, product, model, purpose, status, started, http_status=None, request_id=None, error=None):
+        with SessionLocal() as db:
+            db.add(
+                IntegrationEvent(
+                    user_id=ctx.user_id,
+                    execution_id=ctx.execution_id,
+                    product=product,
+                    model=model,
+                    purpose=purpose,
+                    status=status,
+                    http_status=http_status,
+                    latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                    request_id=request_id,
+                    error=error[:300] if error else None,
+                )
+            )
+            db.commit()
+
+    def _call(self, ctx: CallContext, product: str, model: str, purpose: str, fn: Callable[[SarvamAI], T],
+              attempts: int = 3) -> T:
+        client = self.client
+        self._check_budget(ctx)
+        for attempt in range(1, attempts + 1):
+            started = time.perf_counter()
+            status: int | None = None
+            try:
+                result = fn(client)
+                request_id = getattr(result, "request_id", None) or getattr(result, "id", None) \
+                    or getattr(result, "job_id", None)
+                self._record(ctx, product, model, purpose, "ok", started, 200, request_id)
+                return result
+            except ApiError as exc:
+                status = exc.status_code
+                request_id = (exc.headers or {}).get("x-request-id")
+                self._record(ctx, product, model, purpose, "error", started, status, request_id, str(exc.body))
+            except (httpx.TimeoutException, httpx.TransportError) as exc:
+                self._record(ctx, product, model, purpose, "error", started, None, None, type(exc).__name__)
+            problem = _explain(status)
+            log.warning("sarvam call failed product=%s purpose=%s http=%s attempt=%s",
+                        product, purpose, status, attempt)
+            if attempt == attempts or not (status is None or status in RETRYABLE):
+                raise problem
+            time.sleep(0.8 * 2 ** (attempt - 1))
+        raise AssertionError("unreachable")
+
+    # ---- language models --------------------------------------------------------
+
+    def structured(self, ctx: CallContext, purpose: str, system: str, user: str, schema: type[M],
+                   max_tokens: int = 4000, reviewer: bool = False) -> M:
+        """Schema-constrained output, validated again here because the model is not trusted.
+
+        `reviewer=True` runs on a Token Factory open-weight model, so drafts are checked by
+        a different model from the one that wrote them. The same model is the stand-in if
+        Sarvam 105B is overloaded or returns something invalid twice.
+        """
+        s = get_settings()
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": schema.__name__, "strict": True, "schema": strict_schema(schema)},
+        }
+        main = (CHAT, s.sarvam_chat_model, "low")
+        other = (REVIEW, s.sarvam_review_model, "none")
+        route = [other] if reviewer else [main, main, other]
+        problem: SarvamError | None = None
+        hint = ""
+        for product, model, effort in route:
+            try:
+                reply = self._call(
+                    ctx, product, model, purpose,
+                    lambda c: c.chat.completions_v2(
+                        model=model,
+                        messages=[
+                            {"role": "system", "content": system},
+                            {"role": "user", "content": user + hint},
+                        ],
+                        temperature=0.2,
+                        max_tokens=max_tokens,
+                        reasoning_effort=effort,
+                        response_format=response_format,
+                    ),
+                    attempts=2,
+                )
+                return schema.model_validate(json.loads(reply.choices[0].message.content or ""))
+            except (ValidationError, json.JSONDecodeError) as exc:
+                log.warning("invalid structured output purpose=%s model=%s", purpose, model)
+                problem = SarvamError("Sarvam returned an answer SAKSHAM could not use. Try again.",
+                                      "invalid_output", True)
+                hint = f"\n\nYour previous reply was rejected by validation: {str(exc)[:400]}"
+            except SarvamError as exc:
+                if not exc.retryable:
+                    raise
+                problem = exc
+        raise problem or SarvamError("Sarvam is unavailable.")
+
+    def decide(self, ctx: CallContext, purpose: str, state: Any, questions: dict[str, dict]) -> dict[str, dict]:
+        """Sarvam Prism: typed answers with calibrated probabilities. It cannot generate text."""
+        reply = self._call(
+            ctx, PRISM, "sarvam-prism", purpose,
+            lambda c: c.decisions.create(model="sarvam-prism", state=state, questions=questions),
+            attempts=2,
+        )
+        return {
+            key: (a if isinstance(a, dict) else a.model_dump()) for key, a in reply.answers.items()
+        }
+
+    # ---- speech -------------------------------------------------------------------
+
+    def transcribe(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> tuple[str, str]:
+        r = self._call(
+            ctx, STT, "saaras:v4", "Voice instruction",
+            lambda c: c.speech_to_text.transcribe(
+                file=("speech." + _ext(mime), audio, mime),
+                model="saaras:v4",
+                mode="transcribe",
+                language_code=language if language in LANGUAGES else "unknown",
+            ),
+            attempts=2,
+        )
+        detected = r.language_code or (language if language in LANGUAGES else "en-IN")
+        return r.transcript.strip(), detected
+
+    def dictate(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> tuple[str, str]:
+        """Long notes: Dictate removes fillers and false starts but keeps what was said."""
+        kwargs = {}
+        if language in LANGUAGES:
+            kwargs["language_code"] = DICTATE_CODES.get(language, language)
+        r = self._call(
+            ctx, DICTATE, "dictate", "Dictated notes",
+            lambda c: c.dictate.transcribe(
+                file=("notes." + _ext(mime), audio, mime), style={"preset": "clean"}, **kwargs
+            ),
+            attempts=2,
+        )
+        detected = r.language_code or language
+        return r.text.strip(), {"or-IN": "od-IN"}.get(detected, detected)
+
+    def speak(self, ctx: CallContext, text: str, language: str, pace: float = 1.0) -> bytes:
+        voice = LANGUAGES.get(language, ("", "", None))[2]
+        if not voice:
+            raise SarvamError(f"Bulbul has no voice for {language_name(language)} yet.", "unsupported_language")
+        r = self._call(
+            ctx, TTS, "bulbul:v4-flash", "Spoken reply",
+            lambda c: c.text_to_speech.convert(
+                text=text[:2400], language_code=language, speaker=voice, model="bulbul:v4-flash",
+                pace=pace, enable_preprocessing=True,
+            ),
+            attempts=2,
+        )
+        return base64.b64decode("".join(r.audios))
+
+    # ---- translation ----------------------------------------------------------------
+
+    def translate(self, ctx: CallContext, text: str, target: str, source: str = "en-IN",
+                  purpose: str = "Translate reply", colloquial: bool = True) -> str:
+        """Translate, but never let a figure change. A translation that alters digits is discarded."""
+        if target == source or not text.strip():
+            return text
+        model = "mayura:v1" if colloquial and len(text) <= 950 else "sarvam-translate:v1"
+        key = hashlib.sha256(f"{model}|{source}|{target}|{text}".encode()).hexdigest()
+        with SessionLocal() as db:
+            if (hit := db.get(SarvamCache, key)) and hit.text:
+                return hit.text
+        r = self._call(
+            ctx, TRANSLATE, model, purpose,
+            lambda c: c.text.translate(
+                input=text[:1950], source_language_code=source, target_language_code=target, model=model,
+                mode="modern-colloquial" if model == "mayura:v1" else "formal",
+                numerals_format="international",
+            ),
+            attempts=2,
+        )
+        from ..ai.grounding import numbers_in  # local import: grounding has no Sarvam dependency
+
+        if numbers_in(r.translated_text) != numbers_in(text):
+            log.warning("translation changed a figure; keeping the source text target=%s", target)
+            return text
+        with SessionLocal() as db:
+            db.merge(SarvamCache(key=key, text=r.translated_text))
+            db.commit()
+        return r.translated_text
+
+    def try_translate(self, ctx: CallContext, text: str, target: str, **kw) -> str:
+        """For interface text, English is an honest fallback."""
+        try:
+            return self.translate(ctx, text, target, **kw)
+        except SarvamError:
+            return text
+
+    # ---- documents --------------------------------------------------------------------
+
+    def read_document(self, ctx: CallContext, filename: str, content: bytes, mime: str, language: str) -> str:
+        job = self._call(
+            ctx, DOCS, "doc-ai/parse", "Read uploaded document",
+            lambda c: c.doc_ai.parse(file=[(filename, content, mime)], language=language, output_format="md"),
+            attempts=1,  # a retry could start, and bill, a second job
+        )
+        deadline = time.monotonic() + 150
+        while time.monotonic() < deadline:
+            time.sleep(2.5)
+            try:
+                status = self.client.doc_ai.get_status(job_id=job.job_id).status
+            except (ApiError, httpx.HTTPError):
+                continue
+            if status in ("failed", "rejected"):
+                raise SarvamError("Document AI could not read this file.", "document_failed")
+            if status in ("completed", "partially_completed"):
+                r = self._call(ctx, DOCS, "doc-ai/parse", "Fetch document text",
+                               lambda c: c.doc_ai.get_results(job_id=job.job_id))
+                blocks = [b.text for d in r.documents or [] for p in d.pages or [] for b in p.blocks or [] if b.text]
+                return "\n".join(blocks)
+        raise SarvamError("Reading the document took too long. Try a shorter file.", "timeout", True)
+
+
+def _ext(mime: str) -> str:
+    return {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/mpeg": "mp3",
+            "audio/wav": "wav", "audio/x-wav": "wav"}.get(mime, "webm")
+
+
+sarvam = SarvamService()
