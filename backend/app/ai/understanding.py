@@ -7,7 +7,7 @@ classifies, settles a disagreement about what kind of job it is.
 
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as Late
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -103,17 +103,20 @@ Lakshmi Stores.","facts":[{"key":"customer_name","value":"Lakshmi Stores","evide
 
 # How long to keep waiting for one reader once the other has answered.
 PATIENCE_SECONDS = 6
+# A named day this recent may really be in the past: work that has begun, or a follow-up already due.
+RECENT_DAYS = 120
 
 
-def _next_occurrence(value: str, evidence: str, tz: str) -> str:
-    """"20 January", said in December, means the coming one. Only a named day with no year is moved."""
+def _next_occurrence(value: str, evidence: str, tz: str, grace: int = 0) -> str:
+    """"20 January", said in December, means the coming one. Only a named day with no year is moved,
+    and only when it lies more than `grace` days back."""
     try:
         day = date.fromisoformat(value[:10])
     except ValueError:
         return value
     today = datetime.now(ZoneInfo(tz)).date()
     said = numbers_in(evidence)
-    if day >= today or str(day.day) not in said or any(len(n) == 4 for n in said):
+    if day >= today - timedelta(days=grace) or str(day.day) not in said or any(len(n) == 4 for n in said):
         return value
     try:
         coming = day.replace(year=today.year)
@@ -137,6 +140,8 @@ def _verify_facts(workflow: Workflow, reading: Reading, source: str, tz: str) ->
         raw = fact.value
         if f.key in ("target_date", "remind_at"):  # these can only lie ahead
             raw = _next_occurrence(raw, fact.evidence, tz)
+        elif f.key == "start_date":  # work may already have begun, but not most of a year ago
+            raw = _next_occurrence(raw, fact.evidence, tz, RECENT_DAYS)
         try:
             value = coerce(f, raw, tz)
         except BadValue as exc:

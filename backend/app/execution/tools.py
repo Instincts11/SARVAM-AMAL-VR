@@ -144,7 +144,7 @@ def _draft(r: Run) -> dict:
     prefs = r.user.preferences
     return drafting.write(r.call, WORKFLOWS[r.execution.workflow], r.facts, r.execution.instruction,
                           r.execution.language, r.sender,
-                          prefs.output_style if prefs else "concise")
+                          prefs.output_style if prefs else "concise", r.user.timezone)
 
 
 def _verify_draft(r: Run, out: dict) -> list[dict]:
@@ -277,7 +277,8 @@ def compose(r: Run) -> dict:
         doc["title"], doc["sections"] = draft["title"], [dict(s) for s in draft["sections"]]
         if draft["actions"]:
             doc["sections"].append({"heading": L("Action items"), "paragraphs": [], "bullets": [
-                a["title"] + (f" ({a['owner']})" if a["owner"] else "") for a in draft["actions"]]})
+                " · ".join(x for x in (a["title"], a["owner"], r.day(a["due_date"]) if a["due_date"] else "") if x)
+                for a in draft["actions"]]})
     return doc
 
 
