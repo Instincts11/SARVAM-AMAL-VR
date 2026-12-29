@@ -36,6 +36,8 @@ class Scripted(conftest.FakeSarvam):
                 "facts": [] if chairs else [{"key": "goal", "value": "ഫുൾ സ്റ്റാക്ക് ഡെവലപ്‌മെന്റ്", "evidence": "ഫുൾ സ്റ്റാക്ക്"}],
                 "items": [{"name": "Office chair", "quantity": "20", "unit_price": "3999",
                            "evidence": "twenty office chairs"}] if chairs else []}]
+        if request.url.path == "/v2/systemone":
+            self.prism_choice = "quotation" if b"chairs" in request.content else "study_plan"
         if request.url.path == "/speech-to-text":
             return httpx.Response(200, json={"request_id": "s", "language_code": "ml-IN",
                                              "transcript": "എനിക്ക് ഫുൾ സ്റ്റാക്ക് പഠിക്കാൻ ഒരു സ്റ്റഡി പ്ലാൻ വേണം"})

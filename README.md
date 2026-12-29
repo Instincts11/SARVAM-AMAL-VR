@@ -22,6 +22,10 @@ Say *"Make a quotation for twenty office chairs"*. Suppose the model answers wit
 
 ![A plan waiting for approval](docs/images/plan.png)
 
+Every finished task keeps its full record: the request, the facts and where each came from, the steps and the checks.
+
+![The record of a finished study plan](docs/images/record.png)
+
 The code is in [`grounding.py`](backend/app/ai/grounding.py), and [`test_lifecycle.py`](backend/tests/test_lifecycle.py) tries to sneak an invented price and customer past it.
 
 ## What it does
