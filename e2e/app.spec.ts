@@ -61,10 +61,13 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath("landing.png") });
   await page.screenshot({ path: info.outputPath("landing-full.png"), fullPage: true });
-  for (const path of ["how-it-works", "use-cases", "trust", "sign-in"]) {
+  for (const path of ["how-it-works", "use-cases", "languages", "trust", "sign-in"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+    // The page clips what sticks out, so a cut-off word would not widen it. Look for the words themselves.
+    const cut = await page.evaluate(() => [...document.querySelectorAll("main :is(p, h1, h2, h3, dt, dd, td, th, li > span)")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.textContent!.slice(0, 40)));
+    expect(cut, path).toEqual([]);
     await page.screenshot({ path: info.outputPath(`public-${path}.png`), fullPage: true });
   }
   await enter(page, "/dashboard");
@@ -94,4 +97,29 @@ test("an automation can be built, run and downloaded", async ({ page }) => {
   await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Run once now" }).click();
   await expect(page.getByRole("link", { name: "Download report" })).toBeVisible();
+});
+
+test("the evidence check on the site keeps only what was said", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await expect(page.getByText("Kept. You said “twenty”.")).toBeVisible();
+  await expect(page.getByText("Dropped. You are asked: What is the price of one?")).toBeVisible();
+  await page.getByRole("button", { name: "Add the price" }).click();
+  await expect(page.getByText("Kept. You said “3,999”.")).toBeVisible();
+  await page.getByLabel("Change this sentence and watch the facts below").fill("Make a quotation for 200 tables");
+  await expect(page.getByText(/^Kept\./)).toHaveCount(0);
+});
+
+test("approving on the trust page never sends a message", async ({ page }) => {
+  await page.goto("/trust");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.locator("dl[aria-live] dd")).toHaveText(["2", "1", "0"]);
+});
+
+test("the box at the foot of a page opens the workspace with those words", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("What do you need to get done?").fill("Make a quotation for twenty office chairs");
+  await page.getByRole("button", { name: "Start this task" }).click();
+  await page.getByRole("button", { name: "Try it without an account" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByLabel("Tell me what you need, in any language")).toHaveValue("Make a quotation for twenty office chairs");
 });
