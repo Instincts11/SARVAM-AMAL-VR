@@ -166,6 +166,12 @@ def languages():
 
 
 UI_STRINGS: list[str] = json.loads((Path(__file__).parents[1] / "ui_strings.json").read_text(encoding="utf8"))
+UI_STRINGS += dict.fromkeys(f.label for w in WORKFLOWS.values() for f in w.fields if f.label not in UI_STRINGS)
+# Short English words that translate badly on their own are sent as a plainer phrase. "Quotation" always comes
+# back as words quoted from a book, so it stays in English, as businesses write it.
+PLAINER = {"Study plan": "Exam study timetable", "Open": "Not finished", "Due today": "To finish today",
+           "Finish by": "Finish date", "Valid for (days)": "Validity in days", "Price each (₹)": "Price of one (₹)",
+           "Quotation": "", "Item": "Item name"}
 
 
 @router.get("/ui/{code}")
@@ -174,8 +180,9 @@ def interface_text(code: str, user: CurrentUser, response: Response, db: Db):
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
     db.close()
-    out = {k: v for k, v in sarvam.translate_lines(CallContext(), UI_STRINGS, code, "Translate the interface").items()
-           if k != v}
+    sent = {s: PLAINER.get(s, s) for s in UI_STRINGS}
+    said = sarvam.translate_lines(CallContext(), [x for x in sent.values() if x], code, "Translate the interface")
+    out = {s: said[x] for s, x in sent.items() if x and said[x] != x}
     response.headers["Cache-Control"] = "private, max-age=3600"
     return out
 

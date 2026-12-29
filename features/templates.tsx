@@ -31,8 +31,8 @@ export function Templates() {
       <h2 className="text-2xl font-semibold tracking-tight">{t(x.name)}</h2>
       <p className="mt-3 text-soft">{t(jobOf(x.key)?.about ?? x.purpose)}</p>
       <h3 className="h3 mt-8">{t("I will ask for")}</h3>
-      <ul className="mt-2 space-y-1.5">{x.required.map((r) => <li key={r} className="flex items-center gap-3"><span aria-hidden className="h-4 w-8 rounded border-2 border-dashed border-edge" />{r}</li>)}</ul>
-      {x.optional.length > 0 && <p className="mt-4 text-sm text-muted">{t("You can also set")}: {x.optional.join(", ").toLowerCase()}.</p>}
+      <ul className="mt-2 space-y-1.5">{x.required.map((r) => <li key={r} className="flex items-center gap-3"><span aria-hidden className="h-4 w-8 rounded border-2 border-dashed border-edge" />{t(r)}</li>)}</ul>
+      {x.optional.length > 0 && <p className="mt-4 text-sm text-muted">{t("You can also set")}: {x.optional.map(t).join(", ").toLowerCase()}.</p>}
       <div className="mt-8 grid gap-x-8 gap-y-6 border-t border-line pt-6 sm:grid-cols-2">{([["You get", jobOf(x.key)?.get], ["I will check", jobOf(x.key)?.checks]] as const).map(([head, list]) => <div key={head}><h3 className="h3">{t(head)}</h3><ul className="mt-2 space-y-2 text-muted">{list?.map((g) => <li key={g} className="flex gap-2.5"><Check aria-hidden className="mt-1 size-4 shrink-0 text-volt" />{t(g)}</li>)}</ul></div>)}</div>
       <button className="btn btn-main mt-8 w-full" aria-label={`Start ${x.name}`} disabled={start.isPending} onClick={() => start.mutate(x.key)}>{t("Start")}</button>
     </>

@@ -377,7 +377,7 @@ class SarvamService:
             return text
 
     def translate_lines(self, ctx: CallContext, texts: list[str], target: str, purpose: str) -> dict[str, str]:
-        """Many short texts in few requests. A batch whose lines do not match up stays in English."""
+        """Many short texts in few requests. When lines come back merged, the batch is halved and sent again."""
         out = {t: t for t in texts}
         if target == "en-IN" or not self.configured:
             return out
@@ -386,13 +386,19 @@ class SarvamService:
             if batches[-1] and sum(map(len, batches[-1])) + len(batches[-1]) + len(text) > 1800:
                 batches.append([])
             batches[-1].append(text)
+
+        def lines(batch: list[str]) -> dict[str, str]:
+            reply = self.try_translate(ctx, "\n".join(batch), target, purpose=purpose, formal=True, lines=True)
+            got = [x.strip() for x in reply.split("\n") if x.strip()]
+            if len(got) == len(batch):
+                # Labels sometimes come back as sentences. Drop a full stop the English did not have.
+                return {a: b if a[-1] in ".!?:…" else b.rstrip(".।") for a, b in zip(batch, got, strict=True)}
+            half = len(batch) // 2
+            return lines(batch[:half]) | lines(batch[half:]) if half else {}
+
         with ThreadPoolExecutor(3) as pool:
-            replies = pool.map(lambda b: self.try_translate(ctx, "\n".join(b), target, purpose=purpose, formal=True,
-                                                            lines=True), batches)
-            for batch, reply in zip(batches, replies, strict=True):
-                got = [x.strip() for x in reply.split("\n") if x.strip()]
-                if len(got) == len(batch):
-                    out |= zip(batch, got, strict=True)
+            for done in pool.map(lines, batches):
+                out |= done
         return out
 
     # ---- documents --------------------------------------------------------------------

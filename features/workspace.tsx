@@ -133,6 +133,7 @@ function Waiting() {
 }
 
 function Known({ ex }: { ex?: Execution }) {
+  const t = useT();
   const route = ex?.understanding.route;
   if (!ex || ex.workflow === "none" || !ex.workflow)
     return <Waiting />;
@@ -142,7 +143,7 @@ function Known({ ex }: { ex?: Execution }) {
       {ex.understanding.summary && <p className="text-muted">{ex.understanding.summary}</p>}
       {route?.choice && <p className="text-sm text-muted">Sarvam Prism {route.agrees ? "agrees with this reading" : `would have read this as “${route.choice.replaceAll("_", " ")}”`} ({Math.round((route.confidence ?? 0) * 100)}% sure).</p>}
       <Ledger execution={ex} />
-      <Link href={`/tasks/${ex.id}/execution`} className="btn btn-quiet w-full">Full record</Link>
+      <Link href={`/tasks/${ex.id}/execution`} className="btn btn-quiet w-full">{t("Full record")}</Link>
     </div>
   );
 }

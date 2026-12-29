@@ -14,7 +14,7 @@ import type { Task } from "@/lib/types";
 import { TaskRow } from "./dashboard";
 
 const STARTERS = [
-  ["Prepare for an exam", "One task for each study day, with more time for the subjects that matter most.", "Create a study plan for my exams"],
+  ["Prepare for an exam", "A dated timetable, with more time for the subjects that matter most.", "Create a study plan for my exams"],
   ["Run a season or a project", "Your activities, spread in order between a start date and a finish date.", "Organise my work for this season"],
   ["Follow up after a meeting", "The actions in your notes become tasks, so nobody has to remember them.", "Summarise my meeting notes and list the follow-ups"],
 ];

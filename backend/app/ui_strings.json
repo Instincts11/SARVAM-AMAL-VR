@@ -123,7 +123,7 @@
  "Or go straight to the questions",
  "These need no description. Pick one and fill in the details.",
  "Prepare for an exam",
- "One task for each study day, with more time for the subjects that matter most.",
+ "A dated timetable, with more time for the subjects that matter most.",
  "Create a study plan for my exams",
  "Run a season or a project",
  "Your activities, spread in order between a start date and a finish date.",
@@ -146,7 +146,7 @@
  "Files are opened, totals are worked out again and tasks are read back before the job is marked finished.",
  "Getting more from your tasks",
  "Let a goal make the tasks",
- "Ask for a study plan or a work plan. Each day or activity arrives here with its date already set.",
+ "Ask for a study plan or a work plan. The first days, weekly goals or activities arrive here with their dates already set.",
  "Break big things down",
  "Use the plus button on a card to add a step under it. Steps stay linked to the task they belong to.",
  "Keep the order",
@@ -205,7 +205,7 @@
  "The PDF is opened and the prices are looked up inside it",
  "Turn an exam date into a timetable you can follow. Your most important subjects get more time, and no day goes over the hours you said you have.",
  "A dated timetable in PDF and Excel",
- "A task for each study day",
+ "Tasks for the first week and each weekly goal",
  "Reminders for the first week",
  "Every subject is included",
  "No day goes over your hours",
@@ -285,5 +285,9 @@
  "Reads the same request separately and says how likely each kind of job is. If the two readers disagree, its vote decides. Later it judges whether the finished work does what you asked.",
  "Reads again and reviews",
  "Reads every request alongside Sarvam 105B, so a detail one model misses the other can supply. It also checks each draft for claims you did not make, and steps in when 105B is overloaded.",
- "Puts questions, plans and document labels into your language, in a formal, everyday or English-mixed style. Sarvam Translate also puts this whole interface into your language. If a translation changes a figure, it is thrown away."
+ "Puts questions, plans and document labels into your language, in a formal, everyday or English-mixed style. Sarvam Translate also puts this whole interface into your language. If a translation changes a figure, it is thrown away.",
+ "Item",
+ "Quantity",
+ "Price each (₹)",
+ "Full record"
 ]

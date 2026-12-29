@@ -135,8 +135,19 @@ def test_same_translation_wanted_twice_at_once(fake):
 def test_interface_is_translated_in_batches_sarvam_accepts(client, fake):
     fake.translate = lambda text, target: "\n".join(f"<{x}>" for x in text.split("\n"))
     out = client.get("/api/ui/ta-IN").json()
-    assert out["Settings"] == "<Settings>" and len(out) == len(set(UI_STRINGS))
+    assert out["Settings"] == "<Settings>" and len(out) == len(set(UI_STRINGS)) - 1  # "Quotation" stays
     sent = [body["input"] for path, body in fake.calls if path == "/translate"]
     assert 1 < len(sent) and max(map(len, sent)) <= 2000
     # Mayura joins lines together, which would leave the whole interface in English.
     assert {body["model"] for path, body in fake.calls if path == "/translate"} == {"sarvam-translate:v1"}
+
+
+def test_interface_lines_that_come_back_merged_are_sent_again(client, fake):
+    # Seen live in Tamil: one joined line used to leave its whole batch in English.
+    fake.translate = lambda text, target: " ".join(f"<{x}>" for x in text.split("\n")) if "Sign out" in text and \
+        "\n" in text else "\n".join(f"[{x}]" for x in text.split("\n"))
+    out = client.get("/api/ui/te-IN").json()
+    assert out["Home"] == "[Home]" and out["Sign out"] == "[Sign out]"
+    fake.translate = lambda text, target: "\n".join(f"{x[:3]}." for x in text.split("\n"))
+    assert client.get("/api/ui/kn-IN").json()["Settings"] == "Set"  # no full stop the English did not have
+    assert out["Study plan"] == "[Exam study timetable]" and "Quotation" not in out

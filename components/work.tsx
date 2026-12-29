@@ -83,11 +83,11 @@ function ItemsInput({ value, onChange, bad }: { value: Item[]; onChange: (v: Ite
     <div className="space-y-3">
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[2fr_1fr_1.3fr_auto]">
-          <label className="col-span-3 sm:col-span-1"><span className="text-sm text-muted">Item</span>
+          <label className="col-span-3 sm:col-span-1"><span className="text-sm text-muted">{t("Item")}</span>
             <input className="input" value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
-          <label><span className="text-sm text-muted">Quantity</span>
+          <label><span className="text-sm text-muted">{t("Quantity")}</span>
             <input className={`input ${bad && !r.quantity ? "border-bad" : ""}`} inputMode="decimal" value={r.quantity ?? ""} onChange={(e) => set(i, { quantity: e.target.value })} /></label>
-          <label><span className="text-sm text-muted">Price each (₹)</span>
+          <label><span className="text-sm text-muted">{t("Price each (₹)")}</span>
             <input className={`input ${!r.unit_price ? (bad ? "border-bad" : "border-warn border-dashed") : ""}`} inputMode="decimal" value={r.unit_price ?? ""} onChange={(e) => set(i, { unit_price: e.target.value })} /></label>
           <button type="button" className="icon-btn" disabled={rows.length === 1} onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove ${r.name || "item"}`}><Trash2 className="size-4" /></button>
         </div>
@@ -193,7 +193,7 @@ export function Ledger({ execution }: { execution: Execution }) {
       <dl className="divide-y divide-line">
         {facts.map((f) => (
           <div key={f.key} className="py-3">
-            <dt className="flex justify-between gap-3 text-sm"><span className="text-muted">{f.label}</span><span className={SOURCE[f.source][1]}>{t(SOURCE[f.source][0])}</span></dt>
+            <dt className="flex justify-between gap-3 text-sm"><span className="text-muted">{t(f.label)}</span><span className={SOURCE[f.source][1]}>{t(SOURCE[f.source][0])}</span></dt>
             {f.source === "missing" ? <dd aria-hidden className="mt-2 h-5 w-32 rounded border-2 border-dashed border-edge" /> : (
               <dd className="break-words">
                 <span className="font-medium">{factText(f)}</span>

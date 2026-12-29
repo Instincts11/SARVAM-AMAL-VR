@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { when } from "@/lib/format";
 import { useMe, useT } from "@/lib/hooks";
-import { LANGUAGES } from "@/lib/languages";
+import { LANGUAGES, langTag } from "@/lib/languages";
 import type { Me } from "@/lib/types";
 import { Logo, Mark } from "./brand";
 import { useToast } from "./providers";
@@ -107,7 +107,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="md:grid md:min-h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
+    <div lang={langTag(me.preferred_language)} className="md:grid md:min-h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only z-50 bg-volt p-3 text-obsidian focus:not-sr-only focus:fixed">Skip to content</a>
       <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-coal p-4 md:flex">
         <Link href="/dashboard" className="mb-6 px-1 py-2"><Logo /></Link>
