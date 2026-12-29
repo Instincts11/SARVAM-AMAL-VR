@@ -90,6 +90,24 @@ test("a ready-made automation opens in the builder", async ({ page }) => {
   await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 });
 
+test("conversations are searched from the sidebar, and the box sits below the ideas", async ({ page }, info) => {
+  await enter(page);
+  const box = page.getByLabel("Tell me what you need, in any language");
+  const idea = page.getByRole("button", { name: "Make a quotation for twenty office chairs" });
+  await expect(box).toBeVisible();
+  expect((await box.boundingBox())!.y).toBeGreaterThan((await page.getByRole("heading", { name: "Try one of these" }).boundingBox())!.y);
+  await idea.click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByLabel("Price each (₹)")).toBeVisible();
+  await expect(box).toHaveValue("");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "Conversations" }).click();
+  const search = page.getByRole("searchbox", { name: "Search conversations" });
+  await search.fill("nothing like this");
+  await expect(page.getByText("Nothing matches.")).toBeVisible();
+  await search.fill("chairs");
+  await expect(page.getByRole("button", { name: /^Keep / })).toHaveCount(1);
+});
+
 test("an automation can be built, run and downloaded", async ({ page }) => {
   await enter(page, "/automations");
   await page.getByRole("button", { name: "New automation" }).click();
@@ -135,8 +153,9 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
   await expect(page.getByRole("tabpanel")).toContainText("What is the price of one chair?");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("button", { name: "Hindi" }).click();
-  await expect(page.getByRole("link", { name: "क्या आप मेरी मदद कर सकते हैं?" })).toBeVisible();
+  await expect(page.locator("#repeats")).toContainText("9 things a week");
+  await page.getByRole("switch", { name: /Every day at 19:00/ }).click();
+  await expect(page.locator("#repeats")).toContainText("2 things a week");
   await expect(page.getByText(/pricing/i)).toHaveCount(0);
   if (info.project.name === "mobile") return;
   await page.mouse.wheel(0, -3000); // the header returns when you scroll up

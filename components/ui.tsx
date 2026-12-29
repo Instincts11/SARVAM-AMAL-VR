@@ -84,7 +84,7 @@ export function Confirm({ open, onClose, title, body, action, onConfirm }: {
 export function PageHead({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <header className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b border-line pb-8">
-      <div className="max-w-2xl"><h1 className="h1">{title}</h1>{children && <p className="mt-3 text-lg text-muted">{children}</p>}</div>
+      <div className="max-w-4xl"><h1 className="h1">{title}</h1>{children && <p className="mt-3 text-lg text-muted">{children}</p>}</div>
       {action}
     </header>
   );

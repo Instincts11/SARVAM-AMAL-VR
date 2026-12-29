@@ -12,6 +12,7 @@ import { useMe, useT } from "@/lib/hooks";
 import { LANGUAGES, langTag } from "@/lib/languages";
 import type { Me } from "@/lib/types";
 import { Logo, Mark } from "./brand";
+import { Conversations } from "./conversations";
 import { useToast } from "./providers";
 import { Dialog, LoadError, Skeleton } from "./ui";
 
@@ -100,7 +101,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
   const item = ([href, label, Icon]: (typeof NAV)[number], rail = false) => (
     <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active(href) ? "page" : undefined}
-      className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors ${active(href) ? "text-chalk" : "text-muted hover:text-chalk"}`}>
+      className={`relative flex ${rail ? "min-h-10" : "min-h-11"} items-center gap-3 rounded-lg px-3 font-medium transition-colors ${active(href) ? "text-chalk" : "text-muted hover:text-chalk"}`}>
       {active(href) && <motion.span layoutId={rail ? "nav-rail" : "nav-sheet"} className="absolute inset-0 rounded-lg bg-lift" />}
       <Icon className={`relative size-5 ${active(href) ? "text-volt" : ""}`} /><span className="relative">{t(label)}</span>
     </Link>
@@ -109,18 +110,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div lang={langTag(me.preferred_language)} className="md:grid md:min-h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only z-50 bg-volt p-3 text-obsidian focus:not-sr-only focus:fixed">Skip to content</a>
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-coal p-4 md:flex">
-        <Link href="/dashboard" className="mb-6 px-1 py-2"><Logo /></Link>
-        <Link href="/workspace" className="btn btn-main mb-5 justify-start !px-3"><Plus className="size-5" />{t("New task")}</Link>
-        <nav aria-label="Main" className="space-y-1">{NAV.map((n) => item(n, true))}</nav>
-        <div className="mt-auto border-t border-line pt-3">
-          <p className="truncate px-3 font-semibold">{me.name}</p>
-          {me.is_guest && <Link href="/sign-in?mode=register" className="block px-3 py-1 text-volt underline">Save your work</Link>}
-          <button onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-muted hover:text-chalk"><LogOut className="size-5" />{t("Sign out")}</button>
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-coal p-4 md:flex">
+        <Link href="/dashboard" className="mb-2.5 px-1 py-1"><Logo /></Link>
+        <Link href="/workspace" className="btn btn-main mb-3 justify-start !px-3"><Plus className="size-5" />{t("New task")}</Link>
+        <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4 pt-0.5 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]"><Conversations><nav aria-label="Main" className="space-y-0.5">{NAV.map((n) => item(n, true))}</nav></Conversations></div>
+        <div className="mt-2 border-t border-line pt-3">
+          <div className="flex items-center gap-1 pl-3"><div className="min-w-0 flex-1"><p className="truncate font-semibold">{me.name}</p>{me.is_guest && <Link href="/sign-in?mode=register" className="block py-0.5 text-volt underline">Save your work</Link>}</div>
+            <button onClick={signOut} aria-label={t("Sign out")} title={t("Sign out")} className="icon-btn"><LogOut className="size-5" /></button></div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-col">
-        <div className="sticky top-0 z-30 border-b border-line bg-obsidian/95 backdrop-blur"><div className="mx-auto flex h-[3.75rem] max-w-[78rem] items-center gap-2 px-5 sm:px-8 lg:px-10">
+        <div className="sticky top-0 z-30 border-b border-line bg-obsidian/95 backdrop-blur"><div className="mx-auto flex h-[3.75rem] max-w-[120rem] items-center gap-2 px-5 sm:px-8 lg:px-10">
           <Link href="/dashboard" className="text-volt md:hidden" aria-label="SAKSHAM home"><Mark /></Link>
           {!me.sarvam_connected && <p className="hidden text-sm text-warn sm:block">Sarvam is not connected. Templates work; voice and free text need an API key.</p>}
           <div className="ml-auto flex items-center gap-1"><LanguagePicker me={me} /><Bells /></div>

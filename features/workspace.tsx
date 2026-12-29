@@ -1,20 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Bookmark, FileText, History, LoaderCircle, Paperclip, Pencil, Plus, SendHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, FileText, History, LoaderCircle, Paperclip, Pencil, Plus, SendHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Saathi } from "@/components/brand";
+import { Conversations } from "@/components/conversations";
 import { useToast } from "@/components/providers";
-import { Confirm, Dialog, isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
+import { Dialog, isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
 import { Ledger, MicButton, PlanCard, QuestionForm, ResultCard, SpeakButton, StepList } from "@/components/work";
 import { api } from "@/lib/api";
 import { jobOf } from "@/lib/content";
 import { useMe, useT } from "@/lib/hooks";
 import { LANGUAGES } from "@/lib/languages";
 import { useLive } from "@/lib/live";
-import type { Conversation, ConversationInfo, Execution, Message } from "@/lib/types";
+import type { Conversation, Execution, Message } from "@/lib/types";
 
 type Started = { conversation_id: string; execution_id: string };
 type UploadInfo = { id: string; filename: string; status: "processing" | "ready" | "failed"; error: string | null };
@@ -90,7 +91,7 @@ function Bubble({ m, onEdit }: { m: Message; onEdit: (text: string) => void }) {
     <div className={`group flex items-start gap-2 ${mine ? "justify-end" : ""}`}>
       {!mine && <Saathi className="size-9 shrink-0" mood={m.meta.kind === "error" ? "sorry" : m.meta.kind === "result" ? "done" : "ready"} />}
       {mine && <button className="icon-btn opacity-60 group-hover:opacity-100" aria-label="Edit and send again" onClick={() => onEdit(m.content)}><Pencil className="size-4" /></button>}
-      <p className={`max-w-[34rem] min-w-0 rounded-xl px-4 py-2 break-words whitespace-pre-wrap ${mine ? "rounded-br-none bg-lift" : m.meta.kind === "error" ? "border border-bad/50" : ""}`}>{m.content}</p>
+      <p className={`max-w-[46rem] min-w-0 rounded-xl px-4 py-2 break-words whitespace-pre-wrap ${mine ? "rounded-br-none bg-lift" : m.meta.kind === "error" ? "border border-bad/50" : ""}`}>{m.content}</p>
       {!mine && <SpeakButton text={m.content} language={m.original_language} />}
     </div>
   );
@@ -148,36 +149,6 @@ function Known({ ex }: { ex?: Execution }) {
   );
 }
 
-function HistoryList({ current, onPick }: { current?: string; onPick: () => void }) {
-  const cache = useQueryClient();
-  const router = useRouter();
-  const t = useT();
-  const [q, setQ] = useState("");
-  const [doomed, setDoomed] = useState<ConversationInfo | null>(null);
-  const { data } = useQuery({ queryKey: ["conversations", q], queryFn: () => api.get<ConversationInfo[]>(`/conversations?q=${encodeURIComponent(q)}`), placeholderData: (x) => x });
-  const refresh = () => void cache.invalidateQueries({ queryKey: ["conversations"] });
-  const save = useMutation({ mutationFn: (c: ConversationInfo) => api.patch(`/conversations/${c.id}`, { saved: !c.saved }), onSuccess: refresh });
-  const remove = useMutation({ mutationFn: (id: string) => api.delete(`/conversations/${id}`), onSuccess: (_, id) => { refresh(); if (id === current) router.push("/workspace"); } });
-  return (
-    <div>
-      <Link href="/workspace" onClick={onPick} className="btn btn-quiet mb-3 w-full lg:hidden"><Plus className="size-4" />{t("New task")}</Link>
-      <input type="search" className="input mb-3" placeholder={t("Search")} aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
-      {!data ? <Skeleton /> : data.length === 0 ? <p className="text-muted">{q ? "Nothing matches." : "Your conversations will be listed here."}</p> : (
-        <ul>
-          {[...data].sort((a, b) => Number(b.saved) - Number(a.saved)).map((c) => (
-            <li key={c.id} className={`flex items-center rounded-lg ${c.id === current ? "bg-lift" : "hover:bg-lift/50"}`}>
-              <Link href={`/workspace?c=${c.id}`} onClick={onPick} className="min-w-0 flex-1 truncate py-2.5 pl-3">{c.title}</Link>
-              <button className="icon-btn" aria-pressed={c.saved} aria-label={`Keep ${c.title}`} onClick={() => save.mutate(c)}><Bookmark className={`size-4 ${c.saved ? "fill-volt text-volt" : ""}`} /></button>
-              <button className="icon-btn -ml-2" aria-label={`Delete ${c.title}`} onClick={() => setDoomed(c)}><Trash2 className="size-4" /></button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Confirm open={!!doomed} onClose={() => setDoomed(null)} title="Delete this conversation?" body="The messages are removed for good. Files and tasks it created are kept." action="Delete" onConfirm={() => doomed && remove.mutate(doomed.id)} />
-    </div>
-  );
-}
-
 export function Workspace() {
   const t = useT();
   const router = useRouter();
@@ -203,6 +174,7 @@ export function Workspace() {
   const marker = `${data?.messages.length}-${latest?.status}`;
   useEffect(() => { if (data) end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [marker]); // eslint-disable-line react-hooks/exhaustive-deps
   const started = (s: Started) => {
+    setDraft((d) => ({ n: d.n + 1 })); // it has been sent, so do not offer it again
     router.replace(`/workspace?c=${s.conversation_id}`);
     void cache.invalidateQueries({ queryKey: ["conversation", s.conversation_id] });
     void cache.invalidateQueries({ queryKey: ["conversations"] });
@@ -212,29 +184,26 @@ export function Workspace() {
   const composer = <Composer key={`${id}-${draft.n}-${q}`} conversationId={id} initial={draft.text ?? q} language={me.response_language} onStarted={started} />;
 
   return (
-    <div className="grid lg:h-[calc(100dvh-3.8125rem)] md:-mb-8 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_21rem]">
-      <aside aria-label="Conversations" className="hidden overflow-y-auto border-r border-line p-4 lg:block"><HistoryList current={id} onPick={() => {}} /></aside>
+    <div className="grid lg:h-[calc(100dvh-3.8125rem)] md:-mb-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="flex min-h-[calc(100dvh-9rem)] min-w-0 flex-col lg:min-h-0">
         <div className="flex items-center gap-2 border-b border-line px-4 py-1 xl:hidden">
-          <button className="icon-btn lg:hidden" aria-label="Conversations" onClick={() => setPanel("history")}><History className="size-5" /></button>
+          <button className="icon-btn md:hidden" aria-label="Conversations" onClick={() => setPanel("history")}><History className="size-5" /></button>
           <p className="min-w-0 flex-1 truncate font-medium">{data?.title}</p>
           {latest && <button className="btn text-volt" onClick={() => setPanel("known")}>{t("What I know")}</button>}
         </div>
         {!id ? (
-          <div className="overflow-y-auto"><div className="mx-auto w-full max-w-3xl px-5 py-10 lg:py-16">
-            <h1 className="h1 mb-3">{t("What would you like to get done today?")}</h1>
-            <p className="mb-8 text-lg text-muted">{t("Describe the result you want. I will ask for anything that is missing, and nothing is made until you approve the plan.")}</p>
-            {composer}
-            <h2 className="h3 mt-10 mb-2">{t("Try one of these")}</h2>
-            <ul className="border-b border-line">{EXAMPLES.map((e) => <li key={e} className="border-t border-line"><button className="flex w-full items-center justify-between gap-4 py-3.5 text-left text-soft transition-colors hover:text-volt" onClick={() => setDraft((d) => ({ text: e, n: d.n + 1 }))}>{e}<ArrowUp aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>
-            <h2 className="h3 mt-10">{t("Or go straight to the questions")}</h2>
+          <div className="flex-1 overflow-y-auto px-5 py-8 sm:px-8 lg:px-10">
+            <h1 className="h1 mb-3 lg:!text-4xl">{t("What would you like to get done today?")}</h1>
+            <p className="max-w-4xl text-lg text-muted">{t("Describe the result you want. I will ask for anything that is missing, and nothing is made until you approve the plan.")}</p>
+            <h2 className="h3 mt-8 mb-2">{t("Try one of these")}</h2>
+            <ul className="border-b border-line">{EXAMPLES.map((e) => <li key={e} className="border-t border-line"><button className="flex w-full items-center justify-between gap-4 py-3.5 text-left text-soft transition-colors hover:text-volt" onClick={() => setDraft((d) => ({ text: e, n: d.n + 1 }))}>{e}<ArrowDown aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>
+            <h2 className="h3 mt-8">{t("Or go straight to the questions")}</h2>
             <p className="mt-1 mb-4 text-muted">{t("These need no description. Pick one and fill in the details.")}</p>
-            <ul className="grid gap-3 sm:grid-cols-2">{QUICK.map(([k, label]) => <li key={k}><button className="panel flex h-full w-full flex-col p-5 text-left transition-colors hover:border-edge hover:bg-lift" disabled={template.isPending} onClick={() => template.mutate(k)}><span className="font-semibold">{t(label)}</span><span className="mt-1 block text-sm text-muted">{jobOf(k)?.get.map((g) => t(g)).join(". ")}.</span></button></li>)}</ul>
-          </div></div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{QUICK.map(([k, label]) => <li key={k}><button className="panel flex h-full w-full flex-col p-5 text-left transition-colors hover:border-edge hover:bg-lift" disabled={template.isPending} onClick={() => template.mutate(k)}><span className="font-semibold">{t(label)}</span><span className="mt-1 block text-sm text-muted">{jobOf(k)?.get.map((g) => t(g)).join(". ")}.</span></button></li>)}</ul>
+          </div>
         ) : (
-          <>
-            <div className="flex-1 overflow-y-auto px-4 py-6">
-              <div className="mx-auto max-w-3xl space-y-5">
+            <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:px-10">
+              <div className="space-y-5">
                 {error && <LoadError error={error} retry={() => void refetch()} />}
                 {!data && !error && <Skeleton />}
                 {data?.messages.map((m, i) => {
@@ -246,13 +215,12 @@ export function Workspace() {
                 <div ref={end} />
               </div>
             </div>
-            <div className="sticky bottom-16 bg-obsidian p-3 md:bottom-0"><div className="mx-auto max-w-3xl">{composer}</div></div>
-          </>
         )}
+        <div className="sticky bottom-16 border-t border-line bg-obsidian px-3 py-3 sm:px-8 md:bottom-0 lg:px-10">{composer}</div>
       </div>
       <aside aria-label={t("What I know")} className="hidden overflow-y-auto border-l border-line p-5 xl:block"><h2 className="h2 mb-4">{t("What I know")}</h2><Known ex={latest} /></aside>
       <Dialog open={panel !== null} onClose={() => setPanel(null)} title={panel === "history" ? "Conversations" : t("What I know")}>
-        {panel === "history" ? <HistoryList current={id} onPick={() => setPanel(null)} /> : <Known ex={latest} />}
+        {panel === "history" ? <><Link href="/workspace" onClick={() => setPanel(null)} className="btn btn-quiet mb-3 w-full"><Plus className="size-4" />{t("New task")}</Link><Conversations onPick={() => setPanel(null)} /></> : <Known ex={latest} />}
         <button className="btn btn-quiet mt-4 w-full" onClick={() => setPanel(null)}>Close</button>
       </Dialog>
     </div>
