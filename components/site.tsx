@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PEOPLE, slug, SOLUTIONS, startWith } from "@/lib/content";
-import { QueryField } from "@/features/site-query";
+import { LANGUAGES, langTag } from "@/lib/languages";
 import { Logo } from "./brand";
 
 const LINKS = [["/#product", "Product"], ["/use-cases", "Use cases"], ["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
@@ -116,7 +116,9 @@ export function SiteFooter() {
       {COLUMNS.map(([title, links]) => (
         <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-2.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.45rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
-      <div className="sm:col-span-3 lg:col-span-1"><QueryField /></div>
+      <section aria-label="Languages it speaks" className="sm:col-span-3 lg:col-span-1"><p className="font-semibold">Speaks your language</p>
+        <ul className="mt-3 grid grid-cols-3 gap-x-4 lg:mt-2.5">{LANGUAGES.map(([code, name]) => <li key={code} lang={langTag(code)} className="py-1.5 whitespace-nowrap text-muted lg:py-[0.45rem]">{name}</li>)}
+          <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">Hear them<ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
       <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
     </footer>
   );

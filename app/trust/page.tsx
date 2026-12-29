@@ -17,7 +17,6 @@ const DATA = [
   { what: "Your work and what you do", far: 3, kept: true, why: "As background for your request", stays: "Until you change it or delete your account." },
   { what: "Your name or business name", far: 3, kept: true, why: "When a draft needs a sender", stays: "Until you change it or delete your account." },
   { what: "Files SAKSHAM makes", far: 2, kept: true, why: "", stays: "Until you delete your account." },
-  { what: "Questions you send us", far: 2, kept: true, why: "", stays: "90 days, with the email address you gave. Used only to answer you." },
   { what: "Email and password", far: 2, kept: true, why: "", stays: "Until you delete your account. The password is stored only as an Argon2 hash." },
 ];
 const LIMITS = [
@@ -51,11 +50,11 @@ export default function Page() {
         ]} /></section>
 
         <section id="data" className="screen"><div className="wrap">
-          <div className="mb-14 grid items-end gap-x-12 gap-y-5 lg:mb-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7 lg:text-[3.6rem]">How far your data travels</h2>
+          <div className="mb-14 grid items-end gap-x-12 gap-y-5 lg:mb-7 lg:grid-cols-12"><h2 className="hx lg:col-span-7 lg:text-[3.6rem]">How far your data travels</h2>
           <p className="text-xl text-dim lg:col-span-5 lg:text-base">Sarvam is the only outside service that receives your content. SAKSHAM does not train a model with it. A filled circle means it is stored there by SAKSHAM. A ring means it passes through.</p></div>
           <div aria-hidden className="mb-2 hidden grid-cols-12 gap-x-12 text-dim lg:grid"><span className="col-span-5 col-start-4 flex justify-between"><span>You</span><span>SAKSHAM</span><span>Sarvam</span></span><span className="col-span-4">How long it stays</span></div>
           <ul className="border-b border-rule">{DATA.map((d) => (
-            <li key={d.what} className="grid items-center gap-x-12 gap-y-4 border-t border-rule py-8 lg:grid-cols-12 lg:py-1.5">
+            <li key={d.what} className="grid items-center gap-x-12 gap-y-4 border-t border-rule py-8 lg:grid-cols-12 lg:py-2.5">
               <h3 className="text-2xl lg:text-xl font-semibold tracking-tight lg:col-span-3">{d.what}</h3>
               <div className="lg:col-span-5"><div aria-hidden className="relative flex h-6 items-center justify-between"><span className="absolute inset-x-3 h-px bg-line" /><span className="absolute left-3 h-[3px] bg-volt" style={{ width: d.far === 3 ? "calc(100% - 1.5rem)" : "calc(50% - 0.75rem)" }} />
                 <span className="relative size-6 rounded-full bg-volt" /><span className={`relative size-6 rounded-full border-[3px] border-volt ${d.kept ? "bg-volt" : "bg-obsidian"}`} /><span className={`relative size-6 rounded-full border-[3px] bg-obsidian ${d.far === 3 ? "border-volt" : "border-line"}`} /></div>
