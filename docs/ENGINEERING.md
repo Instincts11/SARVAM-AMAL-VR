@@ -111,7 +111,8 @@ Before the fix, the same test did not finish: requests failed after waiting 30 s
 
 ### 11. AI product features
 
-- **Implemented and tested:** intelligent clarification, multilingual routing, live progress, document reading, self-check by a different model, resuming a task
+- **Implemented and tested:** intelligent clarification, multilingual routing, live progress, document reading, self-check by a different model, resuming a task, web research with checked quotes, voice notes in your own voice
+- **Partially tested:** live talks with a Sarvam Voice Agent. The server part is tested with scripted replies. The browser part has not been tried in a live call.
 - **Partially implemented:** memory (profile and preferences you set), task inbox, adaptive planning (optional steps)
 - **Not implemented:** progressive autonomy, learned preferences, complexity estimates, voice activity detection, reusable personal procedures
 

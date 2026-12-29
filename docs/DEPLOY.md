@@ -35,6 +35,10 @@ The free plan sleeps when nobody visits, and the first visit after that is slow.
 | `ENVIRONMENT` | API | In production | `production` turns on secure cookies and hides the API explorer |
 | `SARVAM_HOURLY_CALLS_PER_USER` | API | No | Default 120 |
 | `SARVAM_DAILY_CALLS_TOTAL` | API | No | Default 4000. Lower it if credits are short. |
+| `VOICE_NOTES_TOTAL_DAILY` | API | No | Default 15. A 28-second note costs up to about ₹19 for each language, so this is the setting to lower first. |
+| `VOICE_NOTES_PER_USER_DAILY` | API | No | Default 3 |
+| `RESEARCH_TOTAL_DAILY` | API | No | Default 300 |
+| `SARVAM_VOICE_API_KEY`, `SARVAM_VOICE_ORG_ID`, `SARVAM_VOICE_WORKSPACE_ID`, `SARVAM_VOICE_APP_ID` | API | No | All four switch on live talks. See [SARVAM.md](SARVAM.md#switch-on-voice-agents). |
 | `METRICS_TOKEN` | API | No | Lets a monitor read `/api/metrics`. More limits are in [ENGINEERING.md](ENGINEERING.md). |
 | `BACKEND_URL` | Website | In production | Address of the API |
 

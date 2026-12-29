@@ -37,6 +37,13 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/executions/{eid}/events` | `after`? |
 | POST | `/api/voice/transcribe` | form: `file`, `language`?, `mode`? |
 | POST | `/api/voice/speak` | `text`, `language`? |
+| POST | `/api/studio/voice-notes` | form: `file` (WAV, up to 30 s), `targets`, `own_voice`, `language`? |
+| POST | `/api/studio/research` | `question`, `language`? |
+| GET | `/api/studio` | `kind` |
+| GET | `/api/studio/{jid}` |  |
+| GET | `/api/studio/{jid}/audio/{code}` |  |
+| DELETE | `/api/studio/{jid}` |  |
+| POST | `/api/voice-agent/session` |  |
 | POST | `/api/uploads` | form: `file`, `language`? |
 | GET | `/api/uploads` |  |
 | GET | `/api/uploads/{uid}` |  |
