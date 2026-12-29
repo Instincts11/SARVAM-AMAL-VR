@@ -33,30 +33,30 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="wrap flex min-h-[min(56rem,100svh)] flex-col pt-36 pb-14 sm:pt-44">
+        <section className="screen"><div className="wrap flex flex-1 flex-col max-lg:pt-14 lg:pt-8">
           <h1 className="h0">One ordinary <br />Tuesday.</h1>
           <p className="mt-8 max-w-2xl text-xl text-soft sm:text-2xl">Seven people, seven pieces of work they would rather not do. These stories are examples. The jobs in them are real, and you can start any of them.</p>
-          <nav aria-label="Times of day" className="mt-auto pt-20">
+          <nav aria-label="Times of day" className="mt-auto pt-14">
             <ul className="relative flex flex-wrap gap-2 lg:block lg:h-28 lg:border-t-2 lg:border-chalk">{PEOPLE.map((p) => (
               <li key={p.who} className="lg:absolute lg:top-0" style={{ left: `${at(p.time)}%` }}><a href={`#${slug(p.who)}`} className="group flex min-h-11 items-center gap-2 rounded-full border border-line px-4 lg:block lg:rounded-none lg:border-0 lg:px-0"><span aria-hidden className="hidden h-6 w-0.5 bg-chalk transition-all group-hover:h-10 group-hover:bg-volt lg:block" /><span className="font-semibold tabular-nums transition-colors group-hover:text-volt lg:mt-2 lg:block lg:text-2xl">{p.time}</span><span className="text-muted">{p.who}</span></a></li>
             ))}</ul>
           </nav>
-        </section>
+        </div></section>
 
         {PEOPLE.map((p, n) => (
           <section key={p.who} id={slug(p.who)} className={`tone-${p.tone}`}>
-            <div className="wrap band">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2"><p className="figure text-[clamp(5rem,17vw,18rem)] !tracking-[-0.055em]">{p.time}</p><p className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.who}</p></div>
-              <div className="mt-12 grid gap-x-16 gap-y-14 lg:mt-20 lg:grid-cols-12">
-                <div className={`lg:col-span-6 ${n % 2 ? "lg:order-2 lg:col-start-7" : ""}`}>
-                  <h2 className="hx">{p.title}</h2><p className="mt-8 max-w-xl text-xl text-dim">{p.story}</p>
-                  <Link href={startWith(p.ask)} aria-label={`Try: ${p.ask}`} className="group mt-10 flex max-w-xl items-center justify-between gap-6 rounded-2xl rounded-bl-none border-2 border-[var(--fg)] p-5 transition-colors hover:bg-[var(--fg)] hover:text-[var(--bg)] sm:p-6"><span className="text-xl font-semibold tracking-tight sm:text-2xl">“{p.ask}”</span><span className="shrink-0 font-semibold underline underline-offset-4">Try it</span></Link>
-                </div>
-                <div className={`lg:col-span-6 ${n % 2 ? "lg:order-1" : ""}`}><Artefact job={p.jobs[0]} className="settle" /></div>
+            <div className="screen"><div className="wrap grid items-center gap-x-16 gap-y-14 lg:grid-cols-12">
+              <div className={`lg:col-span-6 ${n % 2 ? "lg:order-2" : ""}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-8"><p className="figure text-[clamp(5rem,9vw,8rem)] !tracking-[-0.055em]">{p.time}</p><p className="text-2xl font-semibold tracking-tight">{p.who}</p></div>
+                <h2 className="hx mt-7 lg:text-[3.6rem]">{p.title}</h2><p className="mt-5 max-w-xl text-lg text-dim">{p.story}</p>
+                <Link href={startWith(p.ask)} aria-label={`Try: ${p.ask}`} className="group mt-7 flex max-w-xl items-center justify-between gap-6 rounded-2xl rounded-bl-none border-2 border-[var(--fg)] p-5 transition-colors hover:bg-[var(--fg)] hover:text-[var(--bg)]"><span className="text-xl font-semibold tracking-tight">“{p.ask}”</span><span className="shrink-0 font-semibold underline underline-offset-4">Try it</span></Link>
               </div>
-              <Shot {...SCREENS[p.who as keyof typeof SCREENS]} className="mt-16 lg:mt-24" />
-              <ul className="mt-16 grid gap-x-12 sm:grid-cols-3 lg:mt-24">{p.jobs.map((k) => { const j = jobOf(k)!; return <li key={k} className="border-t border-rule py-6"><h3 className="text-xl font-semibold tracking-tight">{j.name}</h3><ul className="mt-2 space-y-1 text-dim">{j.get.map((g) => <li key={g}>{g}</li>)}</ul></li>; })}</ul>
-            </div>
+              <div className="lg:col-span-6"><Artefact job={p.jobs[0]} /></div>
+            </div></div>
+            <div className="screen max-lg:!pt-0"><div className="wrap grid items-center gap-x-14 gap-y-12 lg:grid-cols-12">
+              <ul className={`border-b border-rule lg:col-span-4 ${n % 2 ? "lg:order-2" : ""}`}>{p.jobs.map((k) => { const j = jobOf(k)!; return <li key={k} className="border-t border-rule py-6"><h3 className="text-2xl font-semibold tracking-tight">{j.name}</h3><ul className="mt-2 space-y-1 text-lg text-dim">{j.get.map((g) => <li key={g}>{g}</li>)}</ul></li>; })}</ul>
+              <Shot {...SCREENS[p.who as keyof typeof SCREENS]} className="max-lg:order-first lg:col-span-8" />
+            </div></div>
           </section>
         ))}
         <Closing title="And your Tuesday?" text="Describe it. If it is a job SAKSHAM can do, it will ask for what it needs. If not, it will say so." />

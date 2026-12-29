@@ -16,7 +16,7 @@
   --color-warn: #ffc457;
   --color-bad: #ff8e78;
   --color-moss: #475900; /* lime's ink form, for use on chalk */
-  --breakpoint-hero: 88rem; /* wide enough for the phone and its cards beside the headline */
+  --breakpoint-hero: 80rem; /* wide enough for the phone and its cards beside the headline */
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-2xl: 18px;
@@ -26,6 +26,11 @@
 
 :root { color-scheme: dark; }
 html { scroll-behavior: smooth; }
+/* On a computer each part of the public site is one screen. Everything is sized in rem, so a smaller window makes a
+   smaller page, not a cut one. Screens are drawn to fit 47.5rem. Zooming in far enough gives the plain, unscaled layout. */
+@media (min-width: 64rem) {
+  html:has(.screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), 100%); }
+}
 body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
 ::selection { background: var(--color-volt); color: var(--color-obsidian); }
 :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 3px; border-radius: 6px; }
@@ -68,11 +73,17 @@ option { background: var(--color-card); color: var(--color-chalk); }
   /* One gutter and one measure for the whole site, so every edge lines up. */
   .wrap { @apply mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12; }
   .page { @apply mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-12; }
-  .band { @apply py-24 sm:py-32 lg:py-44; }
+  .screen { @apply py-20 sm:py-28; }
+  @media (min-width: 64rem) {
+    .screen { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-block: 5rem 2.5rem; }
+    /* The last part shares its screen with the footer. */
+    .screen-end { min-height: calc(100svh - 17rem); padding-block: 4.5rem 2rem; }
+    .site-footer { height: 17rem; }
+  }
   .figure { font-stretch: 100%; font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
-  .h0 { @apply display; font-weight: 600; font-size: clamp(3.1rem, 9.4vw, 10rem); line-height: 0.94; letter-spacing: -0.055em; }
-  .hx { @apply display; font-weight: 600; font-size: clamp(2.5rem, 5.9vw, 6.25rem); line-height: 0.98; letter-spacing: -0.05em; }
-  .hy { @apply display; font-weight: 600; font-size: clamp(1.9rem, 3.4vw, 3.4rem); }
+  .h0 { @apply display; font-weight: 600; font-size: clamp(3.1rem, 9.4vw, 7rem); line-height: 0.94; letter-spacing: -0.055em; }
+  .hx { @apply display; font-weight: 600; font-size: clamp(2.5rem, 5.4vw, 4.25rem); line-height: 0.98; letter-spacing: -0.05em; }
+  .hy { @apply display; font-weight: 600; font-size: clamp(1.9rem, 3.2vw, 2.6rem); }
   .h1 { @apply display text-[2.25rem] sm:text-5xl; }
   .h2 { @apply text-xl font-semibold tracking-tight; }
   .h3 { @apply text-lg font-semibold tracking-tight; }
@@ -105,7 +116,7 @@ option { background: var(--color-card); color: var(--color-chalk); }
 .wave-bar { animation: wave 1.5s ease-in-out infinite; }
 @keyframes wave { 50% { transform: scaleY(0.45); } }
 .phone { box-shadow: 0 0 46px -4px rgb(213 255 54 / 0.6), 0 0 120px -20px rgb(213 255 54 / 0.55), 10px 14px 0 -4px #3a4500; }
-@media (min-width: 88rem) { .phone { transform: rotateY(-10deg) rotateX(3deg) rotateZ(4deg); } .phone:hover { transform: rotateY(-4deg) rotateX(1deg) rotateZ(2deg); } }
+@media (min-width: 80rem) { .phone { transform: rotateY(-10deg) rotateX(3deg) rotateZ(4deg); } .phone:hover { transform: rotateY(-4deg) rotateX(1deg) rotateZ(2deg); } }
 .skeleton { @apply rounded-lg bg-lift; animation: pulse-soft 1.4s ease-in-out infinite; }
 
 /* Sections settle as they arrive. Browsers without scroll timelines simply show them. */

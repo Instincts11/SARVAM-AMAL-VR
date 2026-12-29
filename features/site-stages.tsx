@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Mic } from "lucide-react";
-import Link from "next/link";
+import { Check, Mic } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { STAGES } from "@/lib/content";
 
@@ -45,7 +44,7 @@ export function StageWalk() {
     tabs.current[n]?.focus();
   };
   return (
-    <div ref={box} className="mt-12 lg:mt-16" onPointerEnter={() => setAuto(false)} onPointerLeave={(e) => e.pointerType === "mouse" && !held.current && setAuto(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}>
+    <div ref={box} className="mt-12 lg:mt-10" onPointerEnter={() => setAuto(false)} onPointerLeave={(e) => e.pointerType === "mouse" && !held.current && setAuto(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}>
       <div className="relative">
         <span aria-hidden className="absolute top-6 right-[8.33%] left-[8.33%] h-[3px] -translate-y-1/2 rounded-full bg-line"><span className="block h-full rounded-full bg-volt shadow-[0_0_14px_#d5ff36] transition-[width] duration-700" style={{ width: `${now * 20}%` }} /></span>
         <div role="tablist" aria-label="The six stages" className="relative grid grid-cols-6" onKeyDown={keys}>{STAGES.map((s, i) => (
@@ -54,11 +53,10 @@ export function StageWalk() {
             <span className={`hidden text-lg font-semibold tracking-tight transition-colors sm:block ${i === now ? "text-volt" : "text-soft group-hover:text-chalk"}`}>{s.name}</span>
           </button>))}</div>
       </div>
-      <div role="tabpanel" id="stage-panel" aria-labelledby={`stage-${now}`} className="mt-10 grid overflow-hidden rounded-2xl border border-volt/40 lg:min-h-[25rem] lg:grid-cols-2">
-        <div key={`t${now}`} className="rise flex flex-col bg-volt p-7 text-obsidian sm:p-10 lg:p-12"><h3 className="display text-6xl sm:text-7xl">{STAGES[now].name}</h3><p className="mt-5 text-2xl leading-tight font-semibold tracking-tight">{STAGES[now].short}</p><p className="mt-4 max-w-lg text-lg text-[#3a4500] lg:mt-auto lg:pt-6">{STAGES[now].long}</p></div>
-        <div key={`s${now}`} className="rise flex min-h-72 flex-col justify-center bg-card p-7 sm:p-10 lg:p-12">{SCENES[now]}</div>
+      <div role="tabpanel" id="stage-panel" aria-labelledby={`stage-${now}`} className="mt-10 grid overflow-hidden rounded-2xl border border-volt/40 lg:mt-8 lg:min-h-[24rem] lg:grid-cols-2">
+        <div key={`t${now}`} className="rise flex flex-col bg-volt p-7 text-obsidian sm:p-10"><h3 className="display text-6xl">{STAGES[now].name}</h3><p className="mt-5 text-2xl leading-tight font-semibold tracking-tight">{STAGES[now].short}</p><p className="mt-4 max-w-lg text-lg text-[#3a4500] lg:mt-auto lg:pt-6">{STAGES[now].long}</p></div>
+        <div key={`s${now}`} className="rise flex min-h-72 flex-col justify-center bg-card p-7 sm:p-10">{SCENES[now]}</div>
       </div>
-      <Link href="/how-it-works" className="group mt-8 inline-flex min-h-11 items-center gap-2 text-lg font-semibold text-volt">See each stage in detail<ArrowRight className="size-5 transition-transform group-hover:translate-x-1" /></Link>
     </div>
   );
 }

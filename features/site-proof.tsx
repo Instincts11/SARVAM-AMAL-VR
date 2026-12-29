@@ -30,7 +30,7 @@ export function ProofLab() {
   return (
     <div>
       <label htmlFor="proof-text" className="text-lg text-dim">Change this sentence and watch the facts below</label>
-      <div className="mt-4 grid border-b-2 border-edge pb-6 focus-within:border-volt">
+      <div className="mt-4 grid border-b-2 border-edge pb-6 lg:pb-3 focus-within:border-volt">
         <div aria-hidden className={type}>{parts}</div>
         <textarea id="proof-text" rows={1} value={text} maxLength={160} spellCheck={false} onChange={(e) => setText(e.target.value.replace(/\n/g, " "))} className={`${type} resize-none overflow-hidden bg-transparent text-transparent caret-volt outline-none selection:bg-volt/40`} />
       </div>
@@ -38,9 +38,9 @@ export function ProofLab() {
         {ADD.map(([label, words, i]) => <button key={label} disabled={!!hits[i]} onClick={() => setText((t) => t.trimEnd() + words)} className="btn btn-quiet">{label}</button>)}
         <button onClick={() => setText(START)} className="btn text-muted hover:text-chalk">Start again</button>
       </div>
-      <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
+      <ul className="mt-14 grid gap-px lg:mt-7 overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
         {CLAIMS.map((c, i) => { const ok = !!hits[i]; return (
-          <li key={c.label} className={`flex min-h-64 flex-col p-7 transition-colors duration-300 ${ok ? "bg-volt text-obsidian" : "bg-coal"}`}>
+          <li key={c.label} className={`flex min-h-64 flex-col p-7 lg:min-h-48 lg:p-6 transition-colors duration-300 ${ok ? "bg-volt text-obsidian" : "bg-coal"}`}>
             <span className={ok ? "text-[#3a4500]" : "text-muted"}>{c.label}</span>
             <span className={`mt-1 text-3xl font-semibold tracking-tight transition-all ${ok ? "" : "text-muted line-through decoration-bad decoration-2"}`}>{c.value}</span>
             <span className="mt-auto flex items-start gap-2 pt-8 text-lg font-semibold">{ok ? <Check className="mt-1 size-5 shrink-0" strokeWidth={3} /> : <X className="mt-1 size-5 shrink-0 text-bad" strokeWidth={3} />}{ok ? <span>Kept. You said “{hits[i]![0]}”.</span> : <span>Dropped. You are asked: {c.ask}</span>}</span>

@@ -1,6 +1,6 @@
-import { Check, Mic } from "lucide-react";
+import { ArrowDown, Check, Mic } from "lucide-react";
 import type { Metadata } from "next";
-import { Shot } from "@/components/shot";
+import { ShotTabs } from "@/components/shot-tabs";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
 import { ProofLab } from "@/features/site-proof";
 import { PRODUCTS, STAGES } from "@/lib/content";
@@ -47,62 +47,55 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="wrap pt-36 pb-24 sm:pt-44 lg:pb-40">
-          <h1 className="h0">Try to fool it.</h1>
-          <p className="mt-8 mb-16 max-w-2xl text-xl text-soft sm:text-2xl lg:mb-24">Language models are good at understanding people and poor at admitting what they do not know. So SAKSHAM lets the model read, and lets ordinary code decide what counts as a fact.</p>
+        <section className="screen"><div className="wrap max-lg:pt-14">
+          <div className="mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-8 lg:grid-cols-12"><h1 className="h0 lg:col-span-7">Try to fool it.</h1><p className="text-xl text-soft lg:col-span-5 lg:text-lg">Language models are good at understanding people and poor at admitting what they do not know. So SAKSHAM lets the model read, and lets ordinary code decide what counts as a fact.</p></div>
           <ProofLab />
-          <p className="mt-6 max-w-2xl text-muted">This is a small version of the check, running in your browser. The real one also reads number words, lakhs and crores, and the numerals of every script. Neither contains any AI, so there is nothing to talk round.</p>
-        </section>
-
-        <section id="stages" className="border-t border-rule"><div className="wrap band">
-          <h2 className="hx max-w-[12ch]">Six stages, all in the open</h2>
-          <p className="mt-6 mb-16 max-w-xl text-xl text-dim lg:mb-24">Every job takes the same path. You can see where it is, what it knows and what it is about to do.</p>
-          <ol className="space-y-5">{STAGES.map((s, i) => (
-            <li key={s.name} className={`${TONES[i]} grid gap-x-16 gap-y-10 rounded-2xl p-7 sm:p-12 lg:min-h-[32rem] lg:grid-cols-2 lg:p-16 [@media(min-width:64rem)_and_(min-height:44rem)]:sticky [@media(min-width:64rem)_and_(min-height:44rem)]:top-20`}>
-              <div className="flex flex-col"><h3 className="hx">{s.name}</h3><p className="mt-4 text-xl font-semibold sm:text-2xl">{s.short}</p><p className="mt-6 max-w-lg text-lg text-dim lg:mt-auto">{s.long}</p></div>
-              <div className="flex flex-col justify-center">{SCENES[i]}</div>
-            </li>
-          ))}</ol>
+          <p className="mt-5 max-w-4xl text-muted">This is a small version of the check, running in your browser. The real one also reads number words, lakhs and crores, and the numerals of every script. Neither contains any AI, so there is nothing to talk round.</p>
         </div></section>
 
-        <section className="tone-coal"><div className="wrap band">
-          <h2 className="hx max-w-[14ch]">The same path, in the real product</h2>
-          <p className="mt-6 mb-14 max-w-xl text-xl text-dim lg:mb-20">These screens were taken from real requests, answered live by Sarvam. The names are examples.</p>
-          <Shot src={howQuestion} alt="The workspace after a request for 20 office chairs. The customer and the quantity are filled in. The price box is empty, and the GST rate is marked as missing." note="Clarify. Nobody mentioned a price, so the box stays empty and SAKSHAM asks." />
-          <Shot src={howRecord} className="mt-16 lg:mt-24" alt="The full record of a finished client proposal: the original request, three completed steps, and each fact beside the words that prove it." note="Verify. When the work is done, the record shows what you asked, what was known and why, and every check that ran." />
+        <section id="stages" className="screen border-t border-rule"><div className="wrap">
+          <h2 className="h0 max-w-[12ch]">Six stages, all in the open</h2>
+          <p className="mt-6 max-w-xl text-xl text-dim">Every job takes the same path. You can see where it is, what it knows and what it is about to do.</p>
+          <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">{STAGES.map((s) => <li key={s.name}><a href={`#${s.name.toLowerCase()}`} className="group block border-t-2 border-volt pt-4 text-2xl font-semibold tracking-tight transition-colors hover:text-volt">{s.name}<ArrowDown aria-hidden className="mt-3 size-5 text-volt transition-transform group-hover:translate-y-1" /></a></li>)}</ol>
         </div></section>
+        {STAGES.map((s, i) => (
+          <section key={s.name} id={s.name.toLowerCase()} className={`${TONES[i]} screen`}><div className="wrap grid gap-x-20 gap-y-12 lg:min-h-[26rem] lg:grid-cols-2">
+            <div className="flex flex-col"><h3 className="h0">{s.name}</h3><p className="mt-6 text-2xl font-semibold tracking-tight">{s.short}</p><p className="mt-6 max-w-lg text-lg text-dim lg:mt-auto">{s.long}</p></div>
+            <div className="flex flex-col justify-center">{SCENES[i]}</div>
+          </div></section>
+        ))}
 
-        <section className="relative lg:bg-[linear-gradient(90deg,var(--color-coal)_50%,var(--color-chalk)_50%)]">
+        <section className="tone-coal screen border-t border-rule"><ShotTabs title="The same path, in the real product" text="These screens were taken from real requests, answered live by Sarvam. The names are examples." items={[
+          { name: "Clarify", src: howQuestion, alt: "The workspace after a request for 20 office chairs. The customer and the quantity are filled in. The price box is empty, and the GST rate is marked as missing.", note: "Nobody mentioned a price, so the box stays empty and SAKSHAM asks." },
+          { name: "Verify", src: howRecord, alt: "The full record of a finished client proposal: the original request, three completed steps, and each fact beside the words that prove it.", note: "The record shows what you asked, what was known and why, and every check that ran." },
+          { name: "Count", src: howSarvam, alt: "The Sarvam page in the app, with a card for each of the eight products and counts of requests that worked, requests that failed and the average time.", note: "Every request to Sarvam made for one account, including the ones that failed." },
+        ]} /></section>
+
+        <section className="screen relative lg:bg-[linear-gradient(90deg,var(--color-coal)_50%,var(--color-chalk)_50%)]">
           <h2 className="sr-only">Who decides what</h2>
-          <div className="wrap grid lg:grid-cols-2 lg:py-36">
-            <p aria-hidden className="hx pt-24 lg:pt-0">The model reads</p><p aria-hidden className="hx pb-10 lg:pb-0 lg:pl-16 lg:text-obsidian">The code decides</p>
+          <div className="wrap grid lg:grid-cols-2 lg:pb-5">
+            <p aria-hidden className="hx">The model reads</p><p aria-hidden className="hx pb-10 lg:pb-0 lg:pl-16 lg:text-obsidian">The code decides</p>
           </div>
-          <dl className="wrap pb-24 lg:pb-36">{ROLES.map(([q, m, c]) => (
+          <dl className="wrap">{ROLES.map(([q, m, c]) => (
             <div key={q} className="grid border-t border-line py-7 lg:grid-cols-2 lg:border-0 lg:py-0">
-              <dt className="text-xl font-semibold tracking-tight lg:col-start-1 lg:border-t lg:border-line lg:pt-7 lg:pr-16">{q}</dt>
-              <dd className="mt-1 text-lg text-muted lg:col-start-1 lg:mt-0 lg:pr-16 lg:pb-7"><span className="lg:sr-only">Model: </span>{m}</dd>
-              <dd className="mt-1 text-lg text-volt lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex lg:items-center lg:border-t lg:border-[#cfd1c3] lg:pl-16 lg:text-2xl lg:font-semibold lg:tracking-tight lg:text-obsidian"><span className="lg:sr-only">Code: </span>{c}</dd>
+              <dt className="text-xl font-semibold tracking-tight lg:col-start-1 lg:border-t lg:border-line lg:pt-2.5 lg:pr-16 lg:leading-snug">{q}</dt>
+              <dd className="mt-1 text-lg text-muted lg:col-start-1 lg:mt-0 lg:pr-16 lg:pb-2.5 lg:text-base"><span className="lg:sr-only">Model: </span>{m}</dd>
+              <dd className="mt-1 text-lg text-volt lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex lg:items-center lg:border-t lg:border-[#cfd1c3] lg:pl-16 lg:text-xl lg:font-semibold lg:tracking-tight lg:text-obsidian"><span className="lg:sr-only">Code: </span>{c}</dd>
             </div>
           ))}</dl>
         </section>
 
-        <section id="sarvam" className="scroll-mt-16"><div className="wrap band">
-          <h2 className="hx max-w-[14ch]">Eight Sarvam products, each with a real job</h2>
-          <p className="mt-6 mb-16 max-w-xl text-xl text-dim lg:mb-24">Here is where each one works. In the app you can see how many requests it handled for you, including the ones that failed.</p>
-          <div aria-hidden className="mb-3 hidden grid-cols-12 gap-x-12 lg:grid"><div className="col-span-7 col-start-6 grid grid-cols-6">{STAGES.map((s) => <span key={s.name} className="text-dim">{s.name}</span>)}</div></div>
-          <ul className="border-b border-rule">{PRODUCTS.map((p) => (
-            <li key={p.name} className="grid items-center gap-x-12 gap-y-4 border-t border-rule py-7 lg:grid-cols-12">
-              <div className="lg:col-span-5"><h3 className="text-2xl font-semibold tracking-tight">{p.name}</h3><p className="mt-1 text-dim">{p.text}</p></div>
-              <div className="lg:col-span-7"><p className="text-hi lg:sr-only">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p>
-                <div aria-hidden className="hidden h-12 grid-cols-6 lg:grid">{STAGES.map((s, i) => <span key={s.name} className="flex items-center border-l border-rule">{WHERE[p.name].includes(i) && <span className="h-12 w-full bg-volt" />}</span>)}</div></div>
-            </li>
+        <section id="sarvam" className="screen"><div className="wrap">
+          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows the stages it works in. In the app you can see how many requests each one handled for you.</p></div>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-4">{PRODUCTS.map((p) => (
+            <li key={p.name} className="flex flex-col rounded-xl border border-rule bg-card p-4"><h3 className="text-xl leading-tight font-semibold tracking-tight">{p.name}</h3><p className="mt-2 mb-4 text-[0.95rem] leading-snug text-dim">{p.text}</p>
+              <span aria-hidden className="mt-auto grid grid-cols-6 gap-1">{STAGES.map((s, i) => <span key={s.name} className={`h-1.5 rounded-full ${WHERE[p.name].includes(i) ? "bg-volt" : "bg-line"}`} />)}</span><p className="mt-2 text-sm font-semibold text-hi">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p></li>
           ))}</ul>
-          <Shot src={howSarvam} className="mt-16 lg:mt-24" alt="The Sarvam page in the app, with a card for each of the eight products and counts of requests that worked, requests that failed and the average time." note="The same list inside the app, counting the real requests made for one account." />
         </div></section>
 
-        <section className="tone-pale"><div className="wrap band grid gap-x-12 gap-y-14 lg:grid-cols-12">
-          <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start"><h2 className="hx">When things go wrong</h2><p className="mt-6 max-w-md text-xl text-dim">Networks drop, scans blur and people change their minds. These cases were planned for.</p></div>
-          <dl className="border-b border-rule lg:col-span-7">{CARE.map(([k, v]) => <div key={k} className="border-t border-rule py-8"><dt className="text-2xl font-semibold tracking-tight sm:text-3xl">{k}</dt><dd className="mt-3 max-w-xl text-lg text-dim">{v}</dd></div>)}</dl>
+        <section className="tone-pale screen"><div className="wrap grid gap-x-12 gap-y-14 lg:grid-cols-12">
+          <div className="lg:col-span-5"><h2 className="hx">When things go wrong</h2><p className="mt-6 max-w-md text-xl text-dim">Networks drop, scans blur and people change their minds. These cases were planned for.</p></div>
+          <dl className="border-b border-rule lg:col-span-7">{CARE.map(([k, v]) => <div key={k} className="border-t border-rule py-8 lg:py-4"><dt className="text-2xl font-semibold tracking-tight">{k}</dt><dd className="mt-3 max-w-2xl text-lg text-dim lg:mt-1">{v}</dd></div>)}</dl>
         </div></section>
         <Closing title="Now try it for real." text="Leave something out on purpose and watch it ask." />
       </main>

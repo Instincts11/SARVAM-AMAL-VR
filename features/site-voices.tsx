@@ -35,15 +35,15 @@ export function VoiceWall() {
       <ul className="grid grid-cols-3 border-t border-l border-line sm:grid-cols-4 lg:grid-cols-6">
         {LANGUAGES.map(([c, name, en], i) => (
           <li key={c} className="@container min-w-0 border-r border-b border-line">
-            <button lang={langTag(c)} aria-label={`Hear ${en}`} aria-pressed={code === c} onClick={() => void play(c)} className="group relative flex aspect-[4/5] w-full flex-col justify-between overflow-hidden p-3 text-left transition-colors duration-200 hover:bg-coal aria-pressed:bg-volt aria-pressed:text-obsidian sm:p-5">
-              <span aria-hidden className="grid flex-1 place-items-center leading-none font-medium transition-transform duration-300 group-hover:-translate-y-1" style={{ fontSize: `${c === "ml-IN" ? 50 : c === "ta-IN" ? 56 : 66}cqw` }}>{LETTERS[i]}</span>
+            <button lang={langTag(c)} aria-label={`Hear ${en}`} aria-pressed={code === c} onClick={() => void play(c)} className="group relative flex aspect-[4/5] w-full lg:aspect-auto lg:h-[11rem] flex-col justify-between overflow-hidden p-3 text-left transition-colors duration-200 hover:bg-coal aria-pressed:bg-volt aria-pressed:text-obsidian sm:p-5 lg:p-4">
+              <span aria-hidden className="grid flex-1 place-items-center leading-none font-medium transition-transform duration-300 group-hover:-translate-y-1" style={{ fontSize: `min(${c === "ml-IN" ? 50 : c === "ta-IN" ? 56 : 66}cqw, 6rem)` }}>{LETTERS[i]}</span>
               <span className="flex items-center justify-between text-base font-medium text-muted group-hover:text-chalk group-aria-pressed:text-obsidian sm:text-lg">{name}<Volume2 aria-hidden className="hidden size-5 opacity-0 transition-opacity group-hover:opacity-100 group-aria-pressed:opacity-100 sm:block" /></span>
             </button>
           </li>
         ))}
         <li className="hidden border-r border-b border-line lg:block"><p className="flex h-full items-end p-5 text-muted">Press a letter to hear a greeting.</p></li>
       </ul>
-      <div className="flex min-h-56 flex-col justify-center py-10" aria-live="polite">
+      <div className="flex min-h-56 flex-col justify-center py-10 lg:min-h-32 lg:py-2" aria-live="polite">
         {!code ? <p className="hy text-muted">One first letter, ten scripts.</p> : <>
           <p lang={langTag(code)} className="hy !leading-[1.5]">{state.text || "…"}</p>
           {state.error ? <p className="mt-3 text-lg text-warn">{state.error}</p> : <p className="mt-3 flex items-center gap-2 text-lg text-muted">{state.busy && <LoaderCircle className="size-5 animate-spin" />}{state.busy ? (state.text ? "Bulbul is getting ready to speak" : "Mayura is translating") : "Translated by Mayura, spoken by Bulbul"}</p>}
@@ -66,8 +66,8 @@ export function Registers() {
   return (
     <div>
       <div role="group" aria-label="Language of the example" className="flex flex-wrap gap-2">{PICK.map(([c, n, en]) => <button key={c} lang={c} aria-label={en} aria-pressed={l === c} onClick={() => setL(c)} className="min-h-12 rounded-full border border-obsidian/40 px-5 text-lg font-semibold transition-colors hover:border-obsidian aria-pressed:bg-obsidian aria-pressed:text-chalk">{n}</button>)}</div>
-      <ul className="mt-10 border-b border-rule">{STYLES.map((s) => (
-        <li key={s.name} className="grid gap-x-12 gap-y-4 border-t border-rule py-9 lg:grid-cols-12 lg:py-12"><div className="lg:col-span-4"><h3 className="text-2xl font-semibold tracking-tight">{s.name}</h3><p className="mt-1 max-w-xs text-dim">{s.note}</p></div><p key={l} lang={l} className="rise min-w-0 text-[1.6rem] leading-[1.5] font-semibold sm:text-4xl sm:leading-[1.5] lg:col-span-8 xl:text-5xl xl:leading-[1.45]">{s.say[l]}</p></li>
+      <ul className="mt-10 border-b border-rule lg:mt-6">{STYLES.map((s) => (
+        <li key={s.name} className="grid gap-x-12 gap-y-4 border-t border-rule py-9 lg:grid-cols-12 lg:items-center lg:py-3"><div className="lg:col-span-4"><h3 className="text-2xl font-semibold tracking-tight">{s.name}</h3><p className="mt-1 max-w-xs text-dim">{s.note}</p></div><p key={l} lang={l} className="rise min-w-0 text-[1.6rem] leading-[1.5] font-semibold sm:text-4xl sm:leading-[1.5] lg:col-span-8 lg:text-[1.85rem]">{s.say[l]}</p></li>
       ))}</ul>
     </div>
   );
