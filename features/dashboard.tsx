@@ -65,7 +65,7 @@ export function Dashboard() {
   return (
     <div>
       <section className="border-b border-line bg-coal"><div className="page !pb-8 lg:!pt-16">
-        <h1 className="hx max-w-4xl">{t("What would you like to get done today?")}</h1>
+        <h1 className="hy max-w-4xl">{t("What would you like to get done today?")}</h1>
         <form className="mt-10 flex items-center gap-2 rounded-2xl border border-edge bg-obsidian py-2 pr-2 pl-5 transition-colors focus-within:border-volt" onSubmit={(e) => { e.preventDefault(); go(); }}>
           <input className="min-h-14 min-w-0 flex-1 bg-transparent text-lg placeholder:text-muted focus:outline-none sm:text-xl" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Tell me what you need, in any language")} aria-label={t("Tell me what you need, in any language")} />
           <MicButton big language="unknown" mode="instruction" onText={(said) => setText((x) => (x ? `${x} ${said}` : said))} />
@@ -105,7 +105,7 @@ export function Dashboard() {
             </div>
             <div className="min-w-0 space-y-12">
               <dl className="panel px-6 py-2 [&>div:last-child]:border-0">
-                {data.counts.awaiting > 0 && <div className="on-volt -mx-3 mt-1 mb-2 rounded-lg bg-volt p-5 text-obsidian"><dd className="figure text-7xl">{data.counts.awaiting}</dd><dt className="mt-2 text-lg font-semibold">{t("Waiting for you")}</dt></div>}
+                {data.counts.awaiting > 0 && <div className="tone-lime -mx-3 mt-1 mb-2 rounded-lg p-5"><dd className="figure text-7xl">{data.counts.awaiting}</dd><dt className="mt-2 text-lg font-semibold">{t("Waiting for you")}</dt></div>}
                 {metric("Open", data.counts.active)}{metric("Overdue", data.counts.overdue, data.counts.overdue ? "text-bad" : "")}{metric("Completed", data.counts.completed, "text-volt")}
               </dl>
               {data.noticed.length > 0 && <section><h2 className="h2 mb-3">{t("SAKSHAM noticed")}</h2><ul className="space-y-3">{data.noticed.map((n) => <li key={n.kind}><Link className="block border-l-2 border-volt py-1 pl-4 hover:text-volt" href={n.link}>{notice(n)}</Link></li>)}</ul></section>}

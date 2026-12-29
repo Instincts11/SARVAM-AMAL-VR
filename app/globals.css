@@ -28,7 +28,6 @@ html { scroll-behavior: smooth; }
 body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
 ::selection { background: var(--color-volt); color: var(--color-obsidian); }
 :focus-visible { outline: 2px solid var(--color-volt); outline-offset: 3px; border-radius: 6px; }
-.on-volt :focus-visible, .on-chalk :focus-visible { outline-color: var(--color-obsidian); }
 button, [role="button"], summary, select { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 input[type="checkbox"] { accent-color: var(--color-volt); }
@@ -48,14 +47,31 @@ option { background: var(--color-card); color: var(--color-chalk); }
   }
 }
 
+/* A section picks a tone and everything inside follows: text, quiet text, lines and accents. */
+@utility text-dim { color: var(--dim); }
+@utility text-hi { color: var(--hi); }
+@utility border-rule { border-color: var(--rule); }
+@utility bg-tone { background-color: var(--bg); }
+
 @layer components {
+  :root, .tone-obsidian { --bg: #10110e; --fg: #f5f5ed; --dim: #a7aa9d; --rule: #303229; --hi: #d5ff36; }
+  .tone-coal { --bg: #171812; --fg: #f5f5ed; --dim: #a7aa9d; --rule: #303229; --hi: #d5ff36; }
+  .tone-lift { --bg: #2b2e25; --fg: #f5f5ed; --dim: #c0c3b5; --rule: #474a3e; --hi: #d5ff36; }
+  .tone-lime { --bg: #d5ff36; --fg: #10110e; --dim: #3a4500; --rule: rgb(16 17 14 / 0.26); --hi: #10110e; }
+  .tone-chalk { --bg: #f5f5ed; --fg: #10110e; --dim: #55584c; --rule: #cfd1c3; --hi: #475900; }
+  .tone-pale { --bg: #e6e8da; --fg: #10110e; --dim: #4d5044; --rule: #c0c3b1; --hi: #475900; }
+  .tone-stone { --bg: #cdd1bc; --fg: #10110e; --dim: #41443a; --rule: #a9ad97; --hi: #333f00; }
+  .tone-sage { --bg: #a3a98d; --fg: #10110e; --dim: #2a2d22; --rule: #7d836a; --hi: #10110e; }
+  [class*="tone-"] { background-color: var(--bg); color: var(--fg); }
+  [class*="tone-"] :focus-visible { outline-color: var(--hi); }
   /* One gutter and one measure for the whole site, so every edge lines up. */
-  .wrap { @apply mx-auto w-full max-w-[82rem] px-5 sm:px-8 lg:px-12; }
+  .wrap { @apply mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12; }
   .page { @apply mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-12; }
-  .band { @apply py-20 sm:py-28 lg:py-36; }
+  .band { @apply py-24 sm:py-32 lg:py-44; }
   .figure { font-stretch: 100%; font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
-  .h0 { @apply display; font-size: clamp(2.75rem, 7.1vw, 6.75rem); }
-  .hx { @apply display; font-size: clamp(2.25rem, 4.6vw, 4.25rem); }
+  .h0 { @apply display; font-weight: 600; font-size: clamp(3.1rem, 9.4vw, 10rem); line-height: 0.94; letter-spacing: -0.055em; }
+  .hx { @apply display; font-weight: 600; font-size: clamp(2.5rem, 5.9vw, 6.25rem); line-height: 0.98; letter-spacing: -0.05em; }
+  .hy { @apply display; font-weight: 600; font-size: clamp(1.9rem, 3.4vw, 3.4rem); }
   .h1 { @apply display text-[2.25rem] sm:text-5xl; }
   .h2 { @apply text-xl font-semibold tracking-tight; }
   .h3 { @apply text-lg font-semibold tracking-tight; }
@@ -71,16 +87,10 @@ option { background: var(--color-card); color: var(--color-chalk); }
   .input { @apply min-h-11 w-full rounded-lg border border-edge bg-obsidian px-3 py-2 text-chalk transition-colors placeholder:text-muted focus:border-volt; }
   .label { @apply mb-1.5 block font-semibold; }
   .chip { @apply min-h-11 rounded-lg border border-edge px-4 transition-colors hover:border-chalk aria-checked:border-volt aria-checked:bg-volt aria-checked:font-semibold aria-checked:text-obsidian; }
-  /* Comparison tables: columns on a wide screen, stacked rows on a phone so nothing hides off the edge. */
-  .compare { @apply w-full text-left; }
-  .compare thead th { @apply pr-6 pb-3 font-medium text-muted; }
-  .compare tbody tr { @apply border-t border-line align-baseline; }
-  .compare tbody :is(th, td) { @apply py-5 pr-6; }
-  @media (width < 48rem) {
-    .compare thead { @apply sr-only; }
-    .compare tbody tr { @apply block py-5; }
-    .compare tbody :is(th, td) { @apply block w-full py-1 pr-0; }
-  }
+  /* Paper: every document SAKSHAM makes looks like this on the site. */
+  .paper { @apply bg-chalk text-obsidian tabular-nums; border-radius: 6px; }
+  .tone-chalk .paper { background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 40px 80px -50px rgb(16 17 14 / 0.6); }
+  .gap-mark { @apply inline-block rounded-md border-2 border-dashed border-moss text-center font-bold text-moss; }
   /* The product's signature: a fact underlined by the words that prove it. */
   .proof { text-decoration: underline; text-decoration-color: var(--color-volt); text-decoration-thickness: 3px; text-underline-offset: 7px; }
 }
@@ -96,7 +106,7 @@ option { background: var(--color-card); color: var(--color-chalk); }
     .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
   }
 }
-@keyframes settle { from { opacity: 0.7; transform: translateY(32px); } }
+@keyframes settle { from { transform: translateY(48px); } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

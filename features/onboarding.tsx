@@ -50,7 +50,7 @@ function Steps({ me }: { me: Me }) {
   return (
     <form className="grid gap-10 gap-x-16 lg:grid-cols-[1fr_1.3fr]" onSubmit={(e) => { e.preventDefault(); if (last) save.mutate(); else setStep(step + 1); }}>
       <div className="flex flex-col gap-6 lg:justify-between">
-        <div><h1 className="hx">{pages[step][0]}</h1><p className="lead mt-5 max-w-md">{WHY[step]}</p></div>
+        <div><h1 className="hy">{pages[step][0]}</h1><p className="lead mt-5 max-w-md">{WHY[step]}</p></div>
         <div className="flex items-end gap-5"><Saathi className="size-16 lg:size-24" /><p aria-label={`Step ${step + 1} of ${pages.length}`} className="figure text-5xl text-volt lg:text-6xl">{step + 1}<span className="text-2xl text-muted">/{pages.length}</span></p></div>
       </div>
       <div>
