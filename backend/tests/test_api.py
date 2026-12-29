@@ -159,14 +159,15 @@ def test_interface_lines_that_come_back_merged_are_sent_again(client, fake):
 
 def test_a_visitor_can_send_a_question(fake):
     with TestClient(app, headers={"x-saksham": "1"}) as c:
-        send = lambda email, message: c.post("/api/public/queries", json={"email": email, "message": message}).status_code  # noqa: E731
-        assert send("not an address", "Does it work offline?") == 422
-        assert send("asha@example.com", "   ") == 422
-        assert send("asha@example.com", "  Does it work offline?  ") == 201
+        send = lambda message: c.post("/api/public/queries", json={"message": message})  # noqa: E731
+        assert "email" in send("Does it work offline?").json()["detail"]
+        assert send("   ").status_code == 422
+        asked = "Does it work offline? I am asha.k@example.co.in."
+        assert send(f"  {asked} ").json() == {"email": "asha.k@example.co.in"}
         with SessionLocal() as db:
-            assert [(q.email, q.message) for q in db.scalars(select(ContactQuery))] == [("asha@example.com", "Does it work offline?")]
+            assert [(q.email, q.message) for q in db.scalars(select(ContactQuery))] == [("asha.k@example.co.in", asked)]
             db.scalar(select(ContactQuery)).created_at -= timedelta(days=91)
             db.commit()
             purge_expired(db)
             assert db.scalar(select(ContactQuery)) is None
-        assert [send("asha@example.com", "Again") for _ in range(25)][-1] == 429
+        assert [send("asha@example.com again").status_code for _ in range(25)][-1] == 429

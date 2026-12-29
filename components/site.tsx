@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PEOPLE, slug, SOLUTIONS, startWith } from "@/lib/content";
-import { QueryForm } from "@/features/site-query";
+import { QueryField } from "@/features/site-query";
 import { Logo } from "./brand";
 
 const LINKS = [["/#product", "Product"], ["/use-cases", "Use cases"], ["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
@@ -116,7 +116,7 @@ export function SiteFooter() {
       {COLUMNS.map(([title, links]) => (
         <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-1.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.3rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
-      <div className="sm:col-span-3 lg:col-span-1"><QueryForm /></div>
+      <div className="sm:col-span-3 lg:col-span-1"><QueryField /></div>
       <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
     </footer>
   );

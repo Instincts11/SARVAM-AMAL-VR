@@ -166,9 +166,12 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
 
 test("a visitor can send a question from the foot of the page", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Your email").fill("asha@example.com");
-  await page.getByLabel("Your question").fill("Does it work offline?");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const field = page.getByLabel("Your email and question");
+  await field.fill("Does it work offline?");
+  await field.press("Enter");
+  await expect(page.getByText("Add your email address too")).toBeVisible();
+  await field.fill("asha@example.com Does it work offline?");
+  await page.getByRole("button", { name: "Send your question" }).click();
   await expect(page.getByText("The answer will come to asha@example.com.")).toBeVisible();
 });
 

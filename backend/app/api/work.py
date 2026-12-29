@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -390,18 +391,20 @@ def demo_audio(code: str, request: Request):
 
 class QueryIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    email: str = Field(max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     message: str = Field(min_length=3, max_length=1000)
 
 
 @router.post("/public/queries", status_code=201)
 def send_query(body: QueryIn, request: Request, db: Db):
     """Keep a visitor's question for the owner to answer by email. Nothing is sent from here."""
+    found = re.search(r"[\w.+%-]+@[\w-]+(?:\.[\w-]+)+", body.message)
+    if not found:
+        raise HTTPException(422, "Add your email address too, so we can answer you.")
     limiter.check(f"query:{client_ip(request)}", 20, 3600)
     limiter.check("query:all", 200, 3600)
-    db.add(ContactQuery(email=body.email, message=body.message))
+    db.add(ContactQuery(email=found[0], message=body.message))
     db.commit()
-    return {"status": "received"}
+    return {"email": found[0]}
 
 
 @router.get("/health")
