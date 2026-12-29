@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 _dir = tempfile.mkdtemp(prefix="saksham-test-")
-os.environ |= {"DATABASE_URL": f"sqlite:///{Path(_dir, 'test.db').as_posix()}", "SARVAM_API_KEY": "test-key",
+os.environ |= {"DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{Path(_dir, 'test.db').as_posix()}",
+               "SARVAM_API_KEY": "test-key",
                "RUN_SCHEDULER": "false", "ENVIRONMENT": "development"}
 
 import httpx  # noqa: E402

@@ -1,0 +1,17 @@
+# Render blueprint for the API. The website goes on Vercel. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: saksham-api
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
