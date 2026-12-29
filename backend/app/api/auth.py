@@ -11,7 +11,7 @@ from ..core.security import (
 )
 from ..integrations.sarvam import sarvam
 from ..languages import LANGUAGES
-from ..models import AuthSession, Conversation, User, UserPreferences, now
+from ..models import AuthSession, ContactQuery, Conversation, User, UserPreferences, now
 from .common import dump
 
 router = APIRouter(prefix="/api", tags=["account"])
@@ -151,7 +151,8 @@ def delete_me(user: CurrentUser, response: Response, db: Db):
 
 
 def purge_expired(db) -> None:
-    """Honour retention settings, and remove guests who left."""
+    """Honour retention settings, and remove guests who left and old questions from the site."""
+    db.execute(delete(ContactQuery).where(ContactQuery.created_at < now() - timedelta(days=90)))
     db.execute(delete(AuthSession).where(AuthSession.expires_at < now()))
     db.execute(delete(User).where(User.is_guest, User.created_at < now() - timedelta(days=14)))
     for user_id, days in db.execute(select(UserPreferences.user_id, UserPreferences.retention_days)

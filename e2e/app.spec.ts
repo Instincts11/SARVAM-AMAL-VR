@@ -164,6 +164,14 @@ test("the home page demo plays and the menus lead somewhere", async ({ page }, i
   await expect(page).toHaveURL(/\/trust#questions$/);
 });
 
+test("a visitor can send a question from the foot of the page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your email").fill("asha@example.com");
+  await page.getByLabel("Your question").fill("Does it work offline?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("The answer will come to asha@example.com.")).toBeVisible();
+});
+
 test("every section of the site fits one screen", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "phones scroll normally");
   for (const [width, height] of [[1280, 640], [1500, 620], [1440, 760], [1920, 950]]) {

@@ -124,7 +124,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest   # 64 tests
+cd backend && pip install -r requirements-dev.txt && pytest   # 65 tests
 npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```
@@ -139,6 +139,7 @@ The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so
 - Every query is limited to the signed-in user, and tests check that one user cannot reach another's work.
 - Passwords are hashed with Argon2, and sessions use httpOnly cookies.
 - Uploaded originals are not kept, only the text read from them. You can delete conversations, documents or your whole account.
+- Questions sent from the foot of the site are stored for 90 days. Read them with `python scripts/read_queries.py`; the app does not send email.
 - Hourly and daily limits protect the Sarvam credit balance on a public site.
 
 ## Known limits

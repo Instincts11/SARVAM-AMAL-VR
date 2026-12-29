@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PEOPLE, slug, SOLUTIONS, startWith } from "@/lib/content";
+import { QueryForm } from "@/features/site-query";
 import { Logo } from "./brand";
 
 const LINKS = [["/#product", "Product"], ["/use-cases", "Use cases"], ["/how-it-works", "How it works"], ["/languages", "Languages"], ["/trust", "Trust"]] as const;
@@ -110,12 +111,13 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer wrap grid gap-x-12 gap-y-14 pt-20 pb-10 sm:grid-cols-3 lg:grid-cols-12 lg:content-between lg:gap-y-0 lg:pt-9 lg:pb-5">
-      <div className="sm:col-span-3 lg:col-span-6"><Logo /><p className="mt-5 max-w-xs text-lg text-muted">Saksham (<span lang="hi">सक्षम</span>) is Hindi for capable.</p></div>
+    <footer className="site-footer wrap grid gap-x-12 gap-y-14 pt-20 pb-10 sm:grid-cols-3 lg:grid-cols-[1.75fr_1fr_1.15fr_1.15fr_2.1fr] lg:content-between lg:gap-y-0 lg:pt-9 lg:pb-5">
+      <div className="sm:col-span-3 lg:col-span-1"><Logo /><p className="mt-5 max-w-xs text-lg text-muted">Saksham (<span lang="hi">सक्षम</span>) is Hindi for capable.</p></div>
       {COLUMNS.map(([title, links]) => (
-        <nav key={title} aria-label={title} className="lg:col-span-2"><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-1.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.3rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
+        <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-1.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.3rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
-      <p className="text-sm text-muted sm:col-span-3 lg:col-span-12">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
+      <div className="sm:col-span-3 lg:col-span-1"><QueryForm /></div>
+      <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
     </footer>
   );
 }

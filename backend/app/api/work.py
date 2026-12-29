@@ -9,7 +9,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select, update
 
 from ..core.config import get_settings
@@ -20,7 +20,7 @@ from ..execution.workflows import WORKFLOWS
 from ..integrations.sarvam import CallContext, cache_put, sarvam
 from ..languages import LANGUAGES
 from ..models import (
-    ActivityLog, Automation, AutomationRun, Execution, GeneratedFile, IntegrationEvent, Notification, Reminder,
+    ActivityLog, Automation, AutomationRun, ContactQuery, Execution, GeneratedFile, IntegrationEvent, Notification, Reminder,
     SarvamCache, Task, now,
 )
 from ..workers.scheduler import next_occurrence, run_automation
@@ -386,6 +386,22 @@ def demo_audio(code: str, request: Request):
         audio = sarvam.speak(CallContext(), text, code)
         cache_put(key, audio=audio)
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
+
+
+class QueryIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    email: str = Field(max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    message: str = Field(min_length=3, max_length=1000)
+
+
+@router.post("/public/queries", status_code=201)
+def send_query(body: QueryIn, request: Request, db: Db):
+    """Keep a visitor's question for the owner to answer by email. Nothing is sent from here."""
+    limiter.check(f"query:{client_ip(request)}", 20, 3600)
+    limiter.check("query:all", 200, 3600)
+    db.add(ContactQuery(email=body.email, message=body.message))
+    db.commit()
+    return {"status": "received"}
 
 
 @router.get("/health")

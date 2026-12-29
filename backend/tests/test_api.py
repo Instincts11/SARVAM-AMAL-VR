@@ -5,10 +5,14 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from app.api.auth import purge_expired
 from app.api.work import UI_STRINGS
+from app.core.db import SessionLocal
 from app.integrations.sarvam import CallContext, sarvam
 from app.main import app
+from app.models import ContactQuery
 
 
 def test_register_login_logout_and_guest_upgrade(client):
@@ -151,3 +155,18 @@ def test_interface_lines_that_come_back_merged_are_sent_again(client, fake):
     fake.translate = lambda text, target: "\n".join(f"{x[:3]}." for x in text.split("\n"))
     assert client.get("/api/ui/kn-IN").json()["Settings"] == "Set"  # no full stop the English did not have
     assert out["Study plan"] == "[Exam study timetable]" and "Quotation" not in out
+
+
+def test_a_visitor_can_send_a_question(fake):
+    with TestClient(app, headers={"x-saksham": "1"}) as c:
+        send = lambda email, message: c.post("/api/public/queries", json={"email": email, "message": message}).status_code  # noqa: E731
+        assert send("not an address", "Does it work offline?") == 422
+        assert send("asha@example.com", "   ") == 422
+        assert send("asha@example.com", "  Does it work offline?  ") == 201
+        with SessionLocal() as db:
+            assert [(q.email, q.message) for q in db.scalars(select(ContactQuery))] == [("asha@example.com", "Does it work offline?")]
+            db.scalar(select(ContactQuery)).created_at -= timedelta(days=91)
+            db.commit()
+            purge_expired(db)
+            assert db.scalar(select(ContactQuery)) is None
+        assert [send("asha@example.com", "Again") for _ in range(25)][-1] == 429

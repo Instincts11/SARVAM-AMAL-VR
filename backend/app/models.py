@@ -348,3 +348,13 @@ class SarvamCache(Base):
     text: Mapped[str | None] = mapped_column(Text)
     audio: Mapped[bytes | None] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = created()
+
+
+class ContactQuery(Base):
+    """A question sent from the foot of the public site. Read them with scripts/read_queries.py."""
+
+    __tablename__ = "contact_queries"
+    id: Mapped[uuid.UUID] = pk()
+    email: Mapped[str] = mapped_column(String(320))
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now, index=True)
