@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, FileText, History, LoaderCircle, Paperclip, Pencil, Plus, SendHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUp, Bookmark, FileText, History, LoaderCircle, Paperclip, Pencil, Plus, SendHorizontal, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { useToast } from "@/components/providers";
 import { Confirm, Dialog, isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
 import { Ledger, MicButton, PlanCard, QuestionForm, ResultCard, SpeakButton, StepList } from "@/components/work";
 import { api } from "@/lib/api";
+import { jobOf } from "@/lib/content";
 import { useMe, useT } from "@/lib/hooks";
 import { LANGUAGES } from "@/lib/languages";
 import { useLive } from "@/lib/live";
@@ -119,10 +120,22 @@ function ExecutionCard({ ex, refresh }: { ex: Execution; refresh: () => void }) 
   );
 }
 
+const LEGEND = [["Your words", "Quoted from what you said, and underlined.", "text-volt"], ["You answered", "You gave it when I asked.", "text-volt"], ["Assumption", "A small default that you can change.", "text-warn"], ["Missing", "I need it, so I will ask.", "text-bad"]];
+
+function Waiting() {
+  const t = useT();
+  return (
+    <>
+      <p className="text-muted">{t("When you give a task, everything I know about it appears here, next to the words that prove it.")}</p>
+      <dl className="mt-6 border-b border-line">{LEGEND.map(([k, v, tone]) => <div key={k} className="border-t border-line py-3.5"><dt className={`font-medium ${tone}`}>{t(k)}</dt><dd className="text-sm text-muted">{t(v)}</dd></div>)}</dl>
+    </>
+  );
+}
+
 function Known({ ex }: { ex?: Execution }) {
   const route = ex?.understanding.route;
   if (!ex || ex.workflow === "none" || !ex.workflow)
-    return <p className="text-muted">When you give a task, everything I know about it appears here, next to the words that prove it.</p>;
+    return <Waiting />;
   return (
     <div className="space-y-4">
       <div><p className="text-lg font-semibold">{ex.title}</p><StatusText status={ex.status} /></div>
@@ -146,7 +159,7 @@ function HistoryList({ current, onPick }: { current?: string; onPick: () => void
   const remove = useMutation({ mutationFn: (id: string) => api.delete(`/conversations/${id}`), onSuccess: (_, id) => { refresh(); if (id === current) router.push("/workspace"); } });
   return (
     <div>
-      <Link href="/workspace" onClick={onPick} className="btn btn-quiet mb-3 w-full"><Plus className="size-4" />{t("New task")}</Link>
+      <Link href="/workspace" onClick={onPick} className="btn btn-quiet mb-3 w-full lg:hidden"><Plus className="size-4" />{t("New task")}</Link>
       <input type="search" className="input mb-3" placeholder={t("Search")} aria-label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
       {!data ? <Skeleton /> : data.length === 0 ? <p className="text-muted">{q ? "Nothing matches." : "Your conversations will be listed here."}</p> : (
         <ul>
@@ -198,7 +211,7 @@ export function Workspace() {
   const composer = <Composer key={`${id}-${draft.n}-${q}`} conversationId={id} initial={draft.text ?? q} language={me.response_language} onStarted={started} />;
 
   return (
-    <div className="grid lg:h-[calc(100dvh-3.8rem)] lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_21rem]">
+    <div className="grid lg:h-[calc(100dvh-3.8125rem)] md:-mb-8 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_21rem]">
       <aside aria-label="Conversations" className="hidden overflow-y-auto border-r border-line p-4 lg:block"><HistoryList current={id} onPick={() => {}} /></aside>
       <div className="flex min-h-[calc(100dvh-9rem)] min-w-0 flex-col lg:min-h-0">
         <div className="flex items-center gap-2 border-b border-line px-4 py-1 xl:hidden">
@@ -207,13 +220,16 @@ export function Workspace() {
           {latest && <button className="btn text-volt" onClick={() => setPanel("known")}>{t("What I know")}</button>}
         </div>
         {!id ? (
-          <div className="my-auto w-full max-w-4xl px-4 py-10 sm:px-10">
-            <Saathi className="mb-3 size-20" />
-            <h1 className="h1 mb-8">{t("What would you like to get done today?")}</h1>
+          <div className="overflow-y-auto"><div className="mx-auto w-full max-w-3xl px-5 py-10 lg:py-16">
+            <h1 className="h1 mb-3">{t("What would you like to get done today?")}</h1>
+            <p className="mb-8 text-lg text-muted">{t("Describe the result you want. I will ask for anything that is missing, and nothing is made until you approve the plan.")}</p>
             {composer}
-            <ul className="mt-5 space-y-1">{EXAMPLES.map((e) => <li key={e}><button className="min-h-11 text-left text-muted hover:text-volt" onClick={() => setDraft((d) => ({ text: e, n: d.n + 1 }))}>“{e}”</button></li>)}</ul>
-            <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-6">{QUICK.map(([k, label]) => <button key={k} className="btn btn-quiet" disabled={template.isPending} onClick={() => template.mutate(k)}>{t(label)}</button>)}</div>
-          </div>
+            <h2 className="h3 mt-10 mb-2">{t("Try one of these")}</h2>
+            <ul className="border-b border-line">{EXAMPLES.map((e) => <li key={e} className="border-t border-line"><button className="flex w-full items-center justify-between gap-4 py-3.5 text-left text-soft transition-colors hover:text-volt" onClick={() => setDraft((d) => ({ text: e, n: d.n + 1 }))}>{e}<ArrowUp aria-hidden className="size-4 shrink-0" /></button></li>)}</ul>
+            <h2 className="h3 mt-10">{t("Or go straight to the questions")}</h2>
+            <p className="mt-1 mb-4 text-muted">{t("These need no description. Pick one and fill in the details.")}</p>
+            <ul className="grid gap-3 sm:grid-cols-2">{QUICK.map(([k, label]) => <li key={k}><button className="panel flex h-full w-full flex-col p-5 text-left transition-colors hover:border-edge hover:bg-lift" disabled={template.isPending} onClick={() => template.mutate(k)}><span className="font-semibold">{t(label)}</span><span className="mt-1 block text-sm text-muted">{jobOf(k)?.get.map((g) => t(g)).join(". ")}.</span></button></li>)}</ul>
+          </div></div>
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-4 py-6">

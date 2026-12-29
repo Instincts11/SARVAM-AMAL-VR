@@ -29,15 +29,17 @@ export function SignIn() {
     </label>
   );
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.2fr_1fr]">
+    <main className="grid min-h-dvh lg:grid-cols-2">
       {/* "Say it", in the languages SAKSHAM hears */}
-      <div aria-hidden className="hidden flex-col justify-between overflow-hidden bg-volt p-10 text-obsidian lg:flex">
-        <Mark className="size-16" />
-        <div className="text-[clamp(3.5rem,7vw,7.5rem)] leading-[1.18] font-extrabold"><p>പറയൂ</p><p>कहिए</p><p>சொல்லுங்கள்</p><p className="display">Say it.</p></div>
+      <div className="hidden flex-col justify-between gap-12 overflow-hidden bg-volt p-12 text-obsidian lg:flex">
+        <Mark className="size-14" />
+        <div aria-hidden className="text-[clamp(3rem,5.4vw,5.5rem)] leading-[1.25] font-semibold tracking-tight"><p lang="ml">പറയൂ</p><p lang="hi">कहिए</p><p lang="ta">சொல்லுங்கள்</p><p>Say it.</p></div>
+        <dl className="grid grid-cols-3 gap-8 border-t border-obsidian/30 pt-6">{[["You approve first", "Nothing is made until you say yes."], ["No invented figures", "A missing price becomes a question."], ["Eleven languages", "Speak or type in the one you prefer."]].map(([k, v]) => <div key={k}><dt className="font-bold">{k}</dt><dd className="mt-1 text-sm">{v}</dd></div>)}</dl>
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col justify-center p-6">
       <Link href="/" className="mb-10 lg:mb-14"><Logo /></Link>
-      <h1 className="h1 mb-6 !text-4xl">{register ? "Create your account" : "Welcome back"}</h1>
+      <h1 className="h1 !text-4xl">{register ? "Create your account" : "Welcome back"}</h1>
+      <p className="mt-3 mb-8 text-muted">{register ? "Keep your tasks, files and conversations. If you started as a guest, everything you made comes with you." : "Sign in to pick up where you left off. Your tasks and files are waiting."}</p>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); enter.mutate("form"); }}>
         {register && input("name", "Name", "text", "name")}
         {input("email", "Email", "email", "email")}

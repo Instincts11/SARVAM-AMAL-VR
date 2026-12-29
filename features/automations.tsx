@@ -3,10 +3,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Confirm, Dialog, Empty, LoadError, PageHead, Skeleton } from "@/components/ui";
+import { Confirm, Dialog, Empty, Guide, LoadError, PageHead, Skeleton } from "@/components/ui";
 import { useRefresh } from "@/components/work";
 import { api, ApiError } from "@/lib/api";
+import { RECIPES } from "@/lib/content";
 import { when } from "@/lib/format";
+import { useT } from "@/lib/hooks";
 
 type Config = { trigger: { type: string; time: string; weekday: number; date: string | null; contains: string }; condition: { type: string; count: number }; action: { type: string; title: string } };
 type Auto = Config & { id: string; name: string; enabled: boolean; next_run_at: string | null; runs: { id: string; status: string; summary: string; error: string | null; file_id: string | null; started_at: string; completed_at: string | null }[] };
@@ -36,9 +38,9 @@ function Flow({ config, on }: { config: Config; on: boolean }) {
   );
 }
 
-function Builder({ onClose }: { onClose: () => void }) {
+function Builder({ from, onClose }: { from: Config; onClose: () => void }) {
   const refresh = useRefresh();
-  const [c, setC] = useState<Config>({ trigger: { type: "weekly", time: "18:00", weekday: 4, date: null, contains: "" }, condition: { type: "always", count: 1 }, action: { type: "activity_report", title: "" } });
+  const [c, setC] = useState<Config>(from);
   const [on, setOn] = useState(true);
   const trig = (p: Partial<Config["trigger"]>) => setC({ ...c, trigger: { ...c.trigger, ...p } });
   const parts = describe(c);
@@ -80,15 +82,16 @@ function Builder({ onClose }: { onClose: () => void }) {
 export function Automations() {
   const refresh = useRefresh();
   const { data, error, refetch } = useQuery({ queryKey: ["automations"], queryFn: () => api.get<Auto[]>("/automations"), refetchInterval: 15_000 });
-  const [building, setBuilding] = useState(false);
+  const t = useT();
+  const [building, setBuilding] = useState<Config | null>(null);
   const [doomed, setDoomed] = useState<Auto | null>(null);
   const toggle = useMutation({ mutationFn: (a: Auto) => api.patch(`/automations/${a.id}`, { enabled: !a.enabled }), onSettled: refresh });
   const run = useMutation({ mutationFn: (id: string) => api.post(`/automations/${id}/run`), onSettled: refresh });
   const remove = useMutation({ mutationFn: (id: string) => api.delete(`/automations/${id}`), onSettled: refresh });
   return (
-    <div className="px-4 py-8 sm:px-8 lg:py-12">
-      <PageHead title="Work that repeats itself" action={<button className="btn btn-main" onClick={() => setBuilding(true)}><Plus className="size-5" />New automation</button>}>Automations only act inside SAKSHAM. They never message anyone for you.</PageHead>
-      {error ? <LoadError error={error} retry={() => void refetch()} /> : !data ? <Skeleton /> : data.length === 0 ? <Empty title="No automations yet"><p className="text-muted">Try a report of your week, every Friday evening.</p></Empty> : (
+    <div className="page">
+      <PageHead title={t("Work that repeats itself")} action={<button className="btn btn-main" aria-label="New automation" onClick={() => setBuilding(RECIPES[0].config)}><Plus className="size-5" />{t("New automation")}</button>}>{t("Set something up once and stop thinking about it. Automations only act inside SAKSHAM, and never message anyone for you.")}</PageHead>
+      {error ? <LoadError error={error} retry={() => void refetch()} /> : !data ? <Skeleton /> : data.length === 0 ? <Empty title={t("No automations yet")}><p className="text-muted">{t("Choose one of the ideas below, or build your own from a moment, a condition and an action.")}</p></Empty> : (
         <ul className="space-y-4">{data.map((a) => { const p = describe(a); return (
           <li key={a.id} className="panel p-5">
             <Flow config={a} on={a.enabled} />
@@ -102,7 +105,17 @@ export function Automations() {
           </li>
         ); })}</ul>
       )}
-      <Dialog open={building} onClose={() => setBuilding(false)} title="New automation"><Builder onClose={() => setBuilding(false)} /></Dialog>
+      <section className="mt-16">
+        <h2 className="text-2xl font-semibold tracking-tight">{t("Ideas to start with")}</h2>
+        <p className="mt-2 mb-8 max-w-2xl text-muted">{t("Each one opens in the builder, where you can change the time, the condition or the wording before you save.")}</p>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{RECIPES.map((r) => { const [when, condition, action] = describe(r.config); return (
+          <li key={r.name} className="panel flex flex-col p-6"><h3 className="text-xl font-semibold tracking-tight">{t(r.name)}</h3><p className="mt-2 text-muted">{t(r.text)}</p>
+            <p className="mt-5 mb-6 border-l-2 border-volt pl-4 text-sm text-soft">{when}{condition.replace(/^and /, ", if ")}, {action}.</p>
+            <button className="btn btn-quiet mt-auto self-start" aria-label={`Use: ${r.name}`} onClick={() => setBuilding(r.config)}>{t("Use this")}</button></li>
+        ); })}</ul>
+      </section>
+      <Guide page="automations" />
+      <Dialog open={!!building} onClose={() => setBuilding(null)} title="New automation">{building && <Builder from={building} onClose={() => setBuilding(null)} />}</Dialog>
       <Confirm open={!!doomed} onClose={() => setDoomed(null)} title="Delete this automation?" body="It will stop, and its history will be removed." action="Delete" onConfirm={() => doomed && remove.mutate(doomed.id)} />
     </div>
   );

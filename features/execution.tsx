@@ -21,10 +21,10 @@ function Lifecycle({ ex }: { ex: ExecutionDetail }) {
     : ex.status === "awaiting_approval" ? 3 : ex.status === "needs_clarification" ? 2 : ex.steps.length ? 3 : 1;
   const halted = ex.status === "failed" || ex.status === "cancelled";
   return (
-    <ol className="mb-12 grid grid-cols-6 gap-1.5" aria-label="Progress">
+    <ol className="mb-12 grid grid-cols-6 gap-1.5 border-y border-line py-6" aria-label="Progress">
       {STAGES.map((s, i) => (
         <li key={s} aria-current={i === at ? "step" : undefined}>
-          <span className="block h-2 overflow-hidden rounded-full bg-line"><motion.span className={`block h-full rounded-full ${i === at && halted ? "bg-bad" : "bg-volt"}`} initial={false} animate={{ width: i < at ? "100%" : i === at ? "50%" : "0%" }} /></span>
+          <span className="block h-1.5 overflow-hidden rounded-full bg-line"><motion.span className={`block h-full rounded-full ${i === at && halted ? "bg-bad" : "bg-volt"}`} initial={false} animate={{ width: i < at ? "100%" : i === at ? "50%" : "0%" }} /></span>
           <span className={`mt-2 block text-xs font-semibold sm:visible sm:text-base ${i === Math.min(at, 5) ? "" : "invisible"} ${i <= at ? "" : "text-muted"}`}>{s}</span>
         </li>
       ))}
@@ -47,7 +47,7 @@ export function ExecutionPage() {
   const v = ex.verification;
   const open = !["completed", "cancelled"].includes(ex.status);
   return (
-    <div className="px-4 py-8 sm:px-8 lg:py-12">
+    <div className="page">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0"><h1 className="h1 break-words">{ex.title || "Your request"}</h1><p className="mt-2 flex flex-wrap gap-x-4 text-muted"><StatusText status={ex.status} /> Started {when(ex.created_at)}</p></div>
         <div className="flex flex-wrap gap-3">
@@ -58,7 +58,7 @@ export function ExecutionPage() {
       </header>
       <Lifecycle ex={ex} />
       {ex.status === "failed" && <div role="alert" className="panel mb-8 flex items-center gap-4 border-bad/60 p-4"><Saathi mood="sorry" className="size-14 shrink-0" /><p>{ex.error_message} Finished steps are kept and will not run again.</p></div>}
-      <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] xl:gap-16">
         <div className="min-w-0 space-y-10">
           {ex.instruction && <section><h2 className="h2 mb-2">What you asked</h2><blockquote className="text-2xl font-semibold whitespace-pre-line">{ex.instruction}</blockquote></section>}
           {ex.status === "needs_clarification" && <QuestionForm execution={ex} questions={ex.questions} onDone={refresh} />}
