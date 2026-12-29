@@ -23,7 +23,7 @@ SAKSHAM offers the 11 languages that every one of these supports.
 - **Odia has two codes.** It is `od-IN` for speech, voice and translation, but `or-IN` for Dictate. The service layer converts between them.
 - **Bad keys return 403 on most APIs and 401 on Document AI.** Both show the same clear message.
 - **402 means the credit balance is empty.** It is never retried. Only timeouts, 429, 500, 502, 503 and 504 are.
-- **The SDK retries by itself.** That would hide attempts from the audit log and could start a paid document job twice, so SDK retries are off and `_call` does them, with exponential backoff.
+- **The SDK retries by itself.** That would hide attempts from the audit log and could start a paid document job twice, so SDK retries are off and `_call` does them, with exponential backoff, jitter and the wait Sarvam asks for. After five failures in a row a product is left alone for 20 seconds.
 - **`sarvam-m` and `sarvam-30b` are removed**, and `saarika:v2.5` is deprecated. None are used.
 - **Parse does not report a confidence for text.** Facts from a document therefore never count as verified. They are labelled "please check", and the user sees them before approving.
 - **Translation can change a figure.** If the digits differ after translation, the translation is discarded and the original is shown.

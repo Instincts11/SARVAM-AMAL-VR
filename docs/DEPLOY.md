@@ -35,6 +35,7 @@ The free plan sleeps when nobody visits, and the first visit after that is slow.
 | `ENVIRONMENT` | API | In production | `production` turns on secure cookies and hides the API explorer |
 | `SARVAM_HOURLY_CALLS_PER_USER` | API | No | Default 120 |
 | `SARVAM_DAILY_CALLS_TOTAL` | API | No | Default 4000. Lower it if credits are short. |
+| `METRICS_TOKEN` | API | No | Lets a monitor read `/api/metrics`. More limits are in [ENGINEERING.md](ENGINEERING.md). |
 | `BACKEND_URL` | Website | In production | Address of the API |
 
 ## If something is wrong

@@ -5,6 +5,9 @@ Every address is under the website's own origin. Run the backend locally and ope
 - Sign-in uses the `saksham_session` httpOnly cookie, set by the `/api/auth` endpoints.
 - Requests that change something need the header `x-saksham: 1`.
 - Errors look like `{"detail": "A sentence you can show"}`. Form errors use `{"detail": {"message": ..., "fields": {...}}}`.
+- `/api/v1/...` is the same API. Use it in your own scripts, so a later version cannot break them.
+- Send an `Idempotency-Key` (8 to 100 letters, digits or dashes) with a POST to make it safe to repeat. The first answer comes back again for a day.
+- Every answer has an `X-Request-Id`. A 429 or 503 has `Retry-After` when waiting helps.
 - Asking for something that belongs to another user returns 404.
 
 | Method | Address | Input |
@@ -16,6 +19,8 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/me` |  |
 | PATCH | `/api/me` | `name`?, `profession`?, `organisation`?, `work_description`?, `preferred_language`?, `response_language`?, `timezone`?, `onboarded`?, `work_start`?, `work_end`?, `interaction_mode`?, `output_style`?, `speaking_style`?, `voice_pace`?, `common_tasks`?, `notifications`?, `retention_days`? |
 | DELETE | `/api/me` |  |
+| GET | `/api/me/export` |  |
+| POST | `/api/auth/logout-everywhere` |  |
 | GET | `/api/conversations` | `q`? |
 | GET | `/api/conversations/{cid}` |  |
 | PATCH | `/api/conversations/{cid}` | `title`?, `saved`? |
@@ -24,7 +29,8 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/executions` | `active`?, `limit`? |
 | GET | `/api/executions/{eid}` |  |
 | POST | `/api/executions/{eid}/answers` | `values` |
-| POST | `/api/executions/{eid}/approve` | `skip`? |
+| POST | `/api/executions/{eid}/approve` | `skip`?, `version`? |
+| GET | `/api/executions/{eid}/receipt` |  |
 | POST | `/api/executions/{eid}/retry` |  |
 | POST | `/api/executions/{eid}/cancel` |  |
 | POST | `/api/executions/{eid}/suggest` | `key`, `goal`? |
@@ -57,6 +63,8 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/public/demo/{code}` |  |
 | GET | `/api/public/demo/{code}/audio` |  |
 | GET | `/api/health` |  |
+| GET | `/api/live` |  |
+| GET | `/api/ready` |  |
 
 `?` marks an optional field.
 
