@@ -2,6 +2,8 @@
 <h3 align="center">Your personal AI workforce. Say it once, in your language, and it gets done.</h3>
 <p align="center"><b>SAKSHAM asks for what is missing, shows you a plan, does the work after you approve it, and checks the result.<br>It never fills a gap with a guess.</b></p>
 <p align="center">Built for the <b>Sarvam Year-End Hackathon 2026</b> · <i>Stop Procrastinating</i> track</p>
+<h3 align="center"><a href="https://sarvam-amal-vr.vercel.app/">🚀 Try it live</a> &nbsp;·&nbsp; <a href="docs/video/saksham-demo.mp4">🎥 Watch the demo</a></h3>
+<p align="center">No sign-up needed. If nobody has used it for a while, the server takes up to a minute to wake.</p>
 
 <p align="center">
   <img alt="🗣️ Sarvam products: 10" src="https://img.shields.io/badge/%F0%9F%97%A3%EF%B8%8F%20Sarvam%20products-10-ff6b00?style=for-the-badge&labelColor=3f3f46">
@@ -265,7 +267,7 @@ The automated tests make a scripted model lie on purpose.
 
 ## Try it in two minutes
 
-1. Open the site ([run it locally](#run-it)) and choose **Try it without an account**.
+1. Open [the live site](https://sarvam-amal-vr.vercel.app/) (or [run it locally](#run-it)) and choose **Try it without an account**.
 2. In the workspace, press the microphone and say: *"Make a quotation for twenty office chairs."*
 3. **Notice what it does not do.** You gave no price, so it asks for one.
 4. Answer the questions and read the plan. The total comes from code, not from a model.
