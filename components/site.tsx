@@ -25,39 +25,8 @@ function Drop({ label, items }: { label: string; items: [string, string][] }) {
   );
 }
 
-/**
- * When the mouse wheel stops between two screens, glides on to the whole screen you were heading for.
- * CSS scroll snapping was tried first: a single notch of the wheel is too short and it springs back.
- */
-function useWholeScreens() {
-  useEffect(() => {
-    if (!window.matchMedia("(min-width: 64rem) and (prefers-reduced-motion: no-preference)").matches) return;
-    let rest = window.scrollY; // where the page last stood still: a wheel event can arrive after its scroll
-    let wheeled = false;
-    let idle = 0;
-    const settle = () => {
-      const start = rest, y = window.scrollY, turned = wheeled;
-      rest = y;
-      wheeled = false;
-      if (!turned || Math.abs(y - start) < 30) return;
-      const tops = [...document.querySelectorAll<HTMLElement>(".screen")].map((e) => Math.round(e.getBoundingClientRect().top + y));
-      const next = tops.findIndex((t) => t > y + 2);
-      if (next < 1) return;
-      // A screen with an open answer can be taller than the window. Let it be read to its end.
-      if (y + window.innerHeight <= tops[next] - 2) return;
-      window.scrollTo({ top: y > start ? tops[next] : tops[next - 1], behavior: "smooth" });
-    };
-    const wait = () => { clearTimeout(idle); idle = window.setTimeout(settle, 130); };
-    const wheel = (e: WheelEvent) => { if (e.ctrlKey || !e.deltaY) return; wheeled = true; wait(); };
-    window.addEventListener("wheel", wheel, { passive: true });
-    window.addEventListener("scroll", wait, { passive: true });
-    return () => { clearTimeout(idle); window.removeEventListener("wheel", wheel); window.removeEventListener("scroll", wait); };
-  }, []);
-}
-
 /** Steps out of the way while you read down, and returns the moment you scroll up. */
 export function SiteHeader() {
-  useWholeScreens();
   const path = usePathname();
   const [{ solid, hidden }, setBar] = useState({ solid: false, hidden: false });
   const [open, setOpen] = useState(false);

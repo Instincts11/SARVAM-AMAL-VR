@@ -4,6 +4,7 @@ import {
   Anek_Tamil, Anek_Telugu,
 } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import "./globals.css";
 
 // Anek is one typeface drawn for every major Indian script, so no language looks like a fallback.
@@ -29,9 +30,10 @@ export const viewport: Viewport = { themeColor: "#10110e" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={fonts}>
+    <html lang="en" data-scroll-behavior="smooth" className={fonts}>
       <body>
         <Providers>{children}</Providers>
+        <SmoothScroll />
       </body>
     </html>
   );

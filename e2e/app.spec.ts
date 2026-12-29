@@ -189,6 +189,29 @@ test("every section of the site fits one screen", async ({ page }, info) => {
   await expect.poll(() => top(1)).toBeLessThan(3);
 });
 
+test("links open a page at its top, and the wheel moves the app without a jump", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "there is no wheel on a phone");
+  await page.setViewportSize({ width: 1500, height: 700 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "11 languages" }).click();
+  await expect(page.getByRole("heading", { name: "Think in yours." })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole("link", { name: "Get started free" }).first().click();
+  await page.getByRole("button", { name: "Try it without an account" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  // The public pages scale their text to the window. The app must not inherit that.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("16px");
+  await page.goto("/templates");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  await page.mouse.move(900, 500);
+  await page.evaluate(() => { const w = window as unknown as { path: number[] }; w.path = []; addEventListener("scroll", () => w.path.push(scrollY)); });
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(200);
+  const path = await page.evaluate(() => (window as unknown as { path: number[] }).path);
+  expect(path.length).toBeGreaterThan(8);
+  expect(path.every((y, i) => !i || y >= path[i - 1])).toBe(true);
+});
+
 for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) test(`every picture on ${path} loads`, async ({ page }) => {
   await page.goto(path);
   for (const picture of await page.locator("main img").all()) {

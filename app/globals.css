@@ -29,7 +29,8 @@ html { scroll-behavior: smooth; }
 /* On a computer each part of the public site is one screen. Everything is sized in rem, so a smaller window makes a
    smaller page, not a cut one. Screens are drawn to fit 47.5rem. Zooming in far enough gives the plain, unscaled layout. */
 @media (min-width: 64rem) {
-  html:has(.screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), 100%); }
+  /* Next.js keeps the pages you have left in the document with display: none, so ask for one that is on show. */
+  html:has(main:not([style*="display: none"]) .screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), 100%); }
 }
 body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
 ::selection { background: var(--color-volt); color: var(--color-obsidian); }
