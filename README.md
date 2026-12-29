@@ -41,8 +41,8 @@ There is also a task board, a calendar, reminders, automations, templates and a 
 | Saaras | `saaras:v4` | Turns speech into text and detects the language, including mixed speech |
 | Sarvam 105B | `sarvam-105b` | Reads the request into structured facts with quotes, and writes drafts |
 | Sarvam Prism | `sarvam-prism` | Gives an independent second opinion, with a probability, on the request and the result |
-| Token Factory | `deepseekv4.1-flash-1017` | A different model reviews each draft; also the stand-in when 105B is overloaded |
-| Mayura / Sarvam Translate | `mayura:v1`, `sarvam-translate:v1` | Asks questions and labels documents in your language, in the style you choose |
+| Token Factory | `deepseekv4.1-flash-1017` | Reads every request alongside 105B, so what one misses the other supplies; reviews each draft; stands in when 105B is overloaded |
+| Mayura / Sarvam Translate | `mayura:v1`, `sarvam-translate:v1` | Mayura asks questions in the style you choose; Sarvam Translate puts the interface and document labels into your language |
 | Bulbul | `bulbul:v4-flash` | Reads replies aloud, with a native voice for each language |
 | Dictate | latest | Tidies long spoken notes, such as minutes |
 | Document AI (Sarvam Vision) | Parse | Reads PDFs and photos. Facts found there are marked "please check" |
@@ -124,7 +124,7 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest   # 52 tests
+cd backend && pip install -r requirements-dev.txt && pytest   # 60 tests
 npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```

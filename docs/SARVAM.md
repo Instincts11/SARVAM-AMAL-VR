@@ -40,6 +40,8 @@ SAKSHAM offers the 11 languages that every one of these supports.
 
 Structured answers are requested with a strict JSON schema and validated again with Pydantic. An invalid answer is sent back once with the error, then tried on the Token Factory model.
 
+Every request is read by both models at the same time, while Prism classifies it. The AI-free check runs on each reading separately. A proven detail from either one is kept, a figure they read differently is shown to the person as an interpretation, and Prism's vote decides if they disagree about the job.
+
 ## Settings people can change
 
 | Setting | What it changes |
@@ -52,8 +54,20 @@ Structured answers are requested with a strict JSON schema and validated again w
 
 | Part | Built | Automated tests, scripted replies | Checked with a live key |
 |---|---|---|---|
-| Sarvam 105B, Token Factory, Prism, Mayura, Saaras, Bulbul | Yes | Yes | Run `scripts/check_sarvam.py` |
-| Dictate, Document AI | Yes | No | Run `scripts/check_sarvam.py` |
+| Sarvam 105B, Token Factory, Prism, Mayura, Sarvam Translate, Saaras, Bulbul | Yes | Yes | Yes, 29 December 2026 |
+| Dictate, Document AI | Yes | No | Yes, 29 December 2026 |
+
+Run `scripts/check_sarvam.py` to repeat the live check with your own key.
+
+### What the live test taught us
+
+| We saw | We changed |
+|---|---|
+| In JSON schema mode 105B sometimes padded its answer with blank lines until it ran out of tokens, so one request could take 30 seconds | Stop sequences end the padding, and a second model reads in parallel |
+| 105B sometimes left out a detail that was clearly said | Both readings are merged after each is checked |
+| Mayura joins separate lines into one | Lists of labels go to Sarvam Translate, which keeps them apart |
+| Translators read "Quotation" as words quoted from a book | The title stays in English, as Indian businesses write it |
+| Everyday speech mixes Latin letters into Indian scripts | `output_script` is `spoken-form-in-native` for that style |
 
 ## Not used
 
