@@ -1,123 +1,89 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Closing, SiteFooter, SiteHeader, Split } from "@/components/site";
-import { HeroScene, LanguageDemo, Problems, Walkthrough } from "@/features/landing";
-import { FAQ, JOBS, PEOPLE, PRODUCTS, STAGES, TRUST } from "@/lib/content";
-import { LANGUAGES } from "@/lib/languages";
+import { Closing, SiteFooter, SiteHeader } from "@/components/site";
+import { JobIndex, Story } from "@/features/site-home";
+import { Strands } from "@/features/site-strands";
+import { FAQ, PEOPLE, slug } from "@/lib/content";
+import { LANGUAGES, LETTERS, langTag } from "@/lib/languages";
 import workspace from "@/public/shots/workspace.png";
 
-const lang = (code: string) => (code === "od-IN" ? "or" : code.slice(0, 2));
-const start = (ask: string) => `/workspace?q=${encodeURIComponent(ask)}`;
-
-function QuotationArt() {
-  return (
-    <div aria-hidden className="mt-auto translate-y-8 rounded-t-xl bg-chalk px-6 pt-5 pb-12 text-sm text-obsidian tabular-nums transition-transform duration-300 group-hover:translate-y-4">
-      <div className="flex justify-between border-b-2 border-obsidian pb-2 font-bold"><span>Office chair × 20</span><span>₹90,000</span></div>
-      <div className="flex justify-between pt-2"><span>GST 18%</span><span>₹16,200</span></div>
-      <div className="flex justify-between pt-1 text-lg font-bold"><span>Total</span><span>₹1,06,200</span></div>
-    </div>
-  );
-}
-
-function StudyArt() {
-  const days = [[2, 1], [1, 2], [2, 1], [1, 1], [2, 1], [1, 2], [0, 0], [2, 1], [1, 2], [2, 1], [1, 1], [2, 1], [1, 2], [0, 0]];
-  return (
-    <div aria-hidden className="mt-auto grid translate-y-2 grid-cols-7 gap-1.5 pb-8">
-      {days.map(([a, b], i) => <span key={i} className="flex h-16 flex-col justify-end gap-1 rounded-md bg-obsidian p-1.5">{a > 0 && <><span className="rounded-sm bg-volt" style={{ height: `${a * 14}px` }} /><span className="rounded-sm bg-edge" style={{ height: `${b * 8}px` }} /></>}</span>)}
-    </div>
-  );
-}
+const PROMISES = [
+  ["It asks before it acts.", "The plan lists every step and the exact total. No file, task or reminder exists until you approve."],
+  ["It never invents a figure.", "A price you did not give becomes a question. The check is plain code with no AI in it."],
+  ["It cannot contact anyone.", "SAKSHAM has no access to your email, contacts or phone. It writes the message, and you send it."],
+];
 
 export default function Landing() {
-  const [quotation, study, ...rest] = JOBS;
   return (
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="wrap pt-32 pb-20 sm:pt-40 lg:pb-28">
-          <h1 className="h0">Your intentions <br className="hidden sm:block" />deserve execution.</h1>
-          <div className="mt-8 mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-16 lg:grid-cols-12">
-            <p className="lead lg:col-span-6">Say what you need, in your own language. SAKSHAM asks for what is missing, shows you a plan, does the work, and checks the result.</p>
-            <div className="flex flex-wrap gap-3 lg:col-span-6 lg:justify-end"><Link href="/workspace" className="btn btn-main btn-lg">Get started</Link><Link href="/how-it-works" className="btn btn-quiet btn-lg">See how it works</Link></div>
+        <section className="relative pt-28 sm:pt-32">
+          <div className="wrap"><h1 className="h0">Your intentions <br className="hidden sm:block" />deserve execution.</h1></div>
+          <div className="relative mt-8 lg:mt-4">
+            <div className="absolute inset-x-0 top-0 h-72 sm:h-96 lg:h-full"><Strands /></div>
+            <div className="wrap relative grid gap-x-12 pt-64 sm:pt-80 lg:min-h-[25rem] lg:grid-cols-12 lg:items-center lg:pt-0">
+              <figure className="paper pointer-events-none p-6 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] sm:p-8 lg:col-span-5 lg:col-start-8" aria-label="A quotation being written from a spoken Malayalam request. The customer, the item and the quantity are filled in. The price was not mentioned, so SAKSHAM asks for it.">
+                <div className="flex items-baseline justify-between gap-4"><p className="text-2xl font-bold tracking-tight">Quotation</p><p lang="ml" className="font-semibold">രവി ട്രേഡേഴ്സ്</p></div>
+                <table className="mt-5 w-full text-left"><thead className="border-b-2 border-obsidian text-sm"><tr><th className="pb-1">Item</th><th className="pb-1 text-right">Qty</th><th className="pb-1 text-right">Price each</th></tr></thead>
+                  <tbody><tr className="border-b border-obsidian/20"><td lang="ml" className="py-3">ഓഫീസ് കസേരകൾ</td><td className="text-right">20</td><td className="py-3"><span className="gap-mark float-right w-20">?</span></td></tr></tbody></table>
+                <p className="mt-5 ml-auto w-fit rounded-xl rounded-br-none bg-volt px-5 py-3 text-lg font-semibold"><span lang="ml">ഒരു കസേരയുടെ വില എത്രയാണ്?</span><span className="block text-sm font-medium">What is the price of one chair?</span></p>
+              </figure>
+            </div>
           </div>
-          <HeroScene />
+          <div className="wrap grid items-end gap-x-12 gap-y-8 pt-10 pb-20 lg:grid-cols-12 lg:pt-6 lg:pb-16">
+            <p className="text-xl text-soft [text-wrap:pretty] sm:text-2xl lg:col-span-7">Say what you need, in your own language. SAKSHAM asks for what is missing, shows you a plan, does the work and checks the result.</p>
+            <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end"><Link href="/workspace" className="btn btn-main btn-lg">Get started</Link><Link href="/how-it-works" className="btn btn-quiet btn-lg">See how it works</Link></div>
+          </div>
         </section>
 
-        <section aria-label="Languages" className="border-y border-line"><ul className="wrap flex flex-wrap justify-between gap-x-8 gap-y-3 py-7 text-lg text-muted">{LANGUAGES.map(([c, n]) => <li key={c} lang={lang(c)}>{n}</li>)}</ul></section>
-
-        <Split title="The work is small. The delay is not." intro="Most things we put off would take twenty minutes. They wait because the form is in another language, the template is on another computer, or the first line is hard to write.">
-          <Problems />
-        </Split>
-
-        <section id="product" className="scroll-mt-16 border-y border-line bg-coal"><div className="wrap band">
-          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">A guess can cost you a customer</h2><p className="lead lg:col-span-5 lg:self-end">Ask an ordinary assistant for a quotation and it may fill in a price. SAKSHAM must find each fact in your words, or ask you for it. Follow one request through.</p></div>
-          <Walkthrough />
-          <p className="mt-6 text-sm text-muted">An illustration with sample figures.</p>
+        <section id="product" className="tone-lime"><div className="wrap pt-24 pb-16 sm:pt-32 lg:pt-44 lg:pb-0">
+          <h2 className="h0 max-w-[12ch]">A guess can cost you a customer.</h2>
+          <p className="mt-8 max-w-xl text-xl text-dim sm:text-2xl lg:mt-12">Follow one ordinary request from a spoken sentence to a finished file. The figures are examples.</p>
+          <Story />
         </div></section>
 
         <section id="jobs" className="scroll-mt-16"><div className="wrap band">
-          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Ten jobs it finishes, not just talks about</h2><p className="lead lg:col-span-5 lg:self-end">Each one ends with something you can use: a file, a set of tasks, a message or a reminder.</p></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[[quotation, <QuotationArt key="q" />], [study, <StudyArt key="s" />]].map(([job, art]) => { const j = job as typeof quotation; return (
-              <Link key={j.key} href={start(j.ask)} className="panel settle group flex min-h-[27rem] flex-col overflow-hidden px-6 pt-6 transition-colors hover:border-edge hover:bg-lift sm:col-span-2 sm:px-8 sm:pt-8">
-                <h3 className="text-3xl font-semibold tracking-tight">{j.name}</h3><p className="mt-3 mb-8 max-w-md text-soft">{j.about}</p>{art as React.ReactNode}
-              </Link>
-            ); })}
-            {rest.map((j) => (
-              <Link key={j.key} href={start(j.ask)} className="panel settle group flex flex-col p-6 transition-colors hover:border-edge hover:bg-lift">
-                <h3 className="text-xl font-semibold tracking-tight">{j.name}</h3><p className="mt-2 mb-6 text-muted">{j.about}</p><span className="mt-auto flex items-center gap-2 font-semibold text-volt">Try it<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
-              </Link>
-            ))}
-          </div>
+          <h2 className="hx max-w-[13ch]">Ten jobs it finishes, not just talks about</h2>
+          <p className="mt-6 mb-16 max-w-xl text-xl text-dim lg:mb-24">Each one ends with something you can use: a file, a set of tasks, a message or a reminder. Choose one to start it.</p>
+          <JobIndex />
         </div></section>
 
-        <Split id="how" className="border-t border-line" title="Six stages, all in the open" intro="You can see where a task is, what it knows and what it is about to do. You can stop it at any point.">
-          <ol>{STAGES.map((s, i) => (
-            <li key={s.name} className="settle grid grid-cols-[3rem_1fr] gap-x-6 border-t border-line py-8 last:border-b sm:grid-cols-[5rem_1fr]">
-              <span className="figure text-4xl text-volt sm:text-5xl">{i + 1}</span>
-              <div><h3 className="text-2xl font-semibold tracking-tight">{s.name}</h3><p className="mt-1 text-lg text-chalk">{s.short}</p><p className="mt-3 max-w-xl text-muted">{s.long}</p></div>
-            </li>
-          ))}</ol>
-        </Split>
-
-        <section className="border-t border-line bg-coal"><div className="wrap band">
-          <div className="mb-12 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Everything it knows, beside your words</h2><p className="lead lg:col-span-5 lg:self-end">This is the workspace with a quotation ready for approval. The total is there before the document exists.</p></div>
-          <Image src={workspace} alt="The SAKSHAM workspace. On the left, a plan with a total of ₹1,06,200 waits for approval. On the right, each fact is listed with where it came from." placeholder="blur" sizes="(min-width: 1312px) 1216px, 95vw" className="settle h-auto w-full rounded-2xl border border-line" />
-          <div className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-3">{[["The conversation", "Speak, type or attach a document. Replies can be read aloud in your language."], ["The plan", "Steps you can switch off, details you can change, and exact figures."], ["What I know", "Each fact shows its source: your words, your answer, a document or an assumption."]].map(([k, v]) => <div key={k}><h3 className="h3">{k}</h3><p className="mt-1 text-muted">{v}</p></div>)}</div>
+        <section className="tone-coal overflow-hidden"><div className="wrap pt-24 sm:pt-32 lg:pt-44">
+          <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-8">Everything it knows, beside your words</h2><p className="text-lg text-dim lg:col-span-4">This is the real workspace, with a quotation waiting for approval. On the right, each fact shows where it came from: your words, your answer, a document or an assumption.</p></div>
+          <Image src={workspace} alt="The SAKSHAM workspace. In the middle, a plan with a total of ₹1,06,200 waits for approval. On the right, each fact is listed with where it came from." placeholder="blur" sizes="(min-width: 1536px) 1440px, 96vw" className="settle mt-14 h-auto w-[180%] max-w-none rounded-t-2xl border border-b-0 border-edge sm:w-full lg:mt-20" />
         </div></section>
 
-        <section id="sarvam" className="scroll-mt-16"><div className="wrap band">
-          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="lead lg:col-span-5 lg:self-end">One listens, one writes, another checks the writer. The app shows how many requests each one handled for you, including those that failed.</p></div>
-          <ul className="border-b border-line">{PRODUCTS.map((p) => (
-            <li key={p.name} className="grid gap-x-12 gap-y-1 border-t border-line py-6 md:grid-cols-12 md:items-baseline"><h3 className="text-xl font-semibold tracking-tight md:col-span-3">{p.name}</h3><p className="font-semibold text-volt md:col-span-3">{p.job}</p><p className="text-muted md:col-span-6">{p.text}</p></li>
+        <section id="languages" className="tone-chalk scroll-mt-16"><div className="wrap band">
+          <h2 className="hx max-w-[14ch]">Speak the language you think in</h2>
+          <ul className="mt-14 grid grid-cols-4 items-baseline gap-x-6 gap-y-8 lg:mt-20 lg:flex lg:justify-between">{LANGUAGES.map(([c, n], i) => <li key={c} lang={langTag(c)} className="text-center"><span aria-hidden className="block text-[clamp(3.6rem,7.4vw,8rem)] leading-[1.15] font-medium">{LETTERS[i]}</span><span className="text-dim">{n}</span></li>)}</ul>
+          <div className="mt-14 flex flex-wrap items-end justify-between gap-8 border-t border-rule pt-8 lg:mt-20"><p className="max-w-2xl text-xl text-dim">Eleven languages, ten scripts. You can speak, read, listen and get your documents in any of them, and mix English in when you like.</p><Link href="/languages" className="btn btn-lg bg-obsidian text-chalk hover:bg-lift">Hear each one speak</Link></div>
+        </div></section>
+
+        <section id="uses" className="py-24 sm:py-32 lg:py-44">
+          <div className="wrap mb-14 flex flex-wrap items-end justify-between gap-8 lg:mb-20"><h2 className="hx max-w-[12ch]">Useful on an ordinary Tuesday</h2><Link href="/use-cases" className="link text-lg">Read the whole day</Link></div>
+          <ul tabIndex={0} aria-label="Seven people through one day" className="flex snap-x scroll-px-5 overflow-x-auto px-5 pb-4 [scrollbar-color:var(--color-edge)_transparent] sm:scroll-px-8 sm:px-8 lg:scroll-px-12 lg:px-12">{PEOPLE.map((p) => (
+            <li key={p.who} className="w-[19rem] shrink-0 snap-start sm:w-[23rem]"><Link href={`/use-cases#${slug(p.who)}`} className={`tone-${p.tone} group flex h-[27rem] flex-col p-7 sm:h-[31rem] ${p.tone === "obsidian" ? "border border-rule" : ""}`}>
+              <span className="figure text-6xl sm:text-7xl">{p.time}</span><span className="mt-2 text-lg text-dim">{p.who}</span>
+              <span className="mt-auto text-3xl leading-[1.1] font-semibold tracking-tight text-balance">{p.title}</span><ArrowRight aria-hidden className="mt-6 size-7 transition-transform group-hover:translate-x-2" />
+            </Link></li>
           ))}</ul>
+        </section>
+
+        <section id="trust" className="border-t border-rule"><div className="wrap band">
+          <ul>{PROMISES.map(([k, v]) => <li key={k} className="settle grid items-baseline gap-x-12 gap-y-4 border-b border-rule py-12 first:pt-0 lg:grid-cols-12 lg:py-16"><h2 className="hx lg:col-span-8">{k}</h2><p className="text-lg text-dim lg:col-span-4">{v}</p></li>)}</ul>
+          <Link href="/trust" className="btn btn-quiet btn-lg mt-14">See how each promise is kept</Link>
         </div></section>
 
-        <Split id="uses" className="border-t border-line" title="Useful on an ordinary Tuesday" intro="A shop, a classroom, a field, a desk. The same six stages, for very different work.">
-          <ul className="border-b border-line">{PEOPLE.map((p) => (
-            <li key={p.who} className="border-t border-line"><Link href={start(p.ask)} className="group grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[9rem_1fr_auto] sm:items-baseline"><span className="text-muted">{p.who}</span><span className="text-xl font-semibold tracking-tight transition-colors group-hover:text-volt sm:text-2xl">“{p.ask}”</span><ArrowRight aria-hidden className="hidden size-5 self-center text-muted transition group-hover:translate-x-1 group-hover:text-volt sm:block" /></Link></li>
-          ))}</ul>
-          <Link href="/use-cases" className="link mt-8 inline-block">Read each story</Link>
-        </Split>
-
-        <section id="languages" className="on-volt scroll-mt-16 bg-volt text-obsidian"><div className="wrap band">
-          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Speak the language you think in</h2><p className="text-lg sm:text-xl lg:col-span-5 lg:self-end">Choose one. Mayura translates a greeting and Bulbul says it aloud, live.</p></div>
-          <LanguageDemo />
-        </div></section>
-
-        <section id="trust" className="scroll-mt-16"><div className="wrap band">
-          <div className="mb-14 grid gap-x-12 gap-y-6 lg:grid-cols-12"><h2 className="hx lg:col-span-7">You stay in charge</h2><p className="lead lg:col-span-5 lg:self-end">Handing over work should not mean handing over control. <Link href="/trust" className="link">Read how your data is handled</Link></p></div>
-          <dl className="grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">{TRUST.map((x) => <div key={x.title} className="settle border-t border-line py-8"><dt className="text-xl font-semibold tracking-tight">{x.title}</dt><dd className="mt-2 text-muted">{x.text}</dd></div>)}</dl>
-        </div></section>
-
-        <Split id="questions" className="border-t border-line" title="Questions people ask">
-          <div className="border-b border-line">{FAQ.map(([q, a]) => (
-            <details key={q} className="group border-t border-line"><summary className="flex list-none items-center justify-between gap-6 py-6 text-xl font-semibold tracking-tight [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-3xl leading-none font-normal text-muted transition-transform group-open:rotate-45 group-open:text-volt">+</span></summary><p className="max-w-2xl pb-7 text-soft">{a}</p></details>
+        <section id="questions" className="tone-coal scroll-mt-16"><div className="wrap band grid gap-x-12 gap-y-14 lg:grid-cols-12">
+          <h2 className="hx lg:col-span-5">Good questions</h2>
+          <div className="border-b border-rule lg:col-span-7">{FAQ.map(([q, a]) => (
+            <details key={q} className="group border-t border-rule"><summary className="flex list-none items-center justify-between gap-6 py-6 text-xl font-semibold tracking-tight sm:text-2xl [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-4xl leading-none font-normal text-dim transition-transform duration-300 group-open:rotate-45 group-open:text-hi">+</span></summary><p className="max-w-2xl pb-8 text-lg text-dim">{a}</p></details>
           ))}</div>
-        </Split>
+        </div></section>
 
-        <Closing title="What have you been putting off?" text="Try it as a guest. It takes one sentence to begin." />
+        <Closing title="What have you been putting off?" text="No account needed. If something is missing, you will be asked for it." />
       </main>
       <SiteFooter />
     </>
