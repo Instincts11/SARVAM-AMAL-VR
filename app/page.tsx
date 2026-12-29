@@ -107,8 +107,10 @@ export default function Home() {
 
         <section className="screen screen-end relative isolate overflow-hidden max-lg:!pb-64">
           <div className="relative py-14 lg:py-24">
-            <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(45%_75%_at_60%_0%,rgb(213_255_54/0.3),transparent),radial-gradient(45%_60%_at_52%_100%,rgb(213_255_54/0.2),transparent),linear-gradient(90deg,transparent,rgb(213_255_54/0.07)_35%,rgb(213_255_54/0.07)_70%,transparent)]" />
-            {["top-0", "bottom-0"].map((edge) => <div key={edge} aria-hidden className={`absolute inset-x-0 -z-20 h-0.5 bg-[linear-gradient(90deg,transparent_12%,var(--color-volt)_45%,#efffa8_60%,var(--color-volt)_72%,transparent_96%)] shadow-[0_0_24px_-4px_#d5ff36] ${edge}`} />)}
+            <div aria-hidden className="absolute inset-x-0 -inset-y-8 -z-20 lg:[mask-image:linear-gradient(90deg,transparent_33%,#000_56%)]">
+              <div className="absolute inset-x-0 inset-y-8 bg-[radial-gradient(45%_75%_at_60%_0%,rgb(213_255_54/0.3),transparent),radial-gradient(45%_60%_at_52%_100%,rgb(213_255_54/0.2),transparent),linear-gradient(90deg,transparent,rgb(213_255_54/0.07)_35%,rgb(213_255_54/0.07)_70%,transparent)]" />
+              {["top-8", "bottom-8"].map((edge) => <div key={edge} className={`absolute inset-x-0 h-0.5 bg-[linear-gradient(90deg,transparent_12%,var(--color-volt)_45%,#efffa8_60%,var(--color-volt)_72%,transparent_96%)] shadow-[0_0_24px_-4px_#d5ff36] ${edge}`} />)}
+            </div>
             <div className="wrap grid items-center gap-x-10 gap-y-8 text-center lg:grid-cols-[minmax(0,0.42fr)_auto_minmax(0,0.42fr)]">
               <h2 className="display text-[clamp(1.9rem,2.3vw,3rem)] !leading-[1.2] lg:col-start-2">Turn your ideas, tasks and responsibilities <br className="max-lg:hidden" />into completed work <span className="text-volt">— with SAKSHAM.</span></h2>
               <div className="lg:justify-self-end"><Link href="/workspace" className="btn btn-main btn-lg whitespace-nowrap">Get started free<ArrowRight className="size-5" /></Link><p className="mt-3 text-soft">No credit card required</p></div>
