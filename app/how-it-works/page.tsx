@@ -1,7 +1,7 @@
-import { ArrowDown, Check, Mic } from "lucide-react";
 import type { Metadata } from "next";
 import { ShotTabs } from "@/components/shot-tabs";
 import { Closing, SiteFooter, SiteHeader } from "@/components/site";
+import { Inside } from "@/features/site-inside";
 import { ProofLab } from "@/features/site-proof";
 import { PRODUCTS, STAGES } from "@/lib/content";
 import howQuestion from "@/public/shots/how-question.webp";
@@ -10,16 +10,6 @@ import howSarvam from "@/public/shots/how-sarvam.webp";
 
 export const metadata: Metadata = { title: "How it works", description: "How SAKSHAM turns one spoken sentence into finished, checked work without inventing facts." };
 
-const TONES = ["tone-lime", "tone-lift", "tone-chalk", "tone-stone", "tone-coal", "tone-lime"];
-const line = "flex items-center gap-3 border-t border-rule py-4 text-lg sm:text-xl";
-const SCENES = [
-  <div key="ask" className="flex h-full min-h-56 items-center gap-1.5 sm:gap-2">{[18, 34, 62, 40, 78, 96, 58, 84, 44, 70, 30, 52, 88, 64, 36, 74, 48, 26, 56, 38, 20, 12].map((h, i) => <span key={i} className="flex-1 rounded-full bg-obsidian" style={{ height: `${h * 0.6}%`, minHeight: h * 1.5 }} />)}<span className="ml-3 grid size-16 shrink-0 place-items-center rounded-full bg-obsidian text-volt"><Mic className="size-7" /></span></div>,
-  <p key="understand" className="hy !leading-[1.6]">Make a <span className="proof">quotation</span> for <span className="proof">twenty</span> <span className="proof">office chairs</span></p>,
-  <div key="clarify"><p className="w-fit rounded-2xl rounded-bl-none bg-volt px-6 py-4 text-2xl font-semibold sm:text-3xl">What is the price of one chair?</p><p className="mt-4 ml-auto w-fit rounded-2xl rounded-br-none bg-obsidian px-6 py-4 text-2xl font-semibold text-chalk sm:text-3xl">₹4,500</p></div>,
-  <ul key="plan" className="border-b border-rule">{[["Office chair, 20 × ₹4,500", "₹90,000"], ["GST 18%", "₹16,200"], ["Total", "₹1,06,200"]].map(([k, v]) => <li key={k} className={`${line} justify-between last:font-bold`}><span>{k}</span><span className="tabular-nums">{v}</span></li>)}</ul>,
-  <ul key="execute" className="border-b border-rule">{[["Work out the totals", 100], ["Create the PDF", 100], ["Create the spreadsheet", 45]].map(([k, v]) => <li key={k} className="border-t border-rule py-4 text-lg sm:text-xl">{k}<span className="mt-3 block h-1.5 rounded-full bg-line"><span className="block h-1.5 rounded-full bg-volt" style={{ width: `${v}%` }} /></span></li>)}</ul>,
-  <ul key="verify" className="border-b border-rule">{["The PDF opens", "Every price is inside it", "The total matches, worked out a second way"].map((k) => <li key={k} className={`${line} font-semibold`}><span className="grid size-8 shrink-0 place-items-center rounded-full bg-obsidian text-volt"><Check className="size-4" strokeWidth={4} /></span>{k}</li>)}</ul>,
-];
 const ROLES = [
   ["Which job is this?", "Two models read it. Prism settles a disagreement.", "Allows only the ten listed jobs"],
   ["What are the details?", "Suggests them, with a quote for each", "Checks each quote against your words"],
@@ -53,19 +43,9 @@ export default function Page() {
           <p className="mt-5 max-w-4xl text-muted">This is a small version of the check, running in your browser. The real one also reads number words, lakhs and crores, and the numerals of every script. Neither contains any AI, so there is nothing to talk round.</p>
         </div></section>
 
-        <section id="stages" className="screen border-t border-rule"><div className="wrap">
-          <h2 className="h0 max-w-[12ch]">Six stages, all in the open</h2>
-          <p className="mt-6 max-w-xl text-xl text-dim">Every job takes the same path. You can see where it is, what it knows and what it is about to do.</p>
-          <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">{STAGES.map((s) => <li key={s.name}><a href={`#${s.name.toLowerCase()}`} className="group block border-t-2 border-volt pt-4 text-2xl font-semibold tracking-tight transition-colors hover:text-volt">{s.name}<ArrowDown aria-hidden className="mt-3 size-5 text-volt transition-transform group-hover:translate-y-1" /></a></li>)}</ol>
-        </div></section>
-        {STAGES.map((s, i) => (
-          <section key={s.name} id={s.name.toLowerCase()} className={`${TONES[i]} screen`}><div className="wrap grid gap-x-20 gap-y-12 lg:min-h-[26rem] lg:grid-cols-2">
-            <div className="flex flex-col"><h3 className="h0">{s.name}</h3><p className="mt-6 text-2xl font-semibold tracking-tight">{s.short}</p><p className="mt-6 max-w-lg text-lg text-dim lg:mt-auto">{s.long}</p></div>
-            <div className="flex flex-col justify-center">{SCENES[i]}</div>
-          </div></section>
-        ))}
+        <Inside />
 
-        <section className="tone-coal screen border-t border-rule"><ShotTabs title="The same path, in the real product" text="These screens were taken from real requests, answered live by Sarvam. The names are examples." items={[
+        <section className="tone-coal screen border-t border-rule"><ShotTabs title="See it in the real product" text="These screens were taken from real requests, answered live by Sarvam. The names are examples." items={[
           { name: "Clarify", src: howQuestion, alt: "The workspace after a request for 20 office chairs. The customer and the quantity are filled in. The price box is empty, and the GST rate is marked as missing.", note: "Nobody mentioned a price, so the box stays empty and SAKSHAM asks." },
           { name: "Verify", src: howRecord, alt: "The full record of a finished client proposal: the original request, three completed steps, and each fact beside the words that prove it.", note: "The record shows what you asked, what was known and why, and every check that ran." },
           { name: "Count", src: howSarvam, alt: "The Sarvam page in the app, with a card for each of the eight products and counts of requests that worked, requests that failed and the average time.", note: "Every request to Sarvam made for one account, including the ones that failed." },
@@ -86,7 +66,7 @@ export default function Page() {
         </section>
 
         <section id="sarvam" className="screen"><div className="wrap">
-          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows the stages it works in. In the app you can see how many requests each one handled for you.</p></div>
+          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Eight Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows which of the six stages it works in, from Ask to Verify. In the app you can see how many requests each one handled for you.</p></div>
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-4">{PRODUCTS.map((p) => (
             <li key={p.name} className="flex flex-col rounded-xl border border-rule bg-card p-4"><h3 className="text-xl leading-tight font-semibold tracking-tight">{p.name}</h3><p className="mt-2 mb-4 text-[0.95rem] leading-snug text-dim">{p.text}</p>
               <span aria-hidden className="mt-auto grid grid-cols-6 gap-1">{STAGES.map((s, i) => <span key={s.name} className={`h-1.5 rounded-full ${WHERE[p.name].includes(i) ? "bg-volt" : "bg-line"}`} />)}</span><p className="mt-2 text-sm font-semibold text-hi">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p></li>
