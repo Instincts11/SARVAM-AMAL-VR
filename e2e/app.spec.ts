@@ -115,11 +115,35 @@ test("approving on the trust page never sends a message", async ({ page }) => {
   await expect(page.locator("dl[aria-live] dd")).toHaveText(["2", "1", "0"]);
 });
 
-test("the box at the foot of a page opens the workspace with those words", async ({ page }) => {
-  await page.goto("/");
+for (const [where, path] of [["top of the home page", "/"], ["foot of a page", "/trust"]] as const) test(`the box at the ${where} opens the workspace with those words`, async ({ page }) => {
+  await page.goto(path);
   await page.getByLabel("What do you need to get done?").fill("Make a quotation for twenty office chairs");
   await page.getByRole("button", { name: "Start this task" }).click();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByLabel("Tell me what you need, in any language")).toHaveValue("Make a quotation for twenty office chairs");
+});
+
+test("the home page demo plays and the menus lead somewhere", async ({ page }, info) => {
+  await page.goto("/");
+  const made = page.getByRole("listitem").filter({ hasText: "Quotation.pdf" });
+  await page.getByRole("button", { name: "Watch demo" }).click();
+  await expect(made).toHaveCSS("opacity", "0");
+  await expect(made).toHaveCSS("opacity", "1", { timeout: 9000 });
+  await page.getByRole("button", { name: "Hindi" }).click();
+  await expect(page.getByRole("link", { name: "क्या आप मेरी मदद कर सकते हैं?" })).toBeVisible();
+  await expect(page.getByText(/pricing/i)).toHaveCount(0);
+  if (info.project.name === "mobile") return;
+  await page.mouse.wheel(0, -3000); // the header returns when you scroll up
+  await page.getByRole("button", { name: "Resources" }).click();
+  await page.getByRole("link", { name: "Questions and answers" }).click();
+  await expect(page).toHaveURL(/\/trust#questions$/);
+});
+
+for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) test(`every picture on ${path} loads`, async ({ page }) => {
+  await page.goto(path);
+  for (const picture of await page.locator("main img").all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
+  }
 });

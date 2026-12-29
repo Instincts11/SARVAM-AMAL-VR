@@ -124,12 +124,12 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest   # 60 tests
+cd backend && pip install -r requirements-dev.txt && pytest   # 64 tests
 npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```
 
-The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The screenshots on this page come from those browser tests. Only `check_sarvam.py` and the running app contact Sarvam.
+The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The plan and record pictures on this page come from those browser tests; the product screens on the website were taken from live Sarvam requests. Only `check_sarvam.py` and the running app contact Sarvam.
 
 ## Safety and privacy
 
