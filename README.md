@@ -44,24 +44,80 @@
 
 ![SAKSHAM landing page](docs/images/landing.png)
 
-## The problem
+## The problem: work waits because of language
 
-A shopkeeper in Kochi needs a quotation. The form is in English, the request is in Malayalam, and the paperwork waits another day. AI assistants could help, but they fill gaps with plausible guesses, and a guessed price on a quotation costs real money.
+A shopkeeper in Kochi needs a quotation. The request is in Malayalam, the form is in English, so it waits until tomorrow. Then tomorrow again. That is not laziness. It is a gap between the language people think in and the language work is done in.
 
-## Highlights for the judges
+| India today | Source |
+|---|---|
+| **958 million** people use the internet | [IAMAI and Kantar, January 2026](https://www.businesstoday.in/technology/news/story/indias-internet-user-base-tops-950-million-as-rural-growth-ai-drive-adoption-513353-2026-01-29) |
+| **98%** of internet users read or watch in Indian languages | [IAMAI and Kantar, 2024 study](https://india.entrepreneur.com/news-and-trends/internet-users-in-india-set-to-cross-900-mn-led-by-indic/485634) |
+| Only **10.6%** of Indians speak English, even as a third language | [Census 2011](https://en.wikipedia.org/wiki/Multilingualism_in_India), the latest census with language results |
+| **44%** of internet users have used an AI feature such as voice search or a chatbot | [IAMAI and Kantar, January 2026](https://www.businesstoday.in/technology/news/story/indias-internet-user-base-tops-950-million-as-rural-growth-ai-drive-adoption-513353-2026-01-29) |
+| Small businesses employ **38.9 crore** people | [IANS on government figures, June 2026](https://ianslive.in/indias-msme-sector-output-crosses-31-per-cent-of-gdp-jobs-touch-389-crore--20260626131803) |
+| About **₹8.1 lakh crore** owed to them is stuck in late payments | [Economic Survey 2025-26](https://knnindia.co.in/news/newsdetails/msme/economic-survey-flags-delayed-payments-lack-of-access-to-formal-credit-as-key-challenges-for-msmes) |
 
-| | What it does | Where to look |
+People are ready for AI, in their own language. But an assistant that fills gaps with plausible guesses is risky: a guessed price on a quotation costs real money.
+
+### How SAKSHAM helps
+
+| Who | What waits today | What they say | What they get |
+|---|---|---|---|
+| Shopkeeper | A quotation or an invoice | "ഇരുപത് കസേരകളുടെ ക്വട്ടേഷൻ വേണം" | A PDF and a spreadsheet, with GST worked out by code. An invoice carries its payment date. |
+| Student | Starting to study | "मेरी परीक्षा की तैयारी का प्लान बना दो" | A day-by-day plan that becomes real tasks and reminders |
+| Farmer | Planning the season | "நெல் சாகுபடிக்கு ஒரு திட்டம் வேண்டும்" | Dated steps on a calendar. It organises the work and does not give farming advice. |
+| Teacher | Tomorrow's lesson | "Lesson plan for photosynthesis, class 7" | A lesson plan, reviewed by a second model, to check before class |
+| Freelancer | The client proposal | "Proposal ready karo, website ke liye" | A proposal in PDF and Word with no invented promises. A missing price becomes a question. |
+| Office worker | Minutes and follow-ups | Rough spoken notes | Minutes, decisions and a task list |
+
+**Built around how India works:** speech first, mixed languages, eleven scripts drawn correctly in PDFs, lakh and crore understood, ₹1,06,700 grouped the Indian way, GST, and no account or card needed to start.
+
+## The five things you are judging
+
+| Question | Our answer | See it |
 |---|---|---|
-| **It really works** | Ten jobs go from a spoken request to files you can open, tasks and reminders | Try it as a guest, or see [what it does](#what-it-does) |
-| **Deep use of Sarvam** | Eight products, each with a real job. 105B and a Token Factory model read every request in parallel, and Prism settles which job it is | [How Sarvam is used](#how-sarvam-is-used) |
-| **No invented facts** | A price, name or date must be in your own words, or it becomes a question | [`grounding.py`](backend/app/ai/grounding.py) |
-| **You stay in charge** | Approval is locked to the exact plan on your screen. If a figure changes, nothing starts | [`engine.py`](backend/app/execution/engine.py) |
-| **Proof, not promises** | Every finished task has a receipt: your words, the plan you approved, each check, and a fingerprint of each file | [`receipt.py`](backend/app/execution/receipt.py) |
-| **It survives a crash** | Another server continues from the last finished step, and nothing is done twice | [`lease.py`](backend/app/execution/lease.py) |
-| **It handles Sarvam being slow or down** | Circuit breakers, backoff with jitter, and a stand-in model | [`resilience.py`](backend/app/core/resilience.py) |
-| **It holds up under load** | 50 people at once: p95 of 364 ms and no errors, in a test on a laptop | [Engineering report](docs/ENGINEERING.md) |
+| **1. Does it work?** *Someone can use the main feature from start to finish.* | Ten jobs run from a spoken request to files that open. 92 backend tests and 36 browser tests pass, and a load test with 50 people at once had no errors. | [Try it in two minutes](#try-it-in-two-minutes) |
+| **2. Sarvam depth** *Sarvam is at the heart of the project, not one small call.* | Eight products, each with a real job. Take Sarvam away and nothing can listen, understand, ask or speak. | [How Sarvam is used](#how-sarvam-is-used) |
+| **3. Usefulness** *It solves a real problem for a New Year resolution or your track.* | Procrastination ends when starting is easy and the work gets finished. One sentence starts it. SAKSHAM does the rest and brings it back. | [The problem](#the-problem-work-waits-because-of-language) |
+| **4. Originality** *It is a fresh idea, or a new take on a known one.* | Evidence-locked execution: a fact without proof in your own words cannot enter a document. | [How it works](#what-makes-it-different-evidence-locked-execution) |
+| **5. Polish** *It is easy to use, with a clear README and demo.* | Works by voice, text, phone and computer, in eleven languages. Every finished task can show its full record. | [Demo script](docs/DEMO.md) |
 
-The [engineering report](docs/ENGINEERING.md) also lists what is only partly built and what is missing.
+## Try it in two minutes
+
+1. Open the site ([run it locally](#run-it)) and choose **Try it without an account**.
+2. In the workspace, press the microphone and say: *"Make a quotation for twenty office chairs."*
+3. **Notice what it does not do.** You gave no price, so it asks for one.
+4. Answer the questions and read the plan. The total comes from code, not from a model.
+5. Approve. Open the PDF, then **Checked results** to see where every fact came from.
+6. Now do it again in Malayalam, Hindi or Tamil.
+
+## Not another chatbot
+
+| | A typical AI chat | SAKSHAM |
+|---|---|---|
+| A price you never gave | May be filled in with a guess | Dropped, and asked for in your language |
+| Totals and GST | Written by a language model | Decimal arithmetic in code |
+| The result | Text to copy somewhere else | A PDF, Word or Excel file, tasks and reminders |
+| Before it acts | Depends on the tool | Always waits, and approval is locked to the plan on your screen |
+| Afterwards | "Done!" | Files are opened again and checked, and you get a receipt |
+| If the server stops half way | Start again | Continues from the last finished step |
+
+## The technology, and why each part is there
+
+| Technique | Where it earns its place |
+|---|---|
+| **Two models reading in parallel, with a judge** | Sarvam 105B and a Token Factory model read each request together, so one covers what the other misses. Sarvam Prism settles disagreements with a probability. |
+| **Evidence checks with no AI in them** | Every fact must quote your words. Plain code checks the quote, the figure and the number words. |
+| **Strict structured output** | Models answer in a fixed JSON schema, checked again on arrival. |
+| **A fixed list of tools** | A model can never run code or SQL, or choose something outside the list. |
+| **Durable execution** | Task leases, a saved step after each action, and limited recovery ([`lease.py`](backend/app/execution/lease.py)) |
+| **Plan-locked approval and receipts** | The plan you approve has a version. The receipt lists it with the SHA-256 of each file ([`receipt.py`](backend/app/execution/receipt.py)). |
+| **Safe to repeat** | Idempotency keys, so a weak mobile connection cannot create the same task twice ([`gateway.py`](backend/app/core/gateway.py)) |
+| **Calm under failure** | Circuit breakers, backoff with jitter, a stand-in model, and clear messages ([`resilience.py`](backend/app/core/resilience.py)) |
+| **Observability** | Prometheus metrics, request ids, tokens and prompt versions, with personal details removed from logs |
+| **Current stack** | Next.js 16 with cached components, React 19, Tailwind 4, FastAPI, SQLAlchemy 2.1, PostgreSQL 17 |
+
+The [engineering report](docs/ENGINEERING.md) has the measurements, and says plainly what is only partly built and what is missing.
 
 ## What makes it different: evidence-locked execution
 
@@ -194,6 +250,15 @@ The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so
 - Passwords are hashed with Argon2, and sessions use httpOnly cookies.
 - Uploaded originals are not kept, only the text read from them. You can delete conversations, documents or your whole account.
 - Hourly and daily limits protect the Sarvam credit balance on a public site.
+
+## What comes next
+
+- WhatsApp, where many small businesses already talk to their customers
+- Payment follow-ups for unpaid invoices, written for you to approve
+- The other scheduled languages, as each Sarvam product supports them
+- Shared workspaces for a shop or a school
+
+None of these is built yet.
 
 ## Known limits
 
