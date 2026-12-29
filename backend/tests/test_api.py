@@ -1,9 +1,12 @@
+import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.integrations.sarvam import CallContext, sarvam
 from app.main import app
 
 
@@ -82,7 +85,7 @@ def test_task_event_automation_does_not_loop(client):
 
 def test_voice_and_upload_checks(client):
     ok = client.post("/api/voice/transcribe", files={"file": ("a.webm", b"x" * 900, "audio/webm;codecs=opus")})
-    assert ok.json() == {"text": "ക്വട്ടേഷൻ വേണം", "language": "ml-IN"}
+    assert ok.json() == {"text": "ക്വട്ടേഷൻ വേണം", "language": "ml-IN", "confidence": 0.42}
     assert client.post("/api/voice/transcribe", files={"file": ("a.exe", b"x" * 900, "text/html")}).status_code == 415
     assert client.post("/api/uploads", files={"file": ("a.pdf", b"MZ not a pdf", "application/pdf")}).status_code == 415
     assert client.post("/api/voice/speak", json={"text": "hi", "language": "ml-IN"}).content == b"RIFF"
@@ -106,3 +109,23 @@ def test_overview_counts_are_real(client):
     assert client.get("/api/overview").json()["counts"] == {"completed": 0, "active": 0, "overdue": 0, "awaiting": 0}
     client.post("/api/tasks", json={"title": "late", "due_at": "2020-01-01T10:00:00Z"})
     assert client.get("/api/overview").json()["counts"]["overdue"] == 1
+
+
+def test_speaking_style_and_pace_reach_sarvam(client, fake):
+    assert client.patch("/api/me", json={"speaking_style": "sarcastic"}).status_code == 422
+    client.patch("/api/me", json={"speaking_style": "code-mixed", "voice_pace": 0.8})
+    client.post("/api/voice/speak", json={"text": "hi", "language": "ml-IN"})
+    assert fake.calls[-1][1]["pace"] == 0.8
+    user = client.get("/api/me").json()["id"]
+    sarvam.translate(CallContext(uuid.UUID(user)), "Style check", "ml-IN")
+    assert fake.calls[-1][1]["mode"] == "code-mixed"
+    sarvam.translate(CallContext(uuid.UUID(user)), "Style check", "ml-IN", formal=True)
+    assert fake.calls[-1][1]["mode"] == "formal"
+
+
+def test_same_translation_wanted_twice_at_once(fake):
+    both = threading.Barrier(2, timeout=5)
+    fake.translate = lambda text, target: (both.wait(), "ഒരേ വാക്യം")[1]
+    with ThreadPoolExecutor(2) as pool:
+        jobs = [pool.submit(sarvam.translate, CallContext(), "Same words", "ml-IN") for _ in range(2)]
+        assert [j.result() for j in jobs] == ["ഒരേ വാക്യം"] * 2

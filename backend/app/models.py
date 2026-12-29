@@ -81,6 +81,10 @@ class UserPreferences(Base):
     work_end: Mapped[str] = mapped_column(String(5), default="18:00")
     interaction_mode: Mapped[str] = mapped_column(String(10), default="both")
     output_style: Mapped[str] = mapped_column(String(20), default="concise")
+    # Mayura register, also used to pick the Saaras transcript style, and Bulbul speed.
+    speaking_style: Mapped[str] = mapped_column(String(20), default="modern-colloquial",
+                                                server_default="modern-colloquial")
+    voice_pace: Mapped[float] = mapped_column(Float, default=1.0, server_default="1.0")
     common_tasks: Mapped[list] = mapped_column(JSON, default=list)
     notifications: Mapped[dict] = mapped_column(
         JSON, default=lambda: {"reminders": True, "deadlines": True, "automations": True, "failures": True}

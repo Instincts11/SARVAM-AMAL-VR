@@ -65,7 +65,8 @@ class FakeSarvam:
                 "request_id": "t", "source_language_code": "en-IN",
                 "translated_text": self.translate(body["input"], body["target_language_code"])})
         if path == "/speech-to-text":
-            return httpx.Response(200, json={"request_id": "s", "transcript": "ക്വട്ടേഷൻ വേണം", "language_code": "ml-IN"})
+            return httpx.Response(200, json={"request_id": "s", "transcript": "ക്വട്ടേഷൻ വേണം", "language_code": "ml-IN",
+                                             "language_probability": 0.42})
         if path == "/text-to-speech":
             return httpx.Response(200, json={"request_id": "a", "audios": ["UklGRg=="]})
         return httpx.Response(404, json={})

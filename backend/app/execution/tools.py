@@ -56,7 +56,8 @@ class Run:
         """Fixed wording, translated by Sarvam and cached. Falls back to English."""
         if text not in self.labels:
             self.labels[text] = sarvam.try_translate(
-                self.call, text, self.execution.language, purpose="Translate document labels")
+                self.call, text, self.execution.language, purpose="Translate document labels",
+                formal=True)
         return self.labels[text]
 
     def day(self, iso: str) -> str:

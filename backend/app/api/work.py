@@ -1,8 +1,10 @@
 """Tasks, automations, templates, activity, notifications, overview and public endpoints."""
 
 import hashlib
+import json
 import uuid
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -15,7 +17,7 @@ from ..core.db import SessionLocal
 from ..core.security import CurrentUser, Db, client_ip, limiter
 from ..execution.activity import record
 from ..execution.workflows import WORKFLOWS
-from ..integrations.sarvam import CallContext, sarvam
+from ..integrations.sarvam import CallContext, cache_put, sarvam
 from ..languages import LANGUAGES
 from ..models import (
     ActivityLog, Automation, AutomationRun, Execution, GeneratedFile, IntegrationEvent, Notification, Reminder,
@@ -163,6 +165,26 @@ def languages():
     return [{"code": c, "name": n, "native": v, "voice": bool(s)} for c, (n, v, s) in LANGUAGES.items()]
 
 
+UI_STRINGS: list[str] = json.loads((Path(__file__).parents[1] / "ui_strings.json").read_text(encoding="utf8"))
+
+
+@router.get("/ui/{code}")
+def interface_text(code: str, user: CurrentUser, response: Response):
+    """The interface itself, translated by Sarvam in small batches and cached for everyone."""
+    if code not in LANGUAGES:
+        raise HTTPException(404, "Unknown language.")
+    out: dict[str, str] = {}
+    if code != "en-IN" and sarvam.configured:
+        for i in range(0, len(UI_STRINGS), 10):
+            batch = UI_STRINGS[i:i + 10]
+            text = sarvam.try_translate(CallContext(), "\n".join(batch), code, purpose="Translate the interface")
+            lines = [x.strip() for x in text.split("\n") if x.strip()]
+            if len(lines) == len(batch):  # otherwise the pairs cannot be trusted, so keep English
+                out |= dict(zip(batch, lines))
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return out
+
+
 # ---- automations ---------------------------------------------------------------------------------------------
 
 
@@ -283,7 +305,16 @@ def activity(user: CurrentUser, db: Db, status: str = "", tool: str = "", days: 
     def count(model, *where):
         return db.scalar(select(func.count()).select_from(model).where(model.user_id == user.id, *where))
 
+    zone, daily = ZoneInfo(user.timezone), []
+    today = datetime.now(zone).date()
+    stamps = db.scalars(select(Task.completed_at).where(
+        Task.user_id == user.id, Task.completed_at > now() - timedelta(days=15))).all()
+    done = [t.astimezone(zone).date() for t in stamps]
+    for n in range(13, -1, -1):
+        d = today - timedelta(days=n)
+        daily.append({"date": d.isoformat(), "completed": done.count(d)})
     return {
+        "daily": daily,
         "summary": {"tasks_created": count(Task), "tasks_completed": count(Task, Task.status == "done"),
                     "failed": count(Execution, Execution.status == "failed"), "files": count(GeneratedFile),
                     "automation_runs": db.scalar(select(func.count()).select_from(AutomationRun).join(
@@ -351,9 +382,7 @@ def demo_audio(code: str, request: Request):
         audio = hit.audio if hit else None
     if audio is None:
         audio = sarvam.speak(CallContext(), text, code)
-        with SessionLocal() as db:
-            db.merge(SarvamCache(key=key, audio=audio))
-            db.commit()
+        cache_put(key, audio=audio)
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
 
 

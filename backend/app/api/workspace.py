@@ -307,10 +307,10 @@ def transcribe(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()],
     data, mime = _audio(file)
     db.close()
     fn = sarvam.dictate if mode == "notes" else sarvam.transcribe
-    text, detected = fn(CallContext(user.id), data, mime, language)
-    if not text:
+    heard = fn(CallContext(user.id), data, mime, language)
+    if not heard.text:
         raise HTTPException(422, "I did not catch any words. Try again a little closer to the microphone.")
-    return {"text": text, "language": known_language(detected)}
+    return {"text": heard.text, "language": known_language(heard.language), "confidence": heard.confidence}
 
 
 class SpeakBody(BaseModel):
@@ -321,8 +321,9 @@ class SpeakBody(BaseModel):
 @router.post("/voice/speak")
 def speak(body: SpeakBody, user: CurrentUser, db: Db):
     limiter.check(f"speak:{user.id}", 40, 600)
+    pace = user.preferences.voice_pace
     db.close()
-    return Response(sarvam.speak(CallContext(user.id), body.text, body.language), media_type="audio/wav")
+    return Response(sarvam.speak(CallContext(user.id), body.text, body.language, pace), media_type="audio/wav")
 
 
 # ---- uploads and files -----------------------------------------------------------------------------------

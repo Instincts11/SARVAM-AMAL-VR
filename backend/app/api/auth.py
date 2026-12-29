@@ -35,7 +35,7 @@ def me_out(user: User) -> dict:
     return dump(user, "id", "email", "is_guest", "name", "profession", "organisation", "work_description",
                 "preferred_language", "response_language", "timezone", "onboarded") | {
         "preferences": dump(user.preferences, "work_start", "work_end", "interaction_mode", "output_style",
-                            "common_tasks", "notifications", "retention_days"),
+                            "speaking_style", "voice_pace", "common_tasks", "notifications", "retention_days"),
         "sarvam_connected": sarvam.configured,
     }
 
@@ -109,6 +109,8 @@ class ProfileUpdate(BaseModel):
     work_end: str | None = Field(None, pattern=r"^\d\d:\d\d$")
     interaction_mode: str | None = Field(None, pattern="^(voice|text|both)$")
     output_style: str | None = Field(None, pattern="^(concise|detailed)$")
+    speaking_style: str | None = Field(None, pattern="^(formal|modern-colloquial|code-mixed)$")
+    voice_pace: float | None = Field(None, ge=0.7, le=1.3)
     common_tasks: list[str] | None = Field(None, max_length=20)
     notifications: dict[str, bool] | None = None
     retention_days: int | None = Field(None, ge=0, le=365)
@@ -130,8 +132,8 @@ class ProfileUpdate(BaseModel):
 
 @router.patch("/me")
 def update_me(body: ProfileUpdate, user: CurrentUser, db: Db):
-    prefs = {"work_start", "work_end", "interaction_mode", "output_style", "common_tasks", "notifications",
-             "retention_days"}
+    prefs = {"work_start", "work_end", "interaction_mode", "output_style", "speaking_style", "voice_pace",
+             "common_tasks", "notifications", "retention_days"}
     for key, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         if key == "retention_days":
             value = value or None  # 0 means keep until I delete it

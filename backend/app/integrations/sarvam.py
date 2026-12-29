@@ -21,11 +21,12 @@ from pydantic import BaseModel, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from ..core.config import get_settings
 from ..core.db import SessionLocal
 from ..languages import DICTATE_CODES, LANGUAGES, language_name
-from ..models import IntegrationEvent, SarvamCache, now
+from ..models import IntegrationEvent, SarvamCache, UserPreferences, now
 
 log = logging.getLogger("saksham.sarvam")
 T = TypeVar("T")
@@ -53,6 +54,32 @@ class SarvamError(Exception):
 class CallContext:
     user_id: uuid.UUID | None = None
     execution_id: uuid.UUID | None = None
+
+
+class Transcript(BaseModel):
+    """What Saaras or Dictate reported. `confidence` is about the language and is only set when it was detected."""
+
+    text: str
+    language: str
+    confidence: float | None = None
+
+
+def cache_put(key: str, **values) -> None:
+    """Two people can need the same translation at once. Whoever is second already has the answer."""
+    with SessionLocal() as db:
+        db.add(SarvamCache(key=key, **values))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+
+
+def _speaking_style(ctx: "CallContext") -> str:
+    if not ctx.user_id:
+        return "modern-colloquial"
+    with SessionLocal() as db:
+        return db.scalar(select(UserPreferences.speaking_style).where(
+            UserPreferences.user_id == ctx.user_id)) or "modern-colloquial"
 
 
 def _explain(status: int | None) -> SarvamError:
@@ -249,22 +276,24 @@ class SarvamService:
 
     # ---- speech -------------------------------------------------------------------
 
-    def transcribe(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> tuple[str, str]:
+    def transcribe(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> Transcript:
+        # "codemix" keeps English words such as "quotation" in English letters.
+        mode = "codemix" if _speaking_style(ctx) == "code-mixed" else "transcribe"
         r = self._call(
             ctx, STT, "saaras:v4", "Voice instruction",
             lambda c: c.speech_to_text.transcribe(
                 file=("speech." + _ext(mime), audio, mime),
                 model="saaras:v4",
-                mode="transcribe",
+                mode=mode,
                 language_code=language if language in LANGUAGES else "unknown",
                 request_options=NO_SDK_RETRY,
             ),
             attempts=2,
         )
         detected = r.language_code or (language if language in LANGUAGES else "en-IN")
-        return r.transcript.strip(), detected
+        return Transcript(text=r.transcript.strip(), language=detected, confidence=r.language_probability)
 
-    def dictate(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> tuple[str, str]:
+    def dictate(self, ctx: CallContext, audio: bytes, mime: str, language: str) -> Transcript:
         """Long notes: Dictate removes fillers and false starts but keeps what was said."""
         kwargs = {}
         if language in LANGUAGES:
@@ -278,7 +307,7 @@ class SarvamService:
             attempts=2,
         )
         detected = r.language_code or language
-        return r.text.strip(), {"or-IN": "od-IN"}.get(detected, detected)
+        return Transcript(text=r.text.strip(), language={"or-IN": "od-IN"}.get(detected, detected))
 
     def speak(self, ctx: CallContext, text: str, language: str, pace: float = 1.0) -> bytes:
         voice = LANGUAGES.get(language, ("", "", None))[2]
@@ -297,12 +326,13 @@ class SarvamService:
     # ---- translation ----------------------------------------------------------------
 
     def translate(self, ctx: CallContext, text: str, target: str, source: str = "en-IN",
-                  purpose: str = "Translate reply", colloquial: bool = True) -> str:
+                  purpose: str = "Translate reply", formal: bool = False) -> str:
         """Translate, but never let a figure change. A translation that alters digits is discarded."""
         if target == source or not text.strip():
             return text
-        model = "mayura:v1" if colloquial and len(text) <= 950 else "sarvam-translate:v1"
-        key = hashlib.sha256(f"{model}|{source}|{target}|{text}".encode()).hexdigest()
+        style = "formal" if formal else _speaking_style(ctx)
+        model = "mayura:v1" if len(text) <= 950 else "sarvam-translate:v1"  # Mayura takes 1000 characters
+        key = hashlib.sha256(f"{model}|{style}|{source}|{target}|{text}".encode()).hexdigest()
         with SessionLocal() as db:
             if (hit := db.get(SarvamCache, key)) and hit.text:
                 return hit.text
@@ -310,7 +340,7 @@ class SarvamService:
             ctx, TRANSLATE, model, purpose,
             lambda c: c.text.translate(
                 input=text[:1950], source_language_code=source, target_language_code=target, model=model,
-                mode="modern-colloquial" if model == "mayura:v1" else "formal",
+                mode=style if model == "mayura:v1" else "formal",
                 numerals_format="international", request_options=NO_SDK_RETRY,
             ),
             attempts=2,
@@ -320,9 +350,7 @@ class SarvamService:
         if numbers_in(r.translated_text) != numbers_in(text):
             log.warning("translation changed a figure; keeping the source text target=%s", target)
             return text
-        with SessionLocal() as db:
-            db.merge(SarvamCache(key=key, text=r.translated_text))
-            db.commit()
+        cache_put(key, text=r.translated_text)
         return r.translated_text
 
     def try_translate(self, ctx: CallContext, text: str, target: str, **kw) -> str:

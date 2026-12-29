@@ -65,7 +65,7 @@ def fail(db, ex: Execution, message: str) -> None:
     record(db, ex.user_id, "failed", message, execution=ex, status="error")
     say(db, ex, message, "error", translate=False)
     db.add(Notification(user_id=ex.user_id, kind="failures", title=f"Needs attention: {ex.title or 'your request'}",
-                        link=f"/tasks/{ex.id}"))
+                        link=f"/tasks/{ex.id}/execution"))
     db.commit()
 
 
