@@ -1,0 +1,47 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """All configuration comes from the environment. Secrets never reach the browser."""
+
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+
+    environment: str = "development"
+    database_url: str = f"sqlite:///{(BACKEND_DIR / 'saksham.db').as_posix()}"
+    frontend_origin: str = "http://localhost:3000"
+
+    sarvam_api_key: str = ""
+    sarvam_chat_model: str = "sarvam-105b"
+    sarvam_review_model: str = "deepseekv4.1-flash-1017"
+    sarvam_timeout_seconds: float = 45
+    # Credit protection for a public demo.
+    sarvam_hourly_calls_per_user: int = 120
+    sarvam_daily_calls_total: int = 4000
+
+    session_days: int = 14
+    max_upload_bytes: int = 5_000_000
+    run_scheduler: bool = True
+    scheduler_interval_seconds: float = 20
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        # Neon and Render hand out postgres:// URLs; SQLAlchemy needs the driver name.
+        url = self.database_url
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

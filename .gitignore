@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backend
+backend/.venv/
+backend/*.db
+backend/*.db-*
+__pycache__/
+.pytest_cache/
+
+# tests
+/test-results/
+/playwright-report/
+!.env.example
