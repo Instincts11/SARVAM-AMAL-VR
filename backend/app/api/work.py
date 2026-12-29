@@ -366,7 +366,7 @@ def demo_text(code: str, request: Request):
     """One fixed sentence per language, cached, so a public page cannot spend credits without limit."""
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
-    limiter.check(f"demo:{client_ip(request)}", 40, 600)
+    limiter.check(f"demo:{client_ip(request)}", 300, 600)
     return {"text": sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Landing page demo"), "language": code}
 
 
@@ -374,7 +374,7 @@ def demo_text(code: str, request: Request):
 def demo_audio(code: str, request: Request):
     if code not in LANGUAGES:
         raise HTTPException(404, "Unknown language.")
-    limiter.check(f"demo:{client_ip(request)}", 40, 600)
+    limiter.check(f"demo:{client_ip(request)}", 300, 600)
     text = sarvam.translate(CallContext(), DEMO_LINE, code, purpose="Landing page demo")
     key = hashlib.sha256(f"audio|{code}|{text}".encode()).hexdigest()
     with SessionLocal() as db:

@@ -43,7 +43,7 @@ def me_out(user: User) -> dict:
 @router.post("/auth/register", status_code=201)
 def register(body: Registration, request: Request, response: Response, db: Db,
              saksham_session: Annotated[str | None, Cookie()] = None):
-    limiter.check(f"register:{client_ip(request)}", 10, 3600)
+    limiter.check(f"register:{client_ip(request)}", 200, 3600)
     if db.scalar(select(User.id).where(User.email == body.email)):
         raise HTTPException(409, "An account with this email already exists. Sign in instead.")
     user = None
@@ -66,7 +66,7 @@ def register(body: Registration, request: Request, response: Response, db: Db,
 
 @router.post("/auth/login")
 def login(body: Credentials, request: Request, response: Response, db: Db):
-    limiter.check(f"login:{client_ip(request)}", 20, 900)
+    limiter.check(f"login:{client_ip(request)}", 300, 900)
     limiter.check(f"login:{body.email}", 8, 900)
     user = db.scalar(select(User).where(User.email == body.email))
     if not verify_password(user.password_hash if user else None, body.password):
@@ -77,7 +77,7 @@ def login(body: Credentials, request: Request, response: Response, db: Db):
 
 @router.post("/auth/guest", status_code=201)
 def guest(request: Request, response: Response, db: Db):
-    limiter.check(f"guest:{client_ip(request)}", 20, 3600)
+    limiter.check(f"guest:{client_ip(request)}", 400, 3600)
     limiter.check("guest:all", 300, 3600)
     user = User(is_guest=True, name="Guest", preferences=UserPreferences())
     db.add(user)

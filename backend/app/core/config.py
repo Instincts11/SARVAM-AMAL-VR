@@ -13,7 +13,6 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'saksham.db').as_posix()}"
-    frontend_origin: str = "http://localhost:3000"
 
     sarvam_api_key: str = ""
     sarvam_chat_model: str = "sarvam-105b"

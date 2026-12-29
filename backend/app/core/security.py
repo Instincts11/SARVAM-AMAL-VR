@@ -89,5 +89,7 @@ limiter = RateLimiter()
 
 def client_ip(request: Request) -> str:
     # Render appends the address it saw, so the last entry is the one a client cannot forge.
+    # Behind the website's proxy many visitors share it, so limits by address are generous and
+    # sign-in attempts are also limited by email.
     forwarded = request.headers.get("x-forwarded-for", "")
     return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "unknown")
