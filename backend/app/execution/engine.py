@@ -45,12 +45,16 @@ def _guarded(fn, execution_id: uuid.UUID, *args) -> None:
                      "Something went wrong on our side. Nothing was lost, and you can try again.")
 
 
-def say(db, ex: Execution, text: str, kind: str = "text", translate: bool = True) -> None:
+def phrase(db, ex: Execution, text: str) -> str:
+    """A line in the person's language. Ask for it before changing the status: the page stops refreshing once a
+    task settles, so the new status and the message must be saved together."""
+    db.commit()  # never hold a write transaction open during a network call
+    return sarvam.try_translate(CallContext(ex.user_id, ex.id), text, ex.language)
+
+
+def say(db, ex: Execution, text: str, kind: str = "text") -> None:
     if ex.conversation_id is None:
         return
-    if translate:
-        db.commit()  # never hold a write transaction open during a network call
-        text = sarvam.try_translate(CallContext(ex.user_id, ex.id), text, ex.language)
     db.add(Message(conversation_id=ex.conversation_id, role="assistant", content=text, original_language=ex.language,
                    meta={"kind": kind, "execution_id": str(ex.id)}))
     db.execute(update(Conversation).where(Conversation.id == ex.conversation_id).values(updated_at=now()))
@@ -63,7 +67,7 @@ def fail(db, ex: Execution, message: str) -> None:
         return
     ex.status, ex.error_message = "failed", message
     record(db, ex.user_id, "failed", message, execution=ex, status="error")
-    say(db, ex, message, "error", translate=False)
+    say(db, ex, message, "error")
     db.add(Notification(user_id=ex.user_id, kind="failures", title=f"Needs attention: {ex.title or 'your request'}",
                         link=f"/tasks/{ex.id}/execution"))
     db.commit()
@@ -81,7 +85,7 @@ def follow_up_job(execution_id: uuid.UUID, text: str, previous_status: str) -> N
             ex = db.get(Execution, execution_id)
             if ex.status == "understanding":
                 ex.status = previous_status
-                say(db, ex, exc.message, "error", translate=False)
+                say(db, ex, exc.message, "error")
                 db.commit()
 
 
@@ -103,8 +107,9 @@ def understand_job(execution_id: uuid.UUID, text: str, more: bool = False) -> No
         if ex.status == "cancelled":
             return
         if reading["workflow"] == "none":
+            line = reading["reply"] or phrase(db, ex, "Tell me what you would like to get done.")
             ex.status, ex.workflow, ex.title, ex.completed_at = "completed", "none", reading["title"][:180], now()
-            say(db, ex, reading["reply"] or "Tell me what you would like to get done.", translate=not reading["reply"])
+            say(db, ex, line)
             db.commit()
             return
         if not more:
@@ -196,16 +201,18 @@ def advance(db, ex: Execution) -> None:
             questions.insert(0, {"key": key, "kind": f.kind, "label": f.label, "question": message, "hint": "",
                                  "required": True, "options": [], "value": None, "assumed": False,
                                  "min": None, "max": None})
+        line = phrase(db, ex, "I can do that. I need a few details first." if len(missing) > 1 or clash else
+                      "Almost ready. I need one more detail.")
         ex.questions, ex.status = questions, "needs_clarification"
         record(db, ex.user_id, "asked", f"Asked for {len(missing) or len(clash)} missing details", execution=ex)
-        say(db, ex, "I can do that. I need a few details first." if len(missing) > 1 or clash else
-            "Almost ready. I need one more detail.", "clarify")
+        say(db, ex, line, "clarify")
         return
+    line = phrase(db, ex, "Here is my plan. Nothing happens until you approve it.")
     ex.questions = []
     _build_plan(db, ex)
     ex.status = "awaiting_approval"
     record(db, ex.user_id, "planned", f"Prepared a plan with {len(wf.steps)} steps", execution=ex)
-    say(db, ex, "Here is my plan. Nothing happens until you approve it.", "plan")
+    say(db, ex, line, "plan")
 
 
 def _build_plan(db, ex: Execution) -> None:
@@ -370,6 +377,20 @@ def _finish(db, ex: Execution, user: User) -> None:
     document = compose(Run(db, user, ex, "", outputs)) if outputs.keys() & {"totals", "schedule", "draft"} else None
     checks = [{**c, "step": s.key} for s in ex.steps if s.status == "done" for c in s.checks]
     judgement = _judge(ex, document) if document else {}
+    result = {"document": document, "files": [o["file_id"] for o in outputs.values() if "file_id" in o],
+              "tasks": outputs.get("tasks", {}).get("count", 0),
+              "reminders": outputs.get("reminders", {}).get("count", 0),
+              "total": rupees(outputs["totals"]["total"]) if "totals" in outputs else None}
+    parts = ["Done."]
+    if result["total"]:
+        parts.append(f"The total is {result['total']}.")
+    if result["tasks"]:
+        parts.append(f"I added {result['tasks']} tasks to your list.")
+    if result["reminders"]:
+        parts.append(f"I set {result['reminders']} reminders.")
+    if result["files"]:
+        parts.append("Your files are ready to download.")
+    line = phrase(db, ex, " ".join(parts))
     db.refresh(ex, ["status"])
     if ex.status == "cancelled":
         return
@@ -378,22 +399,9 @@ def _finish(db, ex: Execution, user: User) -> None:
         "assumptions": [k for k, v in ex.ledger.items() if v["source"] == "assumed"],
         "skipped": [s.description for s in ex.steps if s.status == "skipped"],
     }
-    ex.result = {"document": document, "files": [o["file_id"] for o in outputs.values() if "file_id" in o],
-                 "tasks": outputs.get("tasks", {}).get("count", 0),
-                 "reminders": outputs.get("reminders", {}).get("count", 0),
-                 "total": rupees(outputs["totals"]["total"]) if "totals" in outputs else None}
-    ex.status, ex.completed_at = "completed", now()
+    ex.result, ex.status, ex.completed_at = result, "completed", now()
     record(db, user.id, "completed", f"{len(checks)} checks passed", execution=ex)
-    parts = ["Done."]
-    if ex.result["total"]:
-        parts.append(f"The total is {ex.result['total']}.")
-    if ex.result["tasks"]:
-        parts.append(f"I added {ex.result['tasks']} tasks to your list.")
-    if ex.result["reminders"]:
-        parts.append(f"I set {ex.result['reminders']} reminders.")
-    if ex.result["files"]:
-        parts.append("Your files are ready to download.")
-    say(db, ex, " ".join(parts), "result")
+    say(db, ex, line, "result")
     db.commit()
 
 

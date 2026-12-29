@@ -58,8 +58,10 @@ def conversations(user: CurrentUser, db: Db, q: str = ""):
 @router.get("/conversations/{cid}")
 def conversation(cid: uuid.UUID, user: CurrentUser, db: Db):
     c = own(db, Conversation, cid, user)
-    messages = db.scalars(select(Message).where(Message.conversation_id == cid).order_by(Message.created_at)).all()
+    # Executions first. A task that finishes between the two reads then looks busy for one more refresh, and never
+    # looks settled without its message.
     executions = db.scalars(select(Execution).where(Execution.conversation_id == cid).order_by(Execution.created_at)).all()
+    messages = db.scalars(select(Message).where(Message.conversation_id == cid).order_by(Message.created_at)).all()
     return dump(c, "id", "title", "language", "saved", "updated_at") | {
         "messages": [message_out(m) for m in messages], "executions": [execution_out(db, e) for e in executions]}
 

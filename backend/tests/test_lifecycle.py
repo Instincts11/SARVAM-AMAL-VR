@@ -2,6 +2,10 @@ import io
 from datetime import date, timedelta
 
 from pypdf import PdfReader
+from sqlalchemy import select
+
+from app.core.db import SessionLocal
+from app.models import Execution
 
 
 def reading(workflow, facts=(), items=(), reply=""):
@@ -165,3 +169,28 @@ def test_every_label_a_document_uses_is_sent_for_translation(client, fake, wait)
     assert {f["filename"].rsplit(".")[-1] for f in ex["files"]} == {"pdf", "xlsx"}
     totals = [name for name, _ in ex["result"]["document"]["totals"]]
     assert totals[0] == "«Total before GST»" and all("«" in t for t in totals)
+
+
+def test_a_settled_task_always_has_its_message(client, fake, wait):
+    """The page stops refreshing when a task settles, so a status saved ahead of its message is never explained."""
+    seen = []
+
+    def translate(text, target):
+        if text.startswith(("I can do that", "Here is my plan", "Done.")):
+            with SessionLocal() as db:
+                seen.append(db.scalar(select(Execution.status).order_by(Execution.created_at.desc())))
+        return text
+
+    fake.translate = translate
+    client.patch("/api/me", json={"response_language": "te-IN"})
+    r = client.post("/api/instructions", json={"template": "quotation", "language": "te-IN"}).json()
+    eid = r["execution_id"]
+    wait(client, eid, "needs_clarification")
+    client.post(f"/api/executions/{eid}/answers", json={"values": {
+        "customer_name": "Ravi", "items": [{"name": "Chair", "quantity": "2", "unit_price": "10"}], "gst_rate": "18"}})
+    wait(client, eid, "awaiting_approval")
+    client.post(f"/api/executions/{eid}/approve", json={})
+    wait(client, eid, "completed", "failed")
+    assert len(seen) >= 2 and not {"needs_clarification", "completed"} & set(seen[:1] + seen[-1:])
+    kinds = [m["meta"].get("kind") for m in client.get(f"/api/conversations/{r['conversation_id']}").json()["messages"]]
+    assert kinds == ["clarify", "plan", "result"]
