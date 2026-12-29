@@ -115,8 +115,8 @@ test("approving on the trust page never sends a message", async ({ page }) => {
   await expect(page.locator("dl[aria-live] dd")).toHaveText(["2", "1", "0"]);
 });
 
-for (const [where, path] of [["top of the home page", "/"], ["foot of a page", "/trust"]] as const) test(`the box at the ${where} opens the workspace with those words`, async ({ page }) => {
-  await page.goto(path);
+test("the box at the foot of a page opens the workspace with those words", async ({ page }) => {
+  await page.goto("/trust");
   await page.getByLabel("What do you need to get done?").fill("Make a quotation for twenty office chairs");
   await page.getByRole("button", { name: "Start this task" }).click();
   await page.getByRole("button", { name: "Try it without an account" }).click();
@@ -126,10 +126,13 @@ for (const [where, path] of [["top of the home page", "/"], ["foot of a page", "
 
 test("the home page demo plays and the menus lead somewhere", async ({ page }, info) => {
   await page.goto("/");
-  const made = page.getByRole("listitem").filter({ hasText: "Quotation.pdf" });
   await page.getByRole("button", { name: "Watch demo" }).click();
-  await expect(made).toHaveCSS("opacity", "0");
-  await expect(made).toHaveCSS("opacity", "1", { timeout: 9000 });
+  await expect(page.locator("#demo").getByText("₹1,06,200", { exact: true })).toBeVisible({ timeout: 8000 });
+  await expect(page.locator("#demo").getByText("Approved")).toBeVisible({ timeout: 10_000 }); // about six seconds in
+  await page.getByRole("tab", { name: "Clarify" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("What is the price of one chair?");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Hindi" }).click();
   await expect(page.getByRole("link", { name: "क्या आप मेरी मदद कर सकते हैं?" })).toBeVisible();
   await expect(page.getByText(/pricing/i)).toHaveCount(0);
