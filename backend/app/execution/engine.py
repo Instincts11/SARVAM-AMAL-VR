@@ -5,24 +5,35 @@ understanding → needs_clarification → awaiting_approval → executing → ve
 """
 
 import logging
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, or_, select, update
 
 from ..ai.understanding import understand
+from ..core.config import get_settings
 from ..core.db import SessionLocal
+from ..core.observe import metrics
 from ..integrations.sarvam import CallContext, SarvamError, sarvam
 from ..models import Approval, Conversation, Execution, ExecutionStep, Message, Notification, Upload, User, now
+from . import lease
 from .activity import record
 from .calc import price, rupees
+from .receipt import plan_version
 from .tools import TOOLS, Run, ToolError, compose
 from .workflows import WORKFLOWS, BadValue, coerce, is_complete, missing_fields, values
 
 log = logging.getLogger("saksham.engine")
 pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="engine")
+BUSY = ("understanding", "executing", "verifying")
+MAX_RECOVERIES = 3
+_waiting: dict[uuid.UUID, int] = {}  # jobs handed to this server's pool and not finished yet
+_waiting_lock = threading.Lock()
+metrics.gauges["saksham_jobs_unfinished"] = lambda: sum(_waiting.values())
 ACTIVE = ("understanding", "needs_clarification", "awaiting_approval", "executing", "verifying")
 
 
@@ -30,13 +41,53 @@ class EngineError(Exception):
     pass
 
 
-def submit(fn, *args) -> None:
-    pool.submit(_guarded, fn, *args)
+class Overloaded(Exception):
+    """Too much is running already. The message is safe to show."""
+
+
+def check_capacity(db, user_id: uuid.UUID) -> None:
+    """Say no before accepting work, so that a task which was accepted is always done."""
+    s = get_settings()
+    if sum(_waiting.values()) >= s.max_jobs_waiting:
+        raise Overloaded("SAKSHAM is very busy. Try again in a minute.")
+    mine = db.scalar(select(func.count()).select_from(Execution).where(
+        Execution.user_id == user_id, Execution.status.in_(BUSY)))
+    if mine >= s.max_jobs_per_user:
+        raise Overloaded(f"{mine} of your tasks are still running. Wait for one to finish.")
+
+
+def submit(fn, execution_id: uuid.UUID, *args) -> None:
+    with _waiting_lock:
+        _waiting[execution_id] = _waiting.get(execution_id, 0) + 1
+    pool.submit(_guarded, fn, execution_id, *args)
+
+
+def stop() -> None:
+    """The server is closing. Jobs that have not begun stay in the database for the next server."""
+    pool.shutdown(wait=False, cancel_futures=True)
 
 
 def _guarded(fn, execution_id: uuid.UUID, *args) -> None:
     try:
+        with lease.holding(execution_id) as mine:
+            if not mine:
+                return  # another worker has it, or it was deleted
+            with SessionLocal() as db:
+                status = db.scalar(select(Execution.status).where(Execution.id == execution_id))
+            if status in (("executing", "verifying") if fn is run_job else ("understanding",)):
+                _run_safely(fn, execution_id, *args)
+    finally:
+        with _waiting_lock:
+            _waiting[execution_id] -= 1
+            if not _waiting[execution_id]:
+                del _waiting[execution_id]
+
+
+def _run_safely(fn, execution_id: uuid.UUID, *args) -> None:
+    try:
         fn(execution_id, *args)
+    except lease.LeaseLost:
+        log.warning("another server took over execution=%s", execution_id)
     except Exception as exc:
         log.exception("engine job failed execution=%s", execution_id)
         with SessionLocal() as db:
@@ -106,6 +157,7 @@ def understand_job(execution_id: uuid.UUID, text: str, more: bool = False) -> No
         db.refresh(ex)
         if ex.status == "cancelled":
             return
+        lease.confirm(db, ex.id)
         if reading["workflow"] == "none":
             line = reading["reply"] or phrase(db, ex, "Tell me what you would like to get done.")
             ex.status, ex.workflow, ex.title, ex.completed_at = "completed", "none", reading["title"][:180], now()
@@ -241,8 +293,28 @@ def preview(ex: Execution) -> dict | None:
     return None
 
 
+@contextmanager
+def _alone(db, ex: Execution):
+    """Hold the task's lease while a request changes it."""
+    db.commit()
+    with lease.holding(ex.id, wait=5) as mine:
+        if not mine:
+            raise EngineError("This task is still being worked on. Try again in a moment.")
+        db.refresh(ex)
+        try:
+            yield
+        except BaseException:
+            db.rollback()  # give the database back before the lease, or the two would wait for each other
+            raise
+
+
 def answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str, str]:
     """Apply answers from the question cards. Returns problems by field; saves nothing if there are any."""
+    with _alone(db, ex):  # so that an approval cannot start in the middle of a change
+        return _answer(db, ex, user, answers)
+
+
+def _answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str, str]:
     if ex.status not in ("needs_clarification", "awaiting_approval"):
         raise EngineError("These details can no longer be changed.")
     wf, ledger, errors = WORKFLOWS[ex.workflow], dict(ex.ledger), {}
@@ -278,7 +350,16 @@ def answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str, 
 # ---- 3. approve, execute, verify --------------------------------------------------------------------
 
 
-def approve(db, ex: Execution, skip: list[str]) -> None:
+def approve(db, ex: Execution, skip: list[str], version: str | None = None) -> None:
+    """`version` is the plan the person was looking at. If the plan has changed since, nothing starts."""
+    with _alone(db, ex):
+        _approve(db, ex, skip, version)
+    submit(run_job, ex.id)
+
+
+def _approve(db, ex: Execution, skip: list[str], version: str | None) -> None:
+    if ex.status == "awaiting_approval" and version and version != plan_version(ex):
+        raise EngineError("The plan changed after you opened it. Check it again, then approve.")
     allowed = {s.key for s in WORKFLOWS[ex.workflow].steps if s.optional}
     # A compare-and-set, so a double click cannot start the work twice.
     won = db.execute(update(Execution).where(Execution.id == ex.id, Execution.status == "awaiting_approval")
@@ -289,16 +370,15 @@ def approve(db, ex: Execution, skip: list[str]) -> None:
     for s in ex.steps:
         s.status = "skipped" if s.key in skip and s.key in allowed else "pending"
     db.add(Approval(execution_id=ex.id, plan_snapshot={
-        "steps": [{"key": s.key, "tool": s.tool_name, "status": s.status} for s in ex.steps], "facts": ex.ledger}))
+        "version": plan_version(ex), "steps": [{"key": s.key, "tool": s.tool_name, "status": s.status} for s in ex.steps], "facts": ex.ledger}))
     record(db, ex.user_id, "approved", "You approved the plan", execution=ex)
     db.commit()
-    submit(run_job, ex.id)
 
 
 def retry(db, ex: Execution) -> None:
     target = "executing" if ex.steps else "understanding"
     won = db.execute(update(Execution).where(Execution.id == ex.id, Execution.status == "failed")
-                     .values(status=target, error_message=None)).rowcount
+                     .values(status=target, error_message=None, recoveries=0)).rowcount
     if not won:
         raise EngineError("Only a failed task can be retried.")
     record(db, ex.user_id, "retried", "Retrying from the step that failed", execution=ex)
@@ -306,7 +386,7 @@ def retry(db, ex: Execution) -> None:
     if target == "executing":
         submit(run_job, ex.id)
     else:
-        submit(understand_job, ex.id, ex.instruction)
+        submit(*_reading(ex.id, ex.instruction))
 
 
 def cancel(db, ex: Execution) -> None:
@@ -332,6 +412,7 @@ def run_job(execution_id: uuid.UUID) -> None:
             tool = TOOLS[step.tool_name]
             step.status, step.started_at, step.error = "running", now(), None
             step.attempts += 1
+            lease.confirm(db, ex.id)
             record(db, user.id, "tool_started", step.description, execution=ex, tool=tool.name)
             db.commit()
             run = Run(db, user, ex, step.key, outputs)
@@ -353,6 +434,7 @@ def run_job(execution_id: uuid.UUID) -> None:
                 return
             step.status, step.output_data, step.checks, step.completed_at = "done", output, checks, now()
             record(db, user.id, "tool_done", step.description, execution=ex, tool=tool.name, checks=len(checks))
+            lease.confirm(db, ex.id)
             db.commit()  # the tool's writes and the step's status land together
         _finish(db, ex, user)
 
@@ -394,6 +476,7 @@ def _finish(db, ex: Execution, user: User) -> None:
     db.refresh(ex, ["status"])
     if ex.status == "cancelled":
         return
+    lease.confirm(db, ex.id)
     ex.verification = {
         "checks": checks, "passed": sum(c["passed"] for c in checks), "total": len(checks), "judgement": judgement,
         "assumptions": [k for k, v in ex.ledger.items() if v["source"] == "assumed"],
@@ -421,17 +504,44 @@ def _judge(ex: Execution, document: dict) -> dict:
         return {"unavailable": exc.message if isinstance(exc, SarvamError) else "Prism gave no usable answer."}
 
 
-def recover() -> None:
-    """After a restart, continue approved work. Steps already marked done are skipped."""
+def begin_template(execution_id: uuid.UUID) -> None:
+    """A template has no words to read, so it goes straight to its questions."""
     with SessionLocal() as db:
-        stuck = db.execute(select(Execution.id, Execution.status, Execution.instruction).where(
-            Execution.status.in_(("understanding", "executing", "verifying")))).all()
-        for eid, status, _ in stuck:
-            if status == "verifying":
-                db.execute(update(Execution).where(Execution.id == eid).values(status="executing"))
+        ex = db.get(Execution, execution_id)
+        advance(db, ex)
         db.commit()
-    for eid, status, instruction in stuck:
-        if status == "understanding":
-            submit(understand_job, eid, instruction)
-        else:
-            submit(run_job, eid)
+
+
+def _reading(execution_id: uuid.UUID, instruction: str) -> tuple:
+    return (understand_job, execution_id, instruction) if instruction else (begin_template, execution_id)
+
+
+def recover() -> int:
+    """Continue work whose server stopped. Runs at start-up and with every scheduler tick.
+
+    A task that another server is working on has a live lease and is left alone. Steps already marked done
+    are skipped. A task that stops its server again and again is set aside for the person to decide.
+    """
+    with SessionLocal() as db:
+        stuck = db.execute(select(Execution.id, Execution.status, Execution.instruction, Execution.recoveries).where(
+            Execution.status.in_(BUSY), or_(Execution.lease_until.is_(None), Execution.lease_until < now()))
+            .order_by(Execution.created_at).limit(50)).all()
+        resume = []
+        for eid, status, instruction, before in stuck:
+            if eid in _waiting:
+                continue  # already in this server's queue
+            if before >= MAX_RECOVERIES:
+                metrics.add("saksham_jobs_set_aside_total")
+                fail(db, db.get(Execution, eid), "This task stopped several times. Nothing finished was lost. "
+                                                 "Try again, or change the details.")
+                continue
+            # Compare-and-set, so two servers starting together count one recovery between them.
+            if db.execute(update(Execution).where(Execution.id == eid, Execution.recoveries == before)
+                          .values(recoveries=before + 1)).rowcount:
+                resume.append((eid, status, instruction))
+            db.commit()
+    for eid, status, instruction in resume:
+        metrics.add("saksham_jobs_recovered_total")
+        log.info("continuing execution=%s status=%s", eid, status)
+        submit(*(_reading(eid, instruction) if status == "understanding" else (run_job, eid)))
+    return len(resume)

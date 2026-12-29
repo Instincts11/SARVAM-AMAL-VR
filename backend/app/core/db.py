@@ -16,7 +16,11 @@ _is_sqlite = _url.startswith("sqlite")
 engine = create_engine(
     _url,
     pool_pre_ping=True,
-    connect_args={"check_same_thread": False, "timeout": 20} if _is_sqlite else {},
+    pool_size=10,
+    max_overflow=20,
+    pool_timeout=10,
+    pool_recycle=300,
+    connect_args={"check_same_thread": False, "timeout": 20} if _is_sqlite else {"connect_timeout": 10},
 )
 
 if _is_sqlite:

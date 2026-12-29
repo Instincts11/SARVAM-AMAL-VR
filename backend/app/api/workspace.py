@@ -6,7 +6,7 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, Request, Response, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select, update
 
@@ -16,6 +16,7 @@ from ..core.db import SessionLocal
 from ..core.security import CurrentUser, Db, limiter
 from ..execution import engine
 from ..execution.activity import record
+from ..execution.receipt import receipt
 from ..execution.workflows import WORKFLOWS
 from ..integrations.sarvam import CallContext, SarvamError, sarvam
 from ..models import ActivityLog, Conversation, Execution, GeneratedFile, Message, Upload, now
@@ -103,6 +104,10 @@ def instruct(body: Instruction, user: CurrentUser, db: Db):
         raise HTTPException(404, "Unknown template.")
     if not text and not body.template:
         raise HTTPException(422, "Tell me what you need.")
+    try:
+        engine.check_capacity(db, user.id)
+    except engine.Overloaded as exc:
+        raise HTTPException(429, str(exc), {"Retry-After": "10"}) from None
     language = known_language(body.language or detect_language(text, user.response_language))
     if body.conversation_id:
         conv = own(db, Conversation, body.conversation_id, user)
@@ -138,15 +143,8 @@ def instruct(body: Instruction, user: CurrentUser, db: Db):
     if text:
         engine.submit(engine.understand_job, ex.id, text)
     else:
-        engine.submit(begin_template, ex.id)
+        engine.submit(engine.begin_template, ex.id)
     return {"conversation_id": str(conv.id), "execution_id": str(ex.id)}
-
-
-def begin_template(execution_id: uuid.UUID) -> None:
-    with SessionLocal() as db:
-        ex = db.get(Execution, execution_id)
-        engine.advance(db, ex)
-        db.commit()
 
 
 # ---- executions ---------------------------------------------------------------------------------
@@ -185,6 +183,16 @@ def _act(fn, *args):
         raise HTTPException(409, str(exc)) from None
 
 
+@router.get("/executions/{eid}/receipt")
+def execution_receipt(eid: uuid.UUID, user: CurrentUser, db: Db):
+    ex = own(db, Execution, eid, user)
+    if ex.status != "completed" or ex.workflow == "none":
+        raise HTTPException(409, "A receipt is ready when the task is complete.")
+    return JSONResponse(receipt(db, ex), headers={
+        "Content-Disposition": f'attachment; filename="saksham-receipt-{str(eid)[:8]}.json"',
+        "Cache-Control": "private, no-store"})
+
+
 @router.post("/executions/{eid}/answers")
 def answers(eid: uuid.UUID, body: Answers, user: CurrentUser, db: Db):
     ex = own(db, Execution, eid, user)
@@ -194,13 +202,14 @@ def answers(eid: uuid.UUID, body: Answers, user: CurrentUser, db: Db):
 
 
 class ApproveBody(BaseModel):
-    skip: list[str] = []
+    skip: list[str] = Field([], max_length=20)
+    version: str | None = Field(None, max_length=16)
 
 
 @router.post("/executions/{eid}/approve", status_code=202)
 def approve(eid: uuid.UUID, body: ApproveBody, user: CurrentUser, db: Db):
     ex = own(db, Execution, eid, user)
-    _act(engine.approve, db, ex, body.skip)
+    _act(engine.approve, db, ex, body.skip, body.version)
     return {"status": "executing"}
 
 

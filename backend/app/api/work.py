@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import secrets
+import time
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -9,11 +11,14 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import SQLAlchemyError
 
 from ..core.config import get_settings
 from ..core.db import SessionLocal
+from ..core.observe import metrics
 from ..core.security import CurrentUser, Db, client_ip, limiter
 from ..execution.activity import record
 from ..execution.workflows import WORKFLOWS
@@ -23,7 +28,7 @@ from ..models import (
     ActivityLog, Automation, AutomationRun, Execution, GeneratedFile, IntegrationEvent, Notification, Reminder,
     SarvamCache, Task, now,
 )
-from ..workers.scheduler import next_occurrence, run_automation
+from ..workers.scheduler import last_tick, next_occurrence, run_automation
 from .common import dump, execution_brief, file_out, own
 
 router = APIRouter(prefix="/api", tags=["work"])
@@ -343,17 +348,22 @@ def sarvam_usage(user: CurrentUser, db: Db):
     """The signed-in user's own recorded requests to Sarvam."""
     rows = db.execute(select(
         IntegrationEvent.product, IntegrationEvent.status, func.count(), func.avg(IntegrationEvent.latency_ms),
-        func.max(IntegrationEvent.created_at)).where(IntegrationEvent.user_id == user.id)
+        func.max(IntegrationEvent.created_at), func.sum(IntegrationEvent.input_tokens),
+        func.sum(IntegrationEvent.output_tokens), func.sum(IntegrationEvent.cost_inr)).where(IntegrationEvent.user_id == user.id)
         .group_by(IntegrationEvent.product, IntegrationEvent.status)).all()
     products: dict[str, dict] = {}
-    for product, status, n, latency, last in rows:
+    tokens, cost = 0, 0.0
+    for product, status, n, latency, _, tokens_in, tokens_out, spent in rows:
+        tokens += (tokens_in or 0) + (tokens_out or 0)
+        cost += spent or 0
         p = products.setdefault(product, {"product": product, "ok": 0, "error": 0, "latency_ms": None})
         p[status] = n
         if status == "ok":
             p["latency_ms"] = round(latency)
     recent = db.scalars(select(IntegrationEvent).where(IntegrationEvent.user_id == user.id)
                         .order_by(IntegrationEvent.created_at.desc()).limit(40)).all()
-    return {"connected": sarvam.configured, "products": list(products.values()),
+    return {"connected": sarvam.configured, "products": list(products.values()), "tokens": tokens,
+            "cost_inr": round(cost, 2),
             "recent": [dump(e, "id", "product", "model", "purpose", "status", "http_status", "latency_ms",
                             "request_id", "execution_id", "created_at") for e in recent]}
 
@@ -386,6 +396,41 @@ def demo_audio(code: str, request: Request):
         audio = sarvam.speak(CallContext(), text, code)
         cache_put(key, audio=audio)
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/live")
+def live():
+    """The process answers. A host should restart it if this fails."""
+    return {"status": "ok"}
+
+
+@router.get("/ready")
+def ready():
+    """Whether to send people here. False while the database is away or the scheduler has stopped."""
+    checks = {"database": False, "sarvam_key": sarvam.configured}
+    try:
+        with SessionLocal() as db:
+            db.execute(select(1))
+        checks["database"] = True
+    except SQLAlchemyError:
+        pass
+    if get_settings().run_scheduler:
+        checks["scheduler"] = time.time() - last_tick["at"] < 180
+    # Without a Sarvam key people can still reach their finished work, so that alone does not take the server out.
+    ok = all(v for k, v in checks.items() if k != "sarvam_key")
+    return JSONResponse({"status": "ready" if ok else "not_ready", "checks": checks}, 200 if ok else 503)
+
+
+@router.get("/metrics", include_in_schema=False)
+def read_metrics(request: Request):
+    s = get_settings()
+    given = request.headers.get("authorization", "")
+    if s.metrics_token:
+        if not secrets.compare_digest(given.encode(), f"Bearer {s.metrics_token}".encode()):
+            raise HTTPException(401, "A metrics token is needed.")
+    elif s.is_production:
+        raise HTTPException(404, "Not Found")
+    return Response(metrics.render(), media_type="text/plain; version=0.0.4")
 
 
 @router.get("/health")

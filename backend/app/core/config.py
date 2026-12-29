@@ -24,6 +24,14 @@ class Settings(BaseSettings):
 
     session_days: int = 14
     max_upload_bytes: int = 5_000_000
+    max_json_bytes: int = 256_000
+    # Overload protection. Past these, people are asked to wait instead of everything slowing down.
+    max_requests_at_once: int = 200
+    max_sarvam_calls_at_once: int = 12
+    max_jobs_waiting: int = 60
+    max_jobs_per_user: int = 5
+    # Set it to let Prometheus read /api/metrics in production.
+    metrics_token: str = ""
     run_scheduler: bool = True
     scheduler_interval_seconds: float = 20
 

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from ..execution.engine import preview
+from ..execution.receipt import plan_version
 from ..models import Execution, GeneratedFile
 
 T = TypeVar("T")
@@ -55,5 +56,6 @@ def execution_out(db, ex: Execution) -> dict:
         "steps": [dump(s, "key", "description", "tool_name", "expected_output", "depends_on", "optional", "status",
                        "checks", "error", "attempts", "started_at", "completed_at") for s in ex.steps],
         "files": [file_out(f) for f in files],
+        "plan_version": plan_version(ex) if ex.status == "awaiting_approval" else None,
         "preview": preview(ex) if ex.status == "awaiting_approval" else None,
     }

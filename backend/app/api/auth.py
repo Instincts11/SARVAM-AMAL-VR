@@ -7,12 +7,13 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 
 from ..core.security import (
-    COOKIE, CurrentUser, Db, client_ip, end_session, hash_password, limiter, start_session, verify_password,
+    COOKIE, CurrentUser, Db, client_ip, end_all_sessions, end_session, hash_password, limiter, start_session, verify_password,
 )
 from ..integrations.sarvam import sarvam
 from ..languages import LANGUAGES
-from ..models import AuthSession, Conversation, User, UserPreferences, now
+from ..models import AuthSession, Conversation, IdempotencyKey, User, UserPreferences, now
 from .common import dump
+from .export import export_archive
 
 router = APIRouter(prefix="/api", tags=["account"])
 
@@ -142,6 +143,19 @@ def update_me(body: ProfileUpdate, user: CurrentUser, db: Db):
     return me_out(user)
 
 
+@router.post("/auth/logout-everywhere", status_code=204)
+def logout_everywhere(user: CurrentUser, response: Response, db: Db):
+    end_all_sessions(db, user, response)
+
+
+@router.get("/me/export")
+def export_me(user: CurrentUser, db: Db):
+    """Everything SAKSHAM keeps about you, as readable JSON with your files, in one archive."""
+    limiter.check(f"export:{user.id}", 5, 3600)
+    return Response(export_archive(db, user), media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="saksham-my-data.zip"', "Cache-Control": "private, no-store"})
+
+
 @router.delete("/me", status_code=204)
 def delete_me(user: CurrentUser, response: Response, db: Db):
     """Deletes the account and, through cascading keys, everything that belongs to it."""
@@ -153,6 +167,7 @@ def delete_me(user: CurrentUser, response: Response, db: Db):
 def purge_expired(db) -> None:
     """Honour retention settings, and remove guests who left."""
     db.execute(delete(AuthSession).where(AuthSession.expires_at < now()))
+    db.execute(delete(IdempotencyKey).where(IdempotencyKey.created_at < now() - timedelta(days=1)))
     db.execute(delete(User).where(User.is_guest, User.created_at < now() - timedelta(days=14)))
     for user_id, days in db.execute(select(UserPreferences.user_id, UserPreferences.retention_days)
                                     .where(UserPreferences.retention_days.is_not(None))).all():

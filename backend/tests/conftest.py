@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core import security  # noqa: E402
 from app.core.db import Base, engine  # noqa: E402
-from app.integrations.sarvam import sarvam  # noqa: E402
+from app.integrations.sarvam import breaker, sarvam  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -66,6 +66,7 @@ class FakeSarvam:
                        "Suggestions": lambda: {"items": ["Prepare soil", "Sow"]}}[name]()
             return httpx.Response(200, json={
                 "id": "chat-1", "object": "chat.completion", "created": 1, "model": body["model"],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 200, "total_tokens": 1200},
                 "choices": [{"index": 0, "finish_reason": "stop",
                              "message": {"role": "assistant", "content": json.dumps(content)}}]})
         if path == "/v2/systemone":
@@ -99,6 +100,7 @@ def _fake():
 def fake(_fake, monkeypatch):
     _fake.reset()
     security.limiter._hits.clear()
+    breaker.reset()
     monkeypatch.setattr("app.integrations.sarvam.time.sleep", lambda s: None)
     return _fake
 

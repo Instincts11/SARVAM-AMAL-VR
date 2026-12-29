@@ -128,6 +128,7 @@ class Execution(Base):
     """One instruction travelling through understand → clarify → plan → approve → execute → verify."""
 
     __tablename__ = "executions"
+    __table_args__ = (Index("ix_executions_user_created", "user_id", "created_at"),)
     id: Mapped[uuid.UUID] = pk()
     user_id: Mapped[uuid.UUID] = owner()
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -146,6 +147,10 @@ class Execution(Base):
     result: Mapped[dict] = mapped_column(JSON, default=dict)
     verification: Mapped[dict] = mapped_column(JSON, default=dict)
     error_message: Mapped[str | None] = mapped_column(Text)
+    # Whoever holds the lease is the only one working on this task. It runs out if that server stops.
+    lease_owner: Mapped[str | None] = mapped_column(String(40))
+    lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    recoveries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = created()
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
@@ -324,6 +329,7 @@ class IntegrationEvent(Base):
     """One row per real call to Sarvam. Nothing else writes here."""
 
     __tablename__ = "integration_events"
+    __table_args__ = (Index("ix_integration_events_user_created", "user_id", "created_at"),)
     id: Mapped[uuid.UUID] = pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     execution_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -337,6 +343,23 @@ class IntegrationEvent(Base):
     latency_ms: Mapped[float] = mapped_column(Float)
     request_id: Mapped[str | None] = mapped_column(String(120))
     error: Mapped[str | None] = mapped_column(String(300))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    # Worked out from Sarvam's published prices. Empty when the reply does not say how much was used.
+    cost_inr: Mapped[float | None] = mapped_column(Float)
+    prompt_version: Mapped[str | None] = mapped_column(String(12))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now, index=True)
+
+
+class IdempotencyKey(Base):
+    """One row per request sent with an Idempotency-Key. Kept for a day."""
+
+    __tablename__ = "idempotency_keys"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = owner()
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    status: Mapped[int | None] = mapped_column(Integer)
+    response: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now, index=True)
 
 

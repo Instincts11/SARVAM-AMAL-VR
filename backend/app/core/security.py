@@ -9,6 +9,7 @@ from typing import Annotated
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Cookie, Depends, HTTPException, Request, Response
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from ..models import AuthSession, User, now
@@ -54,11 +55,21 @@ def end_session(db: Session, response: Response, token: str | None) -> None:
     response.delete_cookie(COOKIE, path="/")
 
 
+def end_all_sessions(db: Session, user: User, response: Response) -> None:
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    db.commit()
+    response.delete_cookie(COOKIE, path="/")
+
+
 def current_user(db: Db, saksham_session: Annotated[str | None, Cookie()] = None) -> User:
     row = db.get(AuthSession, _digest(saksham_session)) if saksham_session else None
     if row is None or row.expires_at < now():
         raise HTTPException(401, "Please sign in.")
-    return db.get(User, row.user_id)
+    user = db.get(User, row.user_id)
+    # Give the connection back while the request waits for a thread. Holding it here let a few dozen people
+    # freeze the server: every thread waited for a connection, and every connection waited for a thread.
+    db.commit()
+    return user
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
@@ -78,10 +89,13 @@ class RateLimiter:
             while hits and hits[0] < t - seconds:
                 hits.popleft()
             if len(hits) >= limit:
-                raise HTTPException(429, "Too many requests. Wait a little and try again.")
+                wait = max(1, int(hits[0] + seconds - t) + 1)
+                raise HTTPException(429, "Too many requests. Wait a little and try again.", {"Retry-After": str(wait)})
             hits.append(t)
-            if len(self._hits) > 20_000:
-                self._hits.clear()
+            if len(self._hits) > 20_000:  # forget the least recently added, never everyone at once
+                for old in list(self._hits)[:5_000]:
+                    if old != key:
+                        del self._hits[old]
 
 
 limiter = RateLimiter()

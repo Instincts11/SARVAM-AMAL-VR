@@ -7,6 +7,7 @@ restarts or a second server cannot run the same occurrence twice.
 import asyncio
 import hashlib
 import logging
+import time as clock
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -15,6 +16,8 @@ from sqlalchemy.exc import IntegrityError
 
 from ..core.config import get_settings
 from ..core.db import SessionLocal
+from ..core.observe import metrics
+from ..execution import engine
 from ..execution.activity import record
 from ..execution.documents import render_pdf
 from ..models import (
@@ -22,6 +25,8 @@ from ..models import (
 )
 
 log = logging.getLogger("saksham.scheduler")
+last_tick = {"at": clock.time()}
+metrics.gauges["saksham_scheduler_seconds_since_tick"] = lambda: clock.time() - last_tick["at"]
 
 
 def next_occurrence(trigger: dict, tz: str, after: datetime | None = None) -> datetime | None:
@@ -166,6 +171,8 @@ async def loop() -> None:
     while True:
         try:
             await asyncio.to_thread(tick)
+            await asyncio.to_thread(engine.recover)
+            last_tick["at"] = clock.time()
             if n % 180 == 0:
                 await asyncio.to_thread(_purge, purge_expired)
         except Exception:

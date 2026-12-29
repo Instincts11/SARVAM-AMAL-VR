@@ -26,6 +26,8 @@ from sqlalchemy.exc import IntegrityError
 
 from ..core.config import get_settings
 from ..core.db import SessionLocal
+from ..core.observe import metrics, redact
+from ..core.resilience import Breaker, Bulkhead, backoff
 from ..languages import DICTATE_CODES, LANGUAGES, language_name
 from ..models import IntegrationEvent, SarvamCache, UserPreferences, now
 
@@ -43,6 +45,12 @@ NO_SDK_RETRY = {"max_retries": 0}
 RUNAWAY = ["\n    \n", "\n  \n", "\n \n", "\n\n\n"]
 COMPACT = "\n\nReply with compact JSON on a single line."
 RETRYABLE = {429, 500, 502, 503, 504}
+# Rupees, from docs/SARVAM.md: per million tokens in and out, or per 1,000 characters.
+TOKEN_PRICE = {CHAT: (10, 25), REVIEW: (14, 55), PRISM: (4, 0)}
+TEXT_PRICE = {TRANSLATE: 2, TTS: 2}
+
+breaker = Breaker()
+metrics.gauges["saksham_sarvam_circuit_open"] = breaker.states
 
 
 class SarvamError(Exception):
@@ -129,6 +137,7 @@ class SarvamService:
     def __init__(self, http_client: httpx.Client | None = None):
         self._http = http_client
         self._client: SarvamAI | None = None
+        self._slots = Bulkhead(get_settings().max_sarvam_calls_at_once, wait=30)
 
     @property
     def configured(self) -> bool:
@@ -170,7 +179,21 @@ class SarvamService:
             if total >= s.sarvam_daily_calls_total:
                 raise SarvamError("SAKSHAM has reached today's limit for AI requests.", "budget")
 
-    def _record(self, ctx, product, model, purpose, status, started, http_status=None, request_id=None, error=None):
+    def _record(self, ctx, product, model, purpose, status, started, http_status=None, request_id=None, error=None,
+                usage=None, characters=0, prompt=None):
+        seconds = time.perf_counter() - started
+        tokens_in = getattr(usage, "prompt_tokens", None) or getattr(usage, "input_tokens", None)
+        tokens_out = getattr(usage, "completion_tokens", None) or getattr(usage, "output_tokens", None)
+        cost = None
+        if product in TOKEN_PRICE and tokens_in is not None:
+            price_in, price_out = TOKEN_PRICE[product]
+            cost = (tokens_in * price_in + (tokens_out or 0) * price_out) / 1_000_000
+        elif product in TEXT_PRICE and characters and status == "ok":
+            cost = characters * TEXT_PRICE[product] / 1000
+        metrics.add("saksham_sarvam_calls_total", product=product, status=status)
+        metrics.observe("saksham_sarvam_seconds", seconds, product=product)
+        metrics.add("saksham_sarvam_tokens_total", (tokens_in or 0) + (tokens_out or 0), product=product)
+        metrics.add("saksham_sarvam_cost_inr_total", cost or 0, product=product)
         with SessionLocal() as db:
             db.add(
                 IntegrationEvent(
@@ -181,38 +204,58 @@ class SarvamService:
                     purpose=purpose,
                     status=status,
                     http_status=http_status,
-                    latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                    latency_ms=round(seconds * 1000, 1),
                     request_id=request_id,
-                    error=error[:300] if error else None,
+                    error=redact(error)[:300] if error else None,
+                    input_tokens=tokens_in,
+                    output_tokens=tokens_out,
+                    cost_inr=cost,
+                    prompt_version=prompt,
                 )
             )
             db.commit()
 
     def _call(self, ctx: CallContext, product: str, model: str, purpose: str, fn: Callable[[SarvamAI], T],
-              attempts: int = 3) -> T:
+              attempts: int = 3, characters: int = 0, prompt: str | None = None) -> T:
         client = self.client
         self._check_budget(ctx)
         for attempt in range(1, attempts + 1):
+            if not breaker.allow(product):
+                # It has just failed several times. Answer at once so the caller can use its stand-in.
+                raise SarvamError(f"{product} is not answering right now. Your work so far is saved.",
+                                  "unavailable", True)
+            if not self._slots.enter():
+                raise SarvamError("SAKSHAM is very busy. Wait a few seconds and try again.", "rate_limit", True)
             started = time.perf_counter()
             status: int | None = None
+            wait_hint = None
             try:
                 result = fn(client)
                 request_id = getattr(result, "request_id", None) or getattr(result, "id", None) \
                     or getattr(result, "job_id", None)
-                self._record(ctx, product, model, purpose, "ok", started, 200, request_id)
+                breaker.success(product)
+                self._record(ctx, product, model, purpose, "ok", started, 200, request_id,
+                             usage=getattr(result, "usage", None), characters=characters, prompt=prompt)
                 return result
             except ApiError as exc:
                 status = exc.status_code
                 request_id = (exc.headers or {}).get("x-request-id")
+                wait_hint = (exc.headers or {}).get("retry-after")
                 self._record(ctx, product, model, purpose, "error", started, status, request_id, str(exc.body))
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 self._record(ctx, product, model, purpose, "error", started, None, None, type(exc).__name__)
+            finally:
+                self._slots.leave()
+            if status is None or status >= 500:
+                breaker.failure(product)
+            else:
+                breaker.success(product)  # it answered, even if the answer was no
             problem = _explain(status)
             log.warning("sarvam call failed product=%s purpose=%s http=%s attempt=%s",
                         product, purpose, status, attempt)
             if attempt == attempts or not (status is None or status in RETRYABLE):
                 raise problem
-            time.sleep(0.8 * 2 ** (attempt - 1))
+            time.sleep(backoff(attempt, wait_hint))
         raise AssertionError("unreachable")
 
     # ---- language models --------------------------------------------------------
@@ -238,6 +281,7 @@ class SarvamService:
         route = [other] if reviewer else [main] if once else [main, main, other]
         problem: SarvamError | None = None
         hint = ""
+        version = hashlib.sha256(system.encode()).hexdigest()[:12]
         for product, model, effort in route:
             try:
                 reply = self._call(
@@ -257,7 +301,7 @@ class SarvamService:
                         response_format=response_format,
                         request_options=NO_SDK_RETRY,
                     ),
-                    attempts=2,
+                    attempts=2, prompt=version,
                 )
                 answer = schema.model_validate(json.loads(reply.choices[0].message.content or ""))
                 if used is not None:
@@ -331,7 +375,7 @@ class SarvamService:
                 text=text[:2400], language_code=language, speaker=voice, model="bulbul:v4-flash",
                 pace=pace, enable_preprocessing=True, request_options=NO_SDK_RETRY,
             ),
-            attempts=2,
+            attempts=2, characters=len(text[:2400]),
         )
         return base64.b64decode("".join(r.audios))
 
@@ -359,7 +403,7 @@ class SarvamService:
                 **({"output_script": "spoken-form-in-native"} if native else {}),
                 numerals_format="international", request_options=NO_SDK_RETRY,
             ),
-            attempts=2,
+            attempts=2, characters=len(text[:1950]),
         )
         from ..ai.grounding import numbers_in  # local import: grounding has no Sarvam dependency
 
