@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 
@@ -22,9 +21,8 @@ export function QueryField() {
   };
   return (
     <form onSubmit={send}>
-      <input value={text} onChange={(e) => { setText(e.target.value); if (state.note) setState({}); }} maxLength={1000} aria-label="Your email and question" placeholder="Your email and question" className="min-h-12 w-full rounded-lg border border-edge bg-card px-4 text-chalk transition-colors placeholder:text-muted focus:border-volt" />
-      <button disabled={state.busy} className="btn btn-main mt-3 min-h-12 w-full">{state.busy ? "Sending" : "Send your question"}<ArrowRight aria-hidden className="size-5" /></button>
-      <p role="status" className={`mt-3 text-sm leading-snug break-words empty:hidden ${state.bad ? "text-warn" : "text-soft"}`}>{state.note}</p>
+      <input value={text} onChange={(e) => { setText(e.target.value); if (state.note) setState({}); }} maxLength={1000} enterKeyHint="send" aria-label="Your email and question" placeholder="Your email and question" className="min-h-12 w-full rounded-lg border border-edge bg-card px-4 text-chalk transition-colors placeholder:text-muted focus:border-volt" />
+      <p role="status" className={`mt-3 text-sm leading-snug break-words empty:hidden ${state.bad ? "text-warn" : "text-soft"}`}>{state.busy ? "Sending" : state.note ?? (text.trim() && "Press Enter to send.")}</p>
     </form>
   );
 }

@@ -171,7 +171,8 @@ test("a visitor can send a question from the foot of the page", async ({ page })
   await field.press("Enter");
   await expect(page.getByText("Add your email address too")).toBeVisible();
   await field.fill("asha@example.com Does it work offline?");
-  await page.getByRole("button", { name: "Send your question" }).click();
+  await expect(page.getByText("Press Enter to send.")).toBeVisible();
+  await field.press("Enter");
   await expect(page.getByText("The answer will come to asha@example.com.")).toBeVisible();
 });
 
