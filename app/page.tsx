@@ -1,6 +1,6 @@
 import {
-  ArrowRight, AudioLines, Brain, CalendarClock, ChartNoAxesColumn, CircleCheck, FileText, Files, GraduationCap, House, Laptop, Layers,
-  Lightbulb, ListChecks, Mail, MessageCircleMore, MessageCircleQuestionMark, Mic, NotebookPen, Play, ReceiptIndianRupee, ScanText, ShieldCheck,
+  ArrowRight, AudioLines, CalendarClock, ChartNoAxesColumn, CircleCheck, FileText, Files, GraduationCap, House, Laptop, 
+  Lightbulb, ListChecks, Mail, Mic, NotebookPen, ReceiptIndianRupee, ScanText, ShieldCheck,
   Sprout, Store, Users, Zap, BriefcaseBusiness, BellRing,
 } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
@@ -8,7 +8,8 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Dunes } from "@/features/site-dunes";
 import { Hero, SpeakBand } from "@/features/site-home";
-import { slug, SOLUTIONS, STAGES, startWith } from "@/lib/content";
+import { StageWalk } from "@/features/site-stages";
+import { slug, SOLUTIONS, startWith } from "@/lib/content";
 import entrepreneur from "@/public/people/entrepreneur.webp";
 import farmer from "@/public/people/farmer.webp";
 import freelancer from "@/public/people/freelancer.webp";
@@ -34,7 +35,6 @@ const PEOPLE: [string, StaticImageData, typeof Store, string][] = [
   ["Farmer", farmer, Sprout, "Season plans, checklists and reminders"], ["Office employee", office, BriefcaseBusiness, "Minutes, reports and follow-ups"],
   ["Entrepreneur", entrepreneur, House, "Quotations, plans and weekly reports"],
 ];
-const STAGE_ICONS = [MessageCircleMore, Brain, MessageCircleQuestionMark, Layers, Play, ShieldCheck];
 const SOLUTION_ICONS = [ReceiptIndianRupee, Files, ListChecks, ScanText, Mail, CalendarClock];
 const eyebrow = "text-sm font-bold tracking-[0.08em] text-volt uppercase";
 const title = "display mt-3 text-[clamp(2.1rem,3.5vw,3.4rem)]";
@@ -67,8 +67,8 @@ export default function Home() {
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
         <section className="relative isolate">
-          <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(60rem_34rem_at_66%_38%,rgb(213_255_54/0.13),transparent_70%)]" />
-          <Dunes shape="sides" className="absolute inset-x-0 bottom-0 -z-10 h-60 w-full" />
+          <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(50rem_30rem_at_70%_52%,rgb(213_255_54/0.17),transparent_70%)]" />
+          <Dunes shape="sides" className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full" />
           <Hero />
         </section>
 
@@ -102,18 +102,12 @@ export default function Home() {
             </Link></li>))}</ul>
         </div></section>
 
-        <section id="how"><div className="wrap pt-16 lg:pt-20"><div className="rounded-2xl border border-line bg-coal p-5 sm:p-8 lg:p-10">
-          <p className={eyebrow}>Simple. Intelligent. Reliable.</p>
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><h2 className={title}>How SAKSHAM works</h2><Link href="/how-it-works" className="group flex min-h-11 items-center gap-2 text-lg font-semibold text-volt">See each stage<ArrowRight className="size-5 transition-transform group-hover:translate-x-1" /></Link></div>
-          <ol className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:gap-9">{STAGES.map((s, i) => { const Icon = STAGE_ICONS[i]; return (
-            <li key={s.name} className={`relative rounded-xl border p-5 ${i ? "border-line bg-card" : "border-volt bg-[linear-gradient(160deg,#465600,#1c1e18_75%)]"}`}>
-              <div className="flex items-center justify-between"><span className="font-semibold text-soft tabular-nums">0{i + 1}</span><Icon aria-hidden className="size-8 text-volt" strokeWidth={1.6} /></div>
-              <h3 className="mt-5 text-xl font-semibold tracking-tight">{s.name}</h3><p className="mt-1 leading-snug text-soft">{s.short}</p>
-              {i < 5 && <ArrowRight aria-hidden className="absolute top-1/2 -right-[1.875rem] hidden size-6 -translate-y-1/2 text-volt xl:block" />}
-            </li>); })}</ol>
-        </div></div></section>
+        <section id="how" className="mt-20 border-y border-line bg-coal lg:mt-24"><div className="wrap py-20 lg:py-28">
+          <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="display text-[clamp(2.6rem,5.2vw,5.4rem)] lg:col-span-8">How SAKSHAM works</h2><p className="text-xl text-soft lg:col-span-4">Follow one request through all six stages. Choose a stage, or let it walk you through.</p></div>
+          <StageWalk />
+        </div></section>
 
-        <section id="languages" className="scroll-mt-16"><div className="wrap pt-6"><div className="relative isolate overflow-hidden rounded-2xl border border-volt/40 bg-[linear-gradient(180deg,#171812_40%,#333f00)] shadow-[0_24px_60px_-40px_#d5ff36]">
+        <section id="languages" className="scroll-mt-16"><div className="wrap pt-20 lg:pt-24"><div className="relative isolate overflow-hidden rounded-2xl border border-volt/40 bg-[linear-gradient(180deg,#171812_40%,#333f00)] shadow-[0_24px_60px_-40px_#d5ff36]">
           <Dunes shape="sweep" className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full opacity-80 [mask-image:linear-gradient(90deg,transparent_30%,#000_60%)]" />
           <div className="grid items-center gap-x-8 gap-y-9 p-6 sm:p-10 xl:grid-cols-[1.25fr_1fr_1.25fr]">
             <div className="flex flex-col gap-6 sm:flex-row"><span className="grid size-16 shrink-0 place-items-center rounded-xl border border-volt/60 bg-obsidian text-volt"><Mic aria-hidden className="size-8" /></span>
@@ -130,7 +124,7 @@ export default function Home() {
 
         <section className="relative isolate border-y border-volt/50 bg-[radial-gradient(50rem_14rem_at_55%_100%,rgb(213_255_54/0.14),transparent_75%)]">
           <Dunes shape="peak" className="absolute bottom-0 left-0 -z-10 h-full w-[34rem] max-w-full opacity-45 [mask-image:linear-gradient(90deg,#000_55%,transparent)] lg:opacity-100" />
-          <div className="wrap grid items-center gap-x-10 gap-y-8 py-20 text-center lg:grid-cols-[1fr_2.200fr_1fr]">
+          <div className="wrap grid items-center gap-x-10 gap-y-8 py-20 text-center lg:grid-cols-[1fr_2.2fr_1fr]">
             <h2 className="display text-[clamp(1.9rem,3vw,3rem)] !leading-[1.15] lg:col-start-2">Turn your ideas, tasks and responsibilities into completed work <span className="text-volt">with SAKSHAM.</span></h2>
             <div><Link href="/workspace" className="btn btn-main btn-lg">Get started free<ArrowRight className="size-5" /></Link><p className="mt-3 text-soft">No account or card needed</p></div>
           </div>
