@@ -25,11 +25,11 @@ const SEASON: [string, string, number, number][] = [["Prepare the field", "1 to 
 export function Artefact({ job, className = "" }: { job: string; className?: string }) {
   const a = ART[job];
   if (a.kind === "bell")
-    return <div aria-hidden className={`flex items-center gap-5 rounded-2xl bg-chalk p-6 text-obsidian ${className}`}><span className="grid size-14 shrink-0 place-items-center rounded-full bg-volt"><BellRing /></span><span><b className="block text-2xl tracking-tight">{a.title}</b><span className="text-lg text-[#55584c]">{a.when}</span></span></div>;
+    return <div aria-hidden className={`flex items-center gap-5 rounded-2xl bg-chalk p-6 narrow:p-4 text-obsidian ${className}`}><span className="grid size-14 shrink-0 place-items-center rounded-full bg-volt"><BellRing /></span><span><b className="block text-2xl tracking-tight">{a.title}</b><span className="text-lg text-[#55584c]">{a.when}</span></span></div>;
   if (a.kind === "message")
-    return <div aria-hidden className={className}><div className="space-y-3 rounded-2xl rounded-br-none bg-chalk p-6 text-lg text-obsidian sm:p-8">{a.body.map((x) => <p key={x}>{x}</p>)}</div><p className="mt-3 text-right text-dim">{a.to}. You press send.</p></div>;
+    return <div aria-hidden className={className}><div className="space-y-3 rounded-2xl rounded-br-none bg-chalk p-6 narrow:p-4 text-lg text-obsidian sm:p-8">{a.body.map((x) => <p key={x}>{x}</p>)}</div><p className="mt-3 text-right text-dim">{a.to}. You press send.</p></div>;
   return (
-    <div aria-hidden className={`paper p-6 sm:p-9 ${className}`}>
+    <div aria-hidden className={`paper p-6 narrow:p-4 sm:p-9 ${className}`}>
       {a.kind === "bill" && <>
         <p className="text-3xl font-bold tracking-tight">{a.title}</p><p className="mt-1">For {a.to}</p>
         <dl className="mt-8 border-t-2 border-obsidian">{a.lines.map(([k, v]) => <div key={k} className="flex justify-between gap-6 border-b border-obsidian/15 py-3"><dt>{k}</dt><dd>{v}</dd></div>)}<div className="flex items-baseline justify-between gap-6 pt-4 font-bold"><dt className="text-xl">Total</dt><dd className="figure text-4xl">{a.total}</dd></div></dl>

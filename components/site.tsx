@@ -54,7 +54,7 @@ export function SiteHeader() {
     <>
       <a href="#main" className="sr-only bg-volt p-3 text-obsidian focus:not-sr-only focus:fixed focus:z-[60]">Skip to content</a>
       <header className={`fixed inset-x-0 top-0 z-50 text-chalk transition duration-300 focus-within:translate-y-0 ${hidden && !open ? "-translate-y-full" : ""} ${solid || open ? "bg-obsidian" : ""}`}>
-        <div className="wrap flex h-[4.5rem] items-center gap-10 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+        <div className="wrap flex h-[4.5rem] items-center gap-10 narrow:gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
           <Link href="/" aria-label="SAKSHAM home" className="flex lg:justify-self-start" onClick={() => setOpen(false)}><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
             <Link href="/#product" className="font-medium text-soft transition-colors hover:text-chalk">Product</Link>
@@ -63,7 +63,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             <Link href="/languages" className="btn hidden rounded-full border border-line px-4 text-soft hover:border-edge hover:text-chalk min-[85rem]:inline-flex"><Globe aria-hidden className="size-[1.1rem]" />23 languages</Link>
             <Link href="/sign-in" className="btn hidden border border-volt/50 px-4 hover:bg-lift sm:inline-flex">Sign in</Link>
-            <Link href="/workspace" className="btn btn-main">Get started<span className="-ml-1 hidden sm:inline">free</span><ArrowRight aria-hidden className="hidden size-4 sm:block" /></Link>
+            <Link href="/workspace" className="btn btn-main whitespace-nowrap max-[22rem]:px-3 max-[22rem]:text-sm">Get started<span className="-ml-1 hidden sm:inline">free</span><ArrowRight aria-hidden className="hidden size-4 sm:block" /></Link>
             <button className="icon-btn -mr-2 text-chalk lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
           </div>
         </div>
@@ -111,15 +111,15 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer wrap grid gap-x-12 gap-y-14 pt-20 pb-10 sm:grid-cols-3 lg:grid-cols-[1.75fr_1fr_1.15fr_1.15fr_2.1fr] lg:content-between lg:gap-y-0 lg:pt-14 lg:pb-7">
-      <div className="sm:col-span-3 lg:col-span-1"><Logo /><p className="mt-5 max-w-xs text-lg text-muted">Saksham (<span lang="hi">सक्षम</span>) is Hindi for capable.</p></div>
+    <footer className="site-footer wrap grid grid-cols-3 gap-x-4 gap-y-10 pt-14 pb-10 sm:gap-x-12 sm:gap-y-14 sm:pt-20 lg:grid-cols-[1.75fr_1fr_1.15fr_1.15fr_2.1fr] lg:content-between lg:gap-y-0 lg:pt-14 lg:pb-7">
+      <div className="col-span-3 lg:col-span-1"><Logo /><p className="mt-5 max-w-xs text-lg text-muted">Saksham (<span lang="hi">सक्षम</span>) is Hindi for capable.</p></div>
       {COLUMNS.map(([title, links]) => (
-        <nav key={title} aria-label={title}><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-2.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.45rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
+        <nav key={title} aria-label={title} className="min-w-0 max-sm:text-[0.94rem] max-sm:leading-snug"><p className="font-semibold">{title}</p><ul className="mt-3 lg:mt-2.5">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-muted lg:py-[0.45rem] transition-colors hover:text-volt">{label}</Link></li>)}</ul></nav>
       ))}
-      <section aria-label="Languages it speaks" className="sm:col-span-3 lg:col-span-1"><p className="font-semibold">Speaks your language</p>
+      <section aria-label="Languages it speaks" className="col-span-3 lg:col-span-1"><p className="font-semibold">Speaks your language</p>
         <ul className="mt-3 grid grid-cols-3 gap-x-4 lg:mt-2.5">{VOICED.map(([code, name]) => <li key={code} lang={langTag(code)} className="py-1.5 whitespace-nowrap text-muted lg:py-[0.45rem]">{name}</li>)}
-          <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">And 12 more<ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
-      <p className="text-sm text-muted sm:col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
+          <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">And 12 more<ArrowRight aria-hidden className="size-4 max-[24rem]:hidden transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
+      <p className="text-sm text-muted col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
     </footer>
   );
 }

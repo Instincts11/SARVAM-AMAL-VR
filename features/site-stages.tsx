@@ -53,9 +53,9 @@ export function StageWalk() {
             <span className={`hidden text-lg font-semibold tracking-tight transition-colors sm:block ${i === now ? "text-volt" : "text-soft group-hover:text-chalk"}`}>{s.name}</span>
           </button>))}</div>
       </div>
-      <div role="tabpanel" id="stage-panel" aria-labelledby={`stage-${now}`} className="mt-10 grid overflow-hidden rounded-2xl border border-volt/40 lg:mt-8 lg:min-h-[24rem] lg:grid-cols-2">
-        <div key={`t${now}`} className="rise flex flex-col bg-volt p-7 text-obsidian sm:p-10"><h3 className="display text-6xl">{STAGES[now].name}</h3><p className="mt-5 text-2xl leading-tight font-semibold tracking-tight">{STAGES[now].short}</p><p className="mt-4 max-w-lg text-lg text-[#3a4500] lg:mt-auto lg:pt-6">{STAGES[now].long}</p></div>
-        <div key={`s${now}`} className="rise flex min-h-72 flex-col justify-center bg-card p-7 sm:p-10">{SCENES[now]}</div>
+      <div role="tabpanel" id="stage-panel" aria-labelledby={`stage-${now}`} className="narrow:-mx-2 mt-10 grid overflow-hidden rounded-2xl border border-volt/40 lg:mt-8 lg:min-h-[24rem] lg:grid-cols-2">
+        <div key={`t${now}`} className="rise flex flex-col bg-volt p-7 narrow:p-4 text-obsidian sm:p-10"><h3 className="display text-6xl">{STAGES[now].name}</h3><p className="mt-5 text-2xl leading-tight font-semibold tracking-tight">{STAGES[now].short}</p><p className="mt-4 max-w-lg text-lg text-[#3a4500] lg:mt-auto lg:pt-6">{STAGES[now].long}</p></div>
+        <div key={`s${now}`} className="rise flex min-h-72 flex-col justify-center bg-card p-7 narrow:p-4 sm:p-10">{SCENES[now]}</div>
       </div>
     </div>
   );

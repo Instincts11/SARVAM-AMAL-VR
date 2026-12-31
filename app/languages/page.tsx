@@ -21,7 +21,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="screen"><div className="wrap max-lg:pt-14">
+        <section className="screen screen-hero"><div className="wrap max-lg:pt-14">
           <div className="mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-7 lg:grid-cols-12"><h1 className="h0 lg:col-span-8">Think in yours.</h1><p className="text-xl text-soft lg:col-span-4">All 22 languages in the Eighth Schedule of the Constitution, and English. Press a letter to hear one.</p></div>
           <VoiceWall />
         </div></section>
@@ -40,9 +40,9 @@ export default function Page() {
 
         <section className="tone-chalk screen"><div className="wrap grid items-center gap-x-20 gap-y-16 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-5"><h2 className="hx">A document, not a translation</h2><p className="mt-8 text-xl text-dim">The quotation is built in your language from the start. The title stays “Quotation”, because that is what a customer in Kochi or Kanpur expects to see at the top.</p></div>
-          <figure lang="ml" className="settle min-w-0 border border-[#cfd1c3] bg-white p-4 text-obsidian tabular-nums shadow-[0_40px_80px_-50px_rgb(16_17_14/0.6)] sm:p-9 lg:col-span-7" aria-label="A finished quotation with Malayalam labels, for twenty office chairs, total ₹59,000.">
+          <figure lang="ml" className="settle narrow:-mx-2 narrow:p-3 min-w-0 border border-[#cfd1c3] bg-white p-4 text-obsidian tabular-nums shadow-[0_40px_80px_-50px_rgb(16_17_14/0.6)] sm:p-9 lg:col-span-7" aria-label="A finished quotation with Malayalam labels, for twenty office chairs, total ₹59,000.">
             <p className="text-4xl font-bold tracking-tight">Quotation</p>
-            <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 bg-[#f2f5e1] p-5"><dt className="text-[#55584c]">ഉപഭോക്താവ്</dt><dd>രവി ട്രേഡേഴ്സ്</dd><dt className="text-[#55584c]">തിയ്യതി</dt><dd>29/12/2026</dd></dl>
+            <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 bg-[#f2f5e1] p-5 narrow:p-3"><dt className="text-[#55584c]">ഉപഭോക്താവ്</dt><dd>രവി ട്രേഡേഴ്സ്</dd><dt className="text-[#55584c]">തിയ്യതി</dt><dd>29/12/2026</dd></dl>
             <table className="mt-6 w-full text-left text-xs max-sm:[&_:is(td,th)]:p-2 sm:text-base"><thead className="bg-obsidian text-chalk"><tr><th className="p-3">ഇനം</th><th className="p-3 text-right">എണ്ണം</th><th className="p-3 text-right">യൂണിറ്റ് വില</th><th className="p-3 text-right">തുക</th></tr></thead><tbody><tr className="border-b border-[#cfd1c3]"><td className="p-3">ഓഫീസ് കസേരകൾ</td><td className="p-3 text-right">20</td><td className="p-3 text-right">₹2,500.00</td><td className="p-3 text-right">₹50,000.00</td></tr></tbody></table>
             <dl className="mt-5 ml-auto grid max-w-sm grid-cols-2 gap-y-2 pr-3 text-right"><dt>ജിഎസ്ടി (18%)</dt><dd>₹9,000.00</dd><dt>ഡെലിവറി</dt><dd>₹0.00</dd><dt className="border-t-2 border-moss pt-2 font-bold">മൊത്തം തുക</dt><dd className="border-t-2 border-moss pt-2 font-bold">₹59,000.00</dd></dl>
           </figure>

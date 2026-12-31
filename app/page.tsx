@@ -58,22 +58,22 @@ export default function Home() {
       <main id="main" className="overflow-x-clip">
         <section className="screen relative isolate !p-0">
           <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(50rem_30rem_at_70%_52%,rgb(213_255_54/0.17),transparent_70%)]" />
-          <Dunes shape="sides" className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full" />
+          <Dunes shape="sides" className="absolute inset-x-0 bottom-0 -z-10 h-44 w-full small:hidden" />
           <Hero />
         </section>
 
-        <div className="screen relative isolate !pb-0"><section id="product" className="lg:my-auto">
+        <div className="screen relative isolate !pb-0 md:max-lg:!pt-16"><section id="product" className="lg:my-auto">
           <Dunes shape="sweep" className="absolute inset-x-0 bottom-0 -z-10 h-80 w-full [mask-image:linear-gradient(90deg,transparent_15%,#000_60%)]" />
-          <div className="wrap grid items-center gap-x-10 gap-y-14 pb-20 lg:grid-cols-12 lg:pb-8">
+          <div className="wrap grid items-center gap-x-10 gap-y-14 pb-20 md:max-lg:grid-cols-[0.8fr_1fr] md:max-lg:gap-x-6 md:max-lg:pb-12 lg:grid-cols-12 lg:pb-8">
             <div className="lg:col-span-5">
               <p className={eyebrow}>What is SAKSHAM?</p>
-              <h2 className="display mt-3 text-[clamp(2.1rem,2.75vw,2.9rem)] xl:whitespace-nowrap"><span className="block">More than a chatbot.</span> A doer that <span className="text-volt">gets things done.</span></h2>
-              <p className="mt-6 text-lg text-soft">SAKSHAM understands your goal, asks the right questions, makes a plan, does the work and gives you something you can use: a quotation, a report, a study plan or a business document.</p>
-              <ul className="mt-6 space-y-3 text-lg">{DOES.map((x) => <li key={x} className="flex gap-3"><CircleCheck aria-hidden className="mt-1 size-5 shrink-0 text-volt" />{x}</li>)}</ul>
+              <h2 className="display mt-3 text-[clamp(2.1rem,2.75vw,2.9rem)] md:max-lg:text-[2.8vw] xl:whitespace-nowrap"><span className="block">More than a chatbot.</span> A doer that <span className="text-volt">gets things done.</span></h2>
+              <p className="mt-6 text-lg text-soft md:max-lg:mt-4 md:max-lg:text-base">SAKSHAM understands your goal, asks the right questions, makes a plan, does the work and gives you something you can use: a quotation, a report, a study plan or a business document.</p>
+              <ul className="mt-6 space-y-3 text-lg md:max-lg:mt-5 md:max-lg:space-y-2 md:max-lg:text-base">{DOES.map((x) => <li key={x} className="flex gap-3"><CircleCheck aria-hidden className="mt-1 size-5 shrink-0 text-volt md:max-lg:mt-0.5" />{x}</li>)}</ul>
             </div>
             <div className="relative lg:col-span-7">
               <div className="mx-auto max-w-md xl:w-[56%] xl:max-w-none"><LaptopArt /></div>
-              <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:mt-0 xl:block">{AROUND.map(([Icon, label, ask, place]) => <li key={label} className={`xl:absolute xl:w-[25%] xl:max-w-52 ${place}`}><Link href={startWith(ask)} className="glow-card flex h-full items-center gap-3 p-3.5 leading-snug font-medium"><Icon aria-hidden className="size-6 shrink-0 text-volt" strokeWidth={1.7} />{label}</Link></li>)}</ul>
+              <ul className="narrow:-mx-2 mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:max-lg:mt-8 md:max-lg:gap-2.5 xl:mt-0 xl:block">{AROUND.map(([Icon, label, ask, place]) => <li key={label} className={`xl:absolute xl:w-[25%] xl:max-w-52 ${place}`}><Link href={startWith(ask)} className="glow-card flex h-full items-center gap-3 p-3.5 leading-snug font-medium md:max-lg:gap-2 md:max-lg:p-2.5 md:max-lg:text-sm"><Icon aria-hidden className="size-6 shrink-0 text-volt md:max-lg:size-5" strokeWidth={1.7} />{label}</Link></li>)}</ul>
             </div>
           </div>
         </section>
@@ -102,22 +102,23 @@ export default function Home() {
         <section id="jobs" className="screen border-t border-line"><div className="wrap">
           <div className="grid items-end gap-x-12 gap-y-3 lg:grid-cols-12"><h2 className="display text-[clamp(2.1rem,3.5vw,3.4rem)] lg:col-span-7">Real tasks. Real results.</h2>
             <p className="text-lg text-soft lg:col-span-5">Here is what SAKSHAM can do for you right now. Choose one to start.</p></div>
-          <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{SOLUTIONS.map((s, i) => { const Icon = SOLUTION_ICONS[i]; return <li key={s.key}><Link href={s.href} className="glow-card group flex h-full flex-col p-6 lg:min-h-[13.5rem]"><span className="flex items-start justify-between"><Icon aria-hidden className="size-9 text-volt" strokeWidth={1.6} /><ArrowRight aria-hidden className="size-5 text-volt transition-transform group-hover:translate-x-1" /></span><span className="mt-5 text-xl leading-tight font-semibold tracking-tight">{s.name}</span><span className="mt-1.5 leading-snug text-soft">{s.text}</span><span className="mt-auto pt-4 text-sm text-muted">{SAY[i]}</span></Link></li>; })}</ul>
+          <ul className="narrow:-mx-2 mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{SOLUTIONS.map((s, i) => { const Icon = SOLUTION_ICONS[i]; return <li key={s.key}><Link href={s.href} className="glow-card group flex h-full flex-col p-6 narrow:p-4 lg:min-h-[13.5rem]"><span className="flex items-start justify-between"><Icon aria-hidden className="size-9 text-volt" strokeWidth={1.6} /><ArrowRight aria-hidden className="size-5 text-volt transition-transform group-hover:translate-x-1" /></span><span className="mt-5 text-xl leading-tight font-semibold tracking-tight">{s.name}</span><span className="mt-1.5 leading-snug text-soft">{s.text}</span><span className="mt-auto pt-4 text-sm text-muted">{SAY[i]}</span></Link></li>; })}</ul>
         </div></section>
 
-        <section className="screen screen-end relative isolate overflow-hidden max-lg:!pb-64">
-          <div className="relative py-14 lg:py-24">
-            <div aria-hidden className="absolute inset-x-0 -inset-y-8 -z-20 lg:[mask-image:linear-gradient(90deg,transparent_33%,#000_56%)]">
+        <section className="screen screen-end screen-band relative isolate overflow-hidden max-lg:!pt-10 max-lg:!pb-12">
+          <div className="relative py-8 sm:py-[5vw]">
+            <div aria-hidden className="absolute inset-x-0 -inset-y-8 -z-20 [mask-image:linear-gradient(90deg,transparent_33%,#000_56%)]">
               <div className="absolute inset-x-0 inset-y-8 bg-[radial-gradient(45%_75%_at_60%_0%,rgb(213_255_54/0.3),transparent),radial-gradient(45%_60%_at_52%_100%,rgb(213_255_54/0.2),transparent),linear-gradient(90deg,transparent,rgb(213_255_54/0.07)_35%,rgb(213_255_54/0.07)_70%,transparent)]" />
               {["top-8", "bottom-8"].map((edge) => <div key={edge} className={`absolute inset-x-0 h-0.5 bg-[linear-gradient(90deg,transparent_12%,var(--color-volt)_45%,#efffa8_60%,var(--color-volt)_72%,transparent_96%)] shadow-[0_0_24px_-4px_#d5ff36] ${edge}`} />)}
             </div>
-            <div className="wrap grid items-center gap-x-10 gap-y-8 text-center lg:grid-cols-[minmax(0,0.42fr)_auto_minmax(0,0.42fr)]">
-              <h2 className="display text-[clamp(1.9rem,2.3vw,3rem)] !leading-[1.2] lg:col-start-2">Turn your ideas, tasks and responsibilities <br className="max-lg:hidden" />into completed work <span className="text-volt">— with SAKSHAM.</span></h2>
-              <div className="lg:justify-self-end"><Link href="/workspace" className="btn btn-main btn-lg whitespace-nowrap">Get started free<ArrowRight className="size-5" /></Link><p className="mt-3 text-soft">No credit card required</p></div>
+            <div className="wrap grid items-center gap-x-4 text-center max-sm:grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,0.42fr)_auto_minmax(0,0.42fr)] lg:gap-x-10">
+              <h2 className="display text-[clamp(1.9rem,2.3vw,3rem)] !leading-[1.2] max-sm:text-[max(0.95rem,2.35vw)] min-[30rem]:max-sm:justify-self-end sm:col-start-2 sm:max-lg:text-[2.35vw]">Turn your ideas, tasks and responsibilities <br className="max-[30rem]:hidden" />into completed work <span className="text-volt">— with SAKSHAM.</span></h2>
+              <div className="sm:justify-self-end"><Link href="/workspace" className="btn btn-main btn-lg whitespace-nowrap max-lg:min-h-11 max-lg:px-3.5 max-lg:text-sm max-md:px-2 max-md:text-[0.8rem]">Get started free<ArrowRight className="size-5 max-lg:size-4 max-md:hidden" /></Link><p className="mt-3 text-soft max-lg:mt-1.5 max-lg:text-xs max-md:mx-auto max-md:max-w-24">No credit card required</p></div>
             </div>
+            {/* Both pictures keep their shape and hang from the band, so the scene is the same at every width. */}
+            <Peak className="absolute bottom-[-2.6vw] left-0 -z-10 aspect-[1.9] w-[39%] max-[30rem]:opacity-70" />
+            <Dunes shape="rise" className="absolute right-0 bottom-[-2.6vw] -z-10 aspect-[1.45] w-[17%] [mask-image:linear-gradient(90deg,transparent,#000_45%)]" />
           </div>
-          <Peak className="absolute bottom-0 left-0 -z-10 h-64 w-full lg:h-[79%] lg:w-[39%]" />
-          <Dunes shape="rise" className="absolute right-0 bottom-0 -z-10 hidden h-[46%] w-[17%] [mask-image:linear-gradient(90deg,transparent,#000_45%)] lg:block" />
         </section>
       </main>
       <SiteFooter />

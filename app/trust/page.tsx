@@ -32,7 +32,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="screen"><div className="wrap grid items-center gap-x-14 gap-y-12 max-lg:pt-14 lg:grid-cols-12">
+        <section className="screen screen-hero"><div className="wrap grid items-center gap-x-14 gap-y-12 max-lg:pt-14 lg:grid-cols-12">
           <div className="lg:col-span-5"><h1 className="h0 lg:text-[5.4rem]">Nothing happens until you say yes.</h1>
           <p className="mt-8 max-w-2xl text-xl text-soft">Control is not a setting here. It is how the product is built. Press Approve and watch what changes, and what does not.</p></div>
           <div className="lg:col-span-7"><ApproveDemo /></div>

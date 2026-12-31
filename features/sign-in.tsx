@@ -29,7 +29,7 @@ export function SignIn() {
     </label>
   );
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
+    <main className="sign-in grid min-h-dvh lg:grid-cols-2">
       {/* "Say it", in the languages SAKSHAM hears */}
       <div className="hidden flex-col justify-between gap-12 overflow-hidden bg-volt p-12 text-obsidian lg:flex">
         <Mark className="size-14" />

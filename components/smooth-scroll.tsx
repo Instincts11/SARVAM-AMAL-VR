@@ -49,7 +49,8 @@ export function SmoothScroll() {
       if (next < 1) return;
       // A screen with an open answer can be taller than the window. Let it be read to its end.
       if (goal + window.innerHeight <= tops[next] - 2) return;
-      goal = goal > start ? tops[next] : tops[next - 1];
+      // The last part can be shorter than the window, so its top may be further than the page can go.
+      goal = Math.min(document.documentElement.scrollHeight - window.innerHeight, goal > start ? tops[next] : tops[next - 1]);
     };
     const wheel = (e: WheelEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.shiftKey || calm.matches || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || scrollsInside(e.target, e.deltaY)) return;

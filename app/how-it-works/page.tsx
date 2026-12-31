@@ -37,7 +37,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="screen"><div className="wrap max-lg:pt-14">
+        <section className="screen screen-hero"><div className="wrap max-lg:pt-14">
           <div className="mb-14 grid items-end gap-x-12 gap-y-8 lg:mb-8 lg:grid-cols-12"><h1 className="h0 lg:col-span-7">Try to fool it.</h1><p className="text-xl text-soft lg:col-span-5 lg:text-lg">Language models are good at understanding people and poor at admitting what they do not know. So SAKSHAM lets the model read, and lets ordinary code decide what counts as a fact.</p></div>
           <ProofLab />
           <p className="mt-5 max-w-4xl text-muted">This is a small version of the check, running in your browser. The real one also reads number words, lakhs and crores, and the numerals of every script. Neither contains any AI, so there is nothing to talk round.</p>
@@ -67,7 +67,7 @@ export default function Page() {
 
         <section id="sarvam" className="screen"><div className="wrap">
           <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-12"><h2 className="hx lg:col-span-7">Ten Sarvam products, each with a real job</h2><p className="text-lg text-dim lg:col-span-5">The bar on each card shows which of the six stages it works in, from Ask to Verify. In the app you can see how many requests each one handled for you.</p></div>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-5">{ALWAYS.map((p) => (
+          <ul className="narrow:-mx-2 mt-10 grid gap-3 sm:grid-cols-2 lg:mt-7 lg:grid-cols-5">{ALWAYS.map((p) => (
             <li key={p.name} className="flex flex-col rounded-xl border border-rule bg-card p-4"><h3 className="text-lg leading-tight font-semibold tracking-tight">{p.name}</h3><p className="mt-1.5 mb-3 text-[0.9rem] leading-snug text-dim">{p.text}</p>
               <span aria-hidden className="mt-auto grid grid-cols-6 gap-1">{STAGES.map((s, i) => <span key={s.name} className={`h-1.5 rounded-full ${WHERE[p.name].includes(i) ? "bg-volt" : "bg-line"}`} />)}</span><p className="mt-2 text-sm font-semibold text-hi">{WHERE[p.name].map((i) => STAGES[i].name).join(", ")}</p></li>
           ))}</ul>
