@@ -10,7 +10,7 @@ import { Conversations } from "@/components/conversations";
 import { useToast } from "@/components/providers";
 import { Dialog, isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
 import { Ledger, MicButton, PlanCard, QuestionForm, ResultCard, SpeakButton, StepList } from "@/components/work";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { jobOf } from "@/lib/content";
 import { useMe, useT } from "@/lib/hooks";
 import { LANGUAGES } from "@/lib/languages";
@@ -18,7 +18,7 @@ import { useLive } from "@/lib/live";
 import type { Conversation, Execution, Message } from "@/lib/types";
 
 type Started = { conversation_id: string; execution_id: string };
-type UploadInfo = { id: string; filename: string; status: "processing" | "ready" | "failed"; error: string | null };
+type UploadInfo = { id: string; filename: string; status: "processing" | "ready" | "failed"; error: string | null; private?: string[] };
 const EXAMPLES = [
   "എനിക്ക് ഫുൾ സ്റ്റാക്ക് ഡെവലപ്‌മെന്റ് പഠിക്കാൻ ഒരു സ്റ്റഡി പ്ലാൻ വേണം",
   "Make a quotation for twenty office chairs",
@@ -26,7 +26,7 @@ const EXAMPLES = [
 ];
 const QUICK = [["study_plan", "Study plan"], ["quotation", "Quotation"], ["proposal", "Client proposal"], ["meeting_summary", "Meeting summary"], ["lesson_plan", "Lesson plan"], ["message_draft", "Message or email"]];
 
-function Composer({ conversationId, initial, language, onStarted }: { conversationId?: string; initial: string; language: string; onStarted: (s: Started) => void }) {
+function Composer({ conversationId, initial, language, wantsFile, onStarted }: { conversationId?: string; initial: string; language: string; wantsFile: boolean; onStarted: (s: Started) => void }) {
   const t = useT();
   const toast = useToast();
   const [text, setText] = useState(initial);
@@ -44,8 +44,8 @@ function Composer({ conversationId, initial, language, onStarted }: { conversati
     if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 220)}px`; }
   }, [text]);
   const send = useMutation({
-    mutationFn: (body: string) => api.post<Started>("/instructions", {
-      text: body, conversation_id: conversationId, upload_id: attached?.status === "ready" ? attached.id : undefined,
+    mutationFn: ({ body, hide }: { body: string; hide?: "hide" | "send" }) => api.post<Started>("/instructions", {
+      text: body, private: hide ?? "ask", conversation_id: conversationId, upload_id: attached?.status === "ready" ? attached.id : undefined,
       language: heard === "auto" ? undefined : heard,
     }),
     onSuccess: (s) => { setText(""); setUpload(null); onStarted(s); },
@@ -57,13 +57,22 @@ function Composer({ conversationId, initial, language, onStarted }: { conversati
     form.append("language", heard === "auto" ? language : heard);
     try { setUpload(await api.post<UploadInfo>("/uploads", form)); } catch (e) { toast((e as Error).message, true); }
   };
-  const submit = () => { if (text.trim() && !send.isPending && attached?.status !== "processing") send.mutate(text.trim()); };
+  const submit = () => { if (text.trim() && !send.isPending && attached?.status !== "processing") send.mutate({ body: text.trim() }); };
+  const found = send.error instanceof ApiError ? send.error.found : [];
   return (
     <form className="rounded-2xl border border-edge bg-card p-2 transition-colors focus-within:border-volt" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      {wantsFile && !attached && <button type="button" className="mb-2 flex min-h-14 w-full items-center justify-center gap-3 rounded-lg border-2 border-dashed border-volt/60 px-4 font-semibold hover:bg-lift" onClick={() => file.current?.click()}><Paperclip className="size-5" />{t("Choose a PDF, photo or text file")}</button>}
+      {found.length > 0 && (
+        <div role="alert" className="mb-2 rounded-lg border border-warn/60 bg-lift p-4">
+          <p className="font-semibold">{(send.error as ApiError).message}</p>
+          <p className="mb-3 text-sm text-muted">{t("Nothing has been sent. SAKSHAM does not need this number.")}</p>
+          <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-main" onClick={() => send.mutate({ body: text.trim(), hide: "hide" })}>{t("Hide it and send")}</button><button type="button" className="btn btn-quiet" onClick={() => send.mutate({ body: text.trim(), hide: "send" })}>{t("Send as it is")}</button><button type="button" className="btn text-muted hover:text-chalk" onClick={() => { send.reset(); area.current?.focus(); }}>{t("Edit")}</button></div>
+        </div>
+      )}
       {attached && (
         <p className="mb-2 flex items-center gap-2 rounded-lg bg-lift px-3 text-sm">
           {attached.status === "processing" ? <LoaderCircle className="size-4 animate-spin" /> : <FileText className="size-4" />}
-          <span className="min-w-0 flex-1 truncate">{attached.filename}: {attached.status === "processing" ? "reading with Document AI" : attached.status === "ready" ? "ready to use" : attached.error}</span>
+          <span className="min-w-0 flex-1 truncate">{attached.filename}: {attached.status === "processing" ? "reading with Document AI" : attached.status === "ready" ? (attached.private?.length ? `ready to use. It contains what looks like a ${attached.private.join(" and a ")}` : "ready to use") : attached.error}</span>
           <button type="button" className="icon-btn" aria-label="Remove document" onClick={() => setUpload(null)}><X className="size-4" /></button>
         </p>
       )}
@@ -181,7 +190,7 @@ export function Workspace() {
   };
   const template = useMutation({ mutationFn: (key: string) => api.post<Started>("/instructions", { template: key, language: me?.response_language }), onSuccess: started });
   if (!me) return null;
-  const composer = <Composer key={`${id}-${draft.n}-${q}`} conversationId={id} initial={draft.text ?? q} language={me.response_language} onStarted={started} />;
+  const composer = <Composer key={`${id}-${draft.n}-${q}`} conversationId={id} initial={draft.text ?? q} language={me.response_language} wantsFile={!id && params.get("attach") === "1"} onStarted={started} />;
 
   return (
     <div className="grid lg:h-[calc(100dvh-3.8125rem)] md:-mb-8 xl:grid-cols-[minmax(0,1fr)_21rem]">

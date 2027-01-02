@@ -31,7 +31,9 @@ def receipt(db, ex: Execution) -> dict:
         "started_at": ex.started_at, "completed_at": ex.completed_at,
         "facts": {k: {"value": v["value"], "source": v["source"], "your_words": v.get("evidence", "")}
                   for k, v in ex.ledger.items()},
-        "approvals": [{"at": a.approved_at, "plan_version": a.plan_snapshot.get("version")} for a in approvals],
+        "approvals": [{"at": a.approved_at, "plan_version": a.plan_snapshot.get("version"),
+                       "accepted_warnings": a.plan_snapshot.get("accepted", [])} for a in approvals],
+        "compliance": ex.understanding.get("compliance", []),
         "steps": [{"step": s.description, "tool": s.tool_name, "status": s.status, "attempts": s.attempts,
                    "checks": s.checks} for s in ex.steps],
         "files": [{"name": f.filename, "bytes": f.size, "sha256": f.sha256} for f in files],

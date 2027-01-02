@@ -39,6 +39,7 @@ The free plan sleeps when nobody visits, and the first visit after that is slow.
 | `VOICE_NOTES_PER_USER_DAILY` | API | No | Default 3 |
 | `RESEARCH_TOTAL_DAILY` | API | No | Default 300 |
 | `SARVAM_VOICE_API_KEY`, `SARVAM_VOICE_ORG_ID`, `SARVAM_VOICE_WORKSPACE_ID`, `SARVAM_VOICE_APP_ID` | API | No | All four switch on live talks. See [SARVAM.md](SARVAM.md#switch-on-voice-agents). |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `GRIEVANCE_NAME`, `GRIEVANCE_EMAIL`, `SARVAM_RETENTION_DAYS` | API | Before real use | Shown in the privacy notice. See [COMPLIANCE.md](COMPLIANCE.md). |
 | `METRICS_TOKEN` | API | No | Lets a monitor read `/api/metrics`. More limits are in [ENGINEERING.md](ENGINEERING.md). |
 | `BACKEND_URL` | Website | In production | Address of the API |
 

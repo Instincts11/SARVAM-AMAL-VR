@@ -2,7 +2,8 @@ export type Status =
   | "understanding" | "needs_clarification" | "awaiting_approval" | "executing" | "verifying"
   | "completed" | "failed" | "cancelled";
 
-export type Item = { name: string; quantity: string | null; unit_price: string | null };
+export type Item = { name: string; quantity: string | null; unit_price: string | null; hsn?: string };
+export type Finding = { key: string; level: "must" | "check" | "ok"; title: string; text: string; link: string; accepted?: boolean };
 export type Value = string | string[] | Item[] | null;
 export type Option = { value: string; label: string };
 export type Kind = "text" | "longtext" | "number" | "money" | "date" | "datetime" | "choice" | "list" | "items";
@@ -49,8 +50,10 @@ export type Execution = Brief & {
     judgement?: { fulfils?: number; invented?: number; unavailable?: string };
   };
   plan_version: string | null;
+  compliance: Finding[];
   preview: {
     lines: (Item & { amount: string })[]; subtotal: string; gst: string; gst_rate: string; delivery: string; total: string;
+    taxes: { name: string; rate: string; amount: string }[]; tax_delivery: boolean;
   } | null;
 };
 export type Event = {
@@ -83,6 +86,7 @@ export type Research = StudioJob<{ question: string; language: string }, {
 export type Me = {
   id: string; email: string | null; is_guest: boolean; name: string; profession: string; organisation: string;
   work_description: string; preferred_language: string; response_language: string; timezone: string;
+  gstin: string; address: string; consent: { active: boolean; version: string | null; current: string; at: string | null };
   onboarded: boolean; sarvam_connected: boolean; voice_agent: boolean;
   preferences: {
     work_start: string; work_end: string; interaction_mode: string; output_style: string; speaking_style: string; voice_pace: number; common_tasks: string[];

@@ -20,7 +20,7 @@ HEAD = {"x-saksham": "1"}
 
 async def person(until: float, times: list[float], codes: Counter) -> None:
     async with httpx.AsyncClient(base_url=BASE, headers=HEAD, timeout=30) as c:
-        await c.post("/api/auth/guest")
+        await c.post("/api/auth/guest", json={"agreed": True})
         n = 0
         while time.perf_counter() < until:
             n += 1
@@ -44,7 +44,7 @@ async def stage(people: int, seconds: float) -> None:
 
 async def spike(count: int) -> None:
     async with httpx.AsyncClient(base_url=BASE, headers=HEAD, timeout=60, limits=httpx.Limits(max_connections=count)) as c:
-        await c.post("/api/auth/guest")
+        await c.post("/api/auth/guest", json={"agreed": True})
         got = await asyncio.gather(*(c.get("/api/overview") for _ in range(count)), return_exceptions=True)
         codes = Counter(r.status_code if isinstance(r, httpx.Response) else type(r).__name__ for r in got)
         after = await c.get("/api/ready")

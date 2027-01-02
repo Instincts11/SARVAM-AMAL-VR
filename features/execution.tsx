@@ -3,10 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 import { Saathi } from "@/components/brand";
-import { isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
+import { Findings } from "@/components/compliance";
+import { Confirm, isBusy, LoadError, Skeleton, StatusText } from "@/components/ui";
 import { DocumentPreview, Files, Ledger, PlanCard, QuestionForm, StepIcon, Verification } from "@/components/work";
 import { api } from "@/lib/api";
 import { clock, when } from "@/lib/format";
@@ -42,6 +43,9 @@ export function ExecutionPage() {
   const refresh = useCallback(() => void cache.invalidateQueries({ queryKey: ["execution", id] }), [cache, id]);
   useLive(id, !!ex && isBusy(ex.status), refresh);
   const act = useMutation({ mutationFn: (what: string) => api.post(`/executions/${id}/${what}`), onSettled: refresh });
+  const router = useRouter();
+  const [doomed, setDoomed] = useState(false);
+  const remove = useMutation({ mutationFn: () => api.delete(`/executions/${id}`), onSuccess: () => { router.replace("/activity"); void cache.invalidateQueries({ predicate: (q) => q.queryKey[1] !== id }); } });
   if (error) return <div className="mx-auto max-w-2xl p-8"><LoadError error={error} retry={() => void refetch()} /></div>;
   if (!ex) return <div className="mx-auto max-w-5xl p-8"><Skeleton rows={6} /></div>;
   const v = ex.verification;
@@ -55,6 +59,7 @@ export function ExecutionPage() {
           {ex.conversation_id && <Link className="btn btn-quiet" href={`/workspace?c=${ex.conversation_id}`}>Open conversation</Link>}
           {ex.status === "failed" && <button className="btn btn-main" onClick={() => act.mutate("retry")} disabled={act.isPending}>Try again</button>}
           {open && <button className="btn btn-quiet" onClick={() => act.mutate("cancel")} disabled={act.isPending}>Cancel</button>}
+          {!isBusy(ex.status) && <button className="btn btn-bad" onClick={() => setDoomed(true)} disabled={remove.isPending}>Delete</button>}
         </div>
       </header>
       <Lifecycle ex={ex} />
@@ -85,6 +90,7 @@ export function ExecutionPage() {
               {(v.assumptions?.length || v.skipped?.length) ? <div className="mt-4 text-muted">{!!v.assumptions?.length && <p>Based on assumptions you approved: {ex.facts.filter((f) => v.assumptions?.includes(f.key)).map((f) => f.label.toLowerCase()).join(", ")}.</p>}{!!v.skipped?.length && <p>Not done, because you left it out: {v.skipped.join(", ")}.</p>}</div> : null}
             </section>
           )}
+          {ex.compliance.length > 0 && ex.status !== "awaiting_approval" && <section><h2 className="h2 mb-3">Privacy and compliance, when you approved</h2><Findings items={ex.compliance} /></section>}
           {ex.files.length > 0 && <section><h2 className="h2 mb-3">Files</h2><Files files={ex.files} /></section>}
           {ex.result.document && <DocumentPreview doc={ex.result.document} />}
         </div>
@@ -98,6 +104,7 @@ export function ExecutionPage() {
           </section>
         </div>
       </div>
+      <Confirm open={doomed} onClose={() => setDoomed(false)} title="Delete this piece of work?" body="The request, its details, files, reminders and record are removed for good. Tasks already on your list and the conversation stay." action="Delete" onConfirm={() => remove.mutate()} />
     </div>
   );
 }

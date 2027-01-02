@@ -21,13 +21,27 @@ def rupees(value: Decimal | str) -> str:
     return "₹" + ",".join([*groups, tail]) + "." + paise
 
 
-def price(items: list[dict], gst_rate: str, delivery: str) -> dict:
+def price(items: list[dict], gst_rate: str, delivery: str, tax_delivery: bool = False, split: str = "") -> dict:
+    """`split` is "intra" for CGST and SGST in equal halves, "inter" for IGST, or "" for one GST line."""
     lines = [{**i, "amount": str(money(Decimal(i["quantity"]) * Decimal(i["unit_price"])))} for i in items]
     subtotal = sum((Decimal(x["amount"]) for x in lines), Decimal(0))
-    gst = money(subtotal * Decimal(gst_rate) / 100)
     fee = money(Decimal(delivery or "0"))
+    taxable = subtotal + (fee if tax_delivery else 0)
+    gst = 2 * money(taxable * Decimal(gst_rate) / 200) if split == "intra" else money(taxable * Decimal(gst_rate) / 100)
     return {"lines": lines, "subtotal": str(money(subtotal)), "gst_rate": gst_rate, "gst": str(gst),
-            "delivery": str(fee), "total": str(money(subtotal + gst + fee))}
+            "delivery": str(fee), "total": str(money(subtotal + gst + fee)), "taxable": str(money(taxable)),
+            "tax_delivery": tax_delivery, "split": split}
+
+
+def tax_lines(totals: dict) -> list[tuple[str, str, str]]:
+    """Name, rate and amount of each tax shown on the document."""
+    rate, gst = Decimal(totals["gst_rate"]), totals["gst"]
+    if not rate or not totals.get("split"):
+        return [("GST", totals["gst_rate"], gst)]
+    if totals["split"] == "inter":
+        return [("IGST", totals["gst_rate"], gst)]
+    half = format((rate / 2).normalize(), "f")
+    return [(name, half, str(money(Decimal(gst) / 2))) for name in ("CGST", "SGST/UTGST")]
 
 
 def _open(day: date, days_off: str) -> bool:

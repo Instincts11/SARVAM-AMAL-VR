@@ -5,14 +5,15 @@ import json
 import secrets
 import time
 import uuid
+from datetime import date as calendar_date
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -29,7 +30,7 @@ from ..models import (
     SarvamCache, Task, now,
 )
 from ..workers.scheduler import last_tick, next_occurrence, run_automation
-from .common import dump, execution_brief, file_out, own
+from .common import Body, dump, execution_brief, file_out, own
 
 router = APIRouter(prefix="/api", tags=["work"])
 
@@ -42,23 +43,36 @@ def task_out(t: Task) -> dict:
 # ---- tasks ----------------------------------------------------------------------------------------------
 
 
-class TaskIn(BaseModel):
-    title: str = Field(min_length=1, max_length=300)
+def Text(most: int):
+    """Text that has to say something: spaces alone do not count."""
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=most)]
+
+
+def _sensible(value: datetime | None) -> datetime | None:
+    if value and not 2000 <= value.year <= 2100:
+        raise ValueError("Choose a date between 2000 and 2100.")
+    return value
+
+
+class TaskIn(Body):
+    title: Text(300)
     description: str = Field("", max_length=4000)
     category: str = Field("general", max_length=40)
     priority: Literal["low", "medium", "high"] = "medium"
     status: Literal["todo", "in_progress", "done"] = "todo"
     due_at: datetime | None = None
     parent_id: uuid.UUID | None = None
+    _due = field_validator("due_at")(_sensible)
 
 
-class TaskPatch(BaseModel):
-    title: str | None = Field(None, min_length=1, max_length=300)
+class TaskPatch(Body):
+    title: Text(300) | None = None
     description: str | None = Field(None, max_length=4000)
     category: str | None = Field(None, max_length=40)
     priority: Literal["low", "medium", "high"] | None = None
     status: Literal["todo", "in_progress", "done"] | None = None
     due_at: datetime | None = None
+    _due = field_validator("due_at")(_sensible)
 
 
 def _aware(value: datetime | None, user) -> datetime | None:
@@ -195,7 +209,7 @@ def interface_text(code: str, user: CurrentUser, response: Response, db: Db):
 # ---- automations ---------------------------------------------------------------------------------------------
 
 
-class Trigger(BaseModel):
+class Trigger(Body):
     type: Literal["daily", "weekly", "once", "task_done"]
     time: str = Field("09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     weekday: int = Field(0, ge=0, le=6)
@@ -206,15 +220,20 @@ class Trigger(BaseModel):
     def needs_date(self):
         if self.type == "once" and not self.date:
             raise ValueError("Choose a date")
+        if self.date:
+            try:
+                calendar_date.fromisoformat(self.date)
+            except ValueError:
+                raise ValueError("That date does not exist") from None
         return self
 
 
-class Condition(BaseModel):
+class Condition(Body):
     type: Literal["always", "open_tasks_at_least", "overdue_at_least"] = "always"
     count: int = Field(1, ge=1, le=1000)
 
 
-class Action(BaseModel):
+class Action(Body):
     type: Literal["create_task", "reminder", "activity_report"]
     title: str = Field("", max_length=200)
 
@@ -225,8 +244,8 @@ class Action(BaseModel):
         return self
 
 
-class AutomationIn(BaseModel):
-    name: str = Field(min_length=1, max_length=160)
+class AutomationIn(Body):
+    name: Text(160)
     trigger: Trigger
     condition: Condition = Condition()
     action: Action
@@ -259,7 +278,7 @@ def create_automation(body: AutomationIn, user: CurrentUser, db: Db):
     return automation_out(db, a)
 
 
-class Toggle(BaseModel):
+class Toggle(Body):
     enabled: bool
 
 
@@ -297,7 +316,7 @@ def delete_automation(aid: uuid.UUID, user: CurrentUser, db: Db):
 
 @router.get("/activity")
 def activity(user: CurrentUser, db: Db, status: str = "", tool: str = "", days: int = 0, before: int = 0,
-             limit: int = 50):
+             limit: Annotated[int, Query(ge=1)] = 50):
     q = select(ActivityLog).where(ActivityLog.user_id == user.id)
     if status:
         q = q.where(ActivityLog.status == status)

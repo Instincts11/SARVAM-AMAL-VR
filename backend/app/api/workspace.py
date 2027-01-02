@@ -1,27 +1,29 @@
 """Conversations, executions, voice, uploads and live progress."""
 
 import asyncio
+import codecs
 import json
 import re
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Form, Header, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select, update
 
 from ..ai.understanding import known_language
+from ..compliance import hide_numbers, private_numbers, tidy
 from ..core.config import get_settings
 from ..core.db import SessionLocal
-from ..core.security import CurrentUser, Db, limiter
+from ..core.security import AgreedUser, CurrentUser, Db, limiter
 from ..execution import engine
 from ..execution.activity import record
 from ..execution.receipt import receipt
 from ..execution.workflows import WORKFLOWS
 from ..integrations.sarvam import CallContext, SarvamError, sarvam
-from ..models import ActivityLog, Conversation, Execution, GeneratedFile, Message, Upload, now
-from .common import dump, execution_brief, execution_out, file_out, own
+from ..models import ActivityLog, Conversation, Execution, GeneratedFile, IntegrationEvent, Message, Upload, now
+from .common import Body, dump, execution_brief, execution_out, file_out, own
 
 router = APIRouter(prefix="/api", tags=["workspace"])
 
@@ -74,7 +76,7 @@ def conversation(cid: uuid.UUID, user: CurrentUser, db: Db):
         "messages": [message_out(m) for m in messages], "executions": [execution_out(db, e) for e in executions]}
 
 
-class ConversationUpdate(BaseModel):
+class ConversationUpdate(Body):
     title: str | None = Field(None, min_length=1, max_length=200)
     saved: bool | None = None
 
@@ -94,16 +96,18 @@ def delete_conversation(cid: uuid.UUID, user: CurrentUser, db: Db):
     db.commit()
 
 
-class Instruction(BaseModel):
+class Instruction(Body):
     text: str = Field("", max_length=8000)
     conversation_id: uuid.UUID | None = None
     template: str | None = None
     upload_id: uuid.UUID | None = None
     language: str | None = None
+    # What to do with an Aadhaar, PAN or card number: ask the person, hide all but the end of it, or send it.
+    private: Literal["ask", "hide", "send"] = "ask"
 
 
 @router.post("/instructions", status_code=202)
-def instruct(body: Instruction, user: CurrentUser, db: Db):
+def instruct(body: Instruction, user: AgreedUser, db: Db):
     """Start a task, or add details to the one that is waiting."""
     limiter.check(f"instruct:{user.id}", 30, 300)
     text = body.text.strip()
@@ -111,6 +115,12 @@ def instruct(body: Instruction, user: CurrentUser, db: Db):
         raise HTTPException(404, "Unknown template.")
     if not text and not body.template:
         raise HTTPException(422, "Tell me what you need.")
+    if found := private_numbers(text):
+        if body.private == "ask":  # nothing has been saved or sent yet
+            raise HTTPException(409, {"code": "private", "private": found,
+                                      "message": f"This looks like it contains a {' and a '.join(found)}."})
+        if body.private == "hide":
+            text = hide_numbers(text)
     try:
         engine.check_capacity(db, user.id)
     except engine.Overloaded as exc:
@@ -145,7 +155,7 @@ def instruct(body: Instruction, user: CurrentUser, db: Db):
     db.flush()
     if body.template and conv.title == "New conversation":
         conv.title = ex.title
-    record(db, user.id, "instructed", "You asked: " + (text[:120] or ex.title), execution=ex)
+    record(db, user.id, "instructed", "You gave a new instruction" if text else f"You started: {ex.title}", execution=ex)
     db.commit()
     if text:
         engine.submit(engine.understand_job, ex.id, text)
@@ -158,7 +168,7 @@ def instruct(body: Instruction, user: CurrentUser, db: Db):
 
 
 @router.get("/executions")
-def executions(user: CurrentUser, db: Db, active: bool = False, limit: int = 30):
+def executions(user: CurrentUser, db: Db, active: bool = False, limit: Annotated[int, Query(ge=1)] = 30):
     q = select(Execution).where(Execution.user_id == user.id, Execution.workflow != "none")
     if active:
         q = q.where(Execution.status.in_((*engine.ACTIVE, "failed")))
@@ -169,8 +179,6 @@ def executions(user: CurrentUser, db: Db, active: bool = False, limit: int = 30)
 def execution(eid: uuid.UUID, user: CurrentUser, db: Db):
     ex = own(db, Execution, eid, user)
     events = db.scalars(select(ActivityLog).where(ActivityLog.execution_id == eid).order_by(ActivityLog.id)).all()
-    from ..models import IntegrationEvent
-
     calls = db.scalars(select(IntegrationEvent).where(IntegrationEvent.execution_id == eid)
                        .order_by(IntegrationEvent.created_at)).all()
     return execution_out(db, ex) | {
@@ -179,7 +187,7 @@ def execution(eid: uuid.UUID, user: CurrentUser, db: Db):
                               "created_at") for c in calls]}
 
 
-class Answers(BaseModel):
+class Answers(Body):
     values: dict[str, Any] = Field(max_length=20)
 
 
@@ -201,27 +209,28 @@ def execution_receipt(eid: uuid.UUID, user: CurrentUser, db: Db):
 
 
 @router.post("/executions/{eid}/answers")
-def answers(eid: uuid.UUID, body: Answers, user: CurrentUser, db: Db):
+def answers(eid: uuid.UUID, body: Answers, user: AgreedUser, db: Db):
     ex = own(db, Execution, eid, user)
     if errors := _act(engine.answer, db, ex, user, body.values):
         raise HTTPException(422, {"message": "Check the highlighted answers.", "fields": errors})
     return execution_out(db, ex)
 
 
-class ApproveBody(BaseModel):
+class ApproveBody(Body):
     skip: list[str] = Field([], max_length=20)
     version: str | None = Field(None, max_length=16)
+    accept: list[str] = Field([], max_length=20)
 
 
 @router.post("/executions/{eid}/approve", status_code=202)
-def approve(eid: uuid.UUID, body: ApproveBody, user: CurrentUser, db: Db):
+def approve(eid: uuid.UUID, body: ApproveBody, user: AgreedUser, db: Db):
     ex = own(db, Execution, eid, user)
-    _act(engine.approve, db, ex, body.skip, body.version)
+    _act(engine.approve, db, ex, body.skip, body.version, body.accept)
     return {"status": "executing"}
 
 
 @router.post("/executions/{eid}/retry", status_code=202)
-def retry(eid: uuid.UUID, user: CurrentUser, db: Db):
+def retry(eid: uuid.UUID, user: AgreedUser, db: Db):
     _act(engine.retry, db, own(db, Execution, eid, user))
     return {"status": "retrying"}
 
@@ -232,7 +241,20 @@ def cancel(eid: uuid.UUID, user: CurrentUser, db: Db):
     return {"status": "cancelled"}
 
 
-class SuggestBody(BaseModel):
+@router.delete("/executions/{eid}", status_code=204)
+def delete_execution(eid: uuid.UUID, user: CurrentUser, db: Db):
+    """Removes the request, its details, files, reminders and record. Tasks already on the list stay."""
+    ex = own(db, Execution, eid, user)
+    if ex.status in engine.BUSY:
+        raise HTTPException(409, "This task is still running. Cancel it first.")
+    # The bare count of Sarvam requests stays, so that deleting work does not reset the limits.
+    db.execute(update(IntegrationEvent).where(IntegrationEvent.execution_id == eid).values(execution_id=None))
+    db.delete(ex)
+    record(db, user.id, "work_deleted", "You deleted a piece of work and its files")
+    db.commit()
+
+
+class SuggestBody(Body):
     key: str
     goal: str = Field("", max_length=300)
 
@@ -242,7 +264,7 @@ class Suggestions(BaseModel):
 
 
 @router.post("/executions/{eid}/suggest")
-def suggest(eid: uuid.UUID, body: SuggestBody, user: CurrentUser, db: Db):
+def suggest(eid: uuid.UUID, body: SuggestBody, user: AgreedUser, db: Db):
     """Only when the user asks for ideas. They are shown for editing and never saved on their own."""
     ex = own(db, Execution, eid, user)
     f = WORKFLOWS[ex.workflow].field(body.key) if ex.workflow in WORKFLOWS else None
@@ -318,7 +340,7 @@ def _audio(file: UploadFile) -> tuple[bytes, str]:
 
 
 @router.post("/voice/transcribe")
-def transcribe(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()],
+def transcribe(user: AgreedUser, db: Db, file: Annotated[UploadFile, File()],
                language: Annotated[str, Form()] = "unknown", mode: Annotated[str, Form()] = "instruction"):
     """`instruction` uses Saaras word for word. `notes` uses Dictate, which tidies long speech."""
     limiter.check(f"voice:{user.id}", 40, 600)
@@ -331,13 +353,13 @@ def transcribe(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()],
     return {"text": heard.text, "language": known_language(heard.language), "confidence": heard.confidence}
 
 
-class SpeakBody(BaseModel):
+class SpeakBody(Body):
     text: str = Field(min_length=1, max_length=2400)
     language: str = "en-IN"
 
 
 @router.post("/voice/speak")
-def speak(body: SpeakBody, user: CurrentUser, db: Db):
+def speak(body: SpeakBody, user: AgreedUser, db: Db):
     limiter.check(f"speak:{user.id}", 40, 600)
     pace = user.preferences.voice_pace
     db.close()
@@ -350,7 +372,7 @@ SIGNATURES = {"application/pdf": (b"%PDF",), "image/png": (b"\x89PNG",), "image/
 
 
 @router.post("/uploads", status_code=202)
-def upload(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()], language: Annotated[str, Form()] = "en-IN"):
+def upload(user: AgreedUser, db: Db, file: Annotated[UploadFile, File()], language: Annotated[str, Form()] = "en-IN"):
     limiter.check(f"upload:{user.id}", 10, 3600)
     mime = file.content_type or ""
     if mime not in SIGNATURES and mime != "text/plain":
@@ -363,21 +385,30 @@ def upload(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()], langu
         raise HTTPException(415, "The file's contents do not match its type.")
     up = Upload(user_id=user.id, filename=(file.filename or "document")[-200:])
     if mime == "text/plain":
-        up.text, up.status = data.decode("utf-8", "replace")[:40000], "ready"
+        up.text, up.status = _decode(data)[:40000], "ready"
+        if not up.text.strip():
+            raise HTTPException(422, "There is no text in this file.")
     elif not sarvam.configured:
         sarvam.client  # raises the "not connected" message
     db.add(up)
     db.commit()
     if up.status != "ready":
         engine.pool.submit(_read_upload, up.id, user.id, data, mime, known_language(language))
-    return dump(up, "id", "filename", "status", "error")
+    return dump(up, "id", "filename", "status", "error") | {"private": private_numbers(up.text or "")}
+
+
+def _decode(data: bytes) -> str:
+    """Windows Notepad can save UTF-16, and puts a mark at the start that says so."""
+    wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    return tidy(data.decode("utf-16" if wide else "utf-8-sig", "replace"))
 
 
 def _read_upload(upload_id, user_id, data: bytes, mime: str, language: str) -> None:
     name = "document" + {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg"}[mime]
     try:
-        change = {"text": sarvam.read_document(CallContext(user_id), name, data, mime, language)[:40000],
-                  "status": "ready"}
+        text = tidy(sarvam.read_document(CallContext(user_id), name, data, mime, language))[:40000]
+        change = {"text": text, "status": "ready"} if text.strip() else {
+            "status": "failed", "error": "No text could be found in this file."}
     except SarvamError as exc:
         change = {"status": "failed", "error": exc.message}
     except Exception:
@@ -396,7 +427,7 @@ def uploads(user: CurrentUser, db: Db):
 @router.get("/uploads/{uid}")
 def upload_status(uid: uuid.UUID, user: CurrentUser, db: Db):
     u = own(db, Upload, uid, user)
-    return dump(u, "id", "filename", "status", "error") | {"excerpt": u.text[:600]}
+    return dump(u, "id", "filename", "status", "error") | {"excerpt": u.text[:600], "private": private_numbers(u.text)}
 
 
 @router.delete("/uploads/{uid}", status_code=204)
@@ -406,7 +437,7 @@ def delete_upload(uid: uuid.UUID, user: CurrentUser, db: Db):
 
 
 @router.get("/files")
-def files(user: CurrentUser, db: Db, limit: int = 20):
+def files(user: CurrentUser, db: Db, limit: Annotated[int, Query(ge=1)] = 20):
     rows = db.scalars(select(GeneratedFile).where(GeneratedFile.user_id == user.id)
                       .order_by(GeneratedFile.created_at.desc()).limit(min(limit, 100)))
     return [file_out(f) for f in rows]

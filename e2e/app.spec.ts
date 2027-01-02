@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function enter(page: Page, path = "/workspace") {
   await page.goto(path);
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
 }
@@ -61,7 +62,7 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath("landing.png") });
   await page.screenshot({ path: info.outputPath("landing-full.png"), fullPage: true });
-  for (const path of ["how-it-works", "use-cases", "languages", "trust", "sign-in"]) {
+  for (const path of ["how-it-works", "use-cases", "languages", "trust", "privacy", "terms", "sign-in"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
@@ -71,7 +72,7 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
     await page.screenshot({ path: info.outputPath(`public-${path}.png`), fullPage: true });
   }
   await enter(page, "/dashboard");
-  for (const path of ["dashboard", "workspace", "tasks", "research", "voice", "templates", "automations", "activity", "sarvam", "settings"]) {
+  for (const path of ["dashboard", "workspace", "tasks", "research", "voice", "templates", "automations", "activity", "sarvam", "compliance", "settings"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
@@ -173,6 +174,7 @@ test("the box at the foot of a page opens the workspace with those words", async
   await page.goto("/trust");
   await page.getByLabel("What do you need to get done?").fill("Make a quotation for twenty office chairs");
   await page.getByRole("button", { name: "Start this task" }).click();
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByLabel("Tell me what you need, in any language")).toHaveValue("Make a quotation for twenty office chairs");
@@ -338,6 +340,7 @@ test("links open a page at its top, and the wheel moves the app without a jump",
   await expect(page.getByRole("heading", { name: "Think in yours." })).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole("link", { name: "Get started free" }).first().click();
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   // The public pages scale their text to the window. The app must not inherit that.

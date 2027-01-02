@@ -3,13 +3,24 @@ from datetime import datetime
 from typing import Any, TypeVar
 
 from fastapi import HTTPException
+from pydantic import BaseModel, model_validator
 from sqlalchemy import select
 
+from ..compliance import review, tidy_all
 from ..execution.engine import preview
 from ..execution.receipt import plan_version
-from ..models import Execution, GeneratedFile
+from ..models import Execution, GeneratedFile, User
 
 T = TypeVar("T")
+
+
+class Body(BaseModel):
+    """A request body without the invisible control characters that come with pasted text."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _tidy(cls, data):
+        return tidy_all(data)
 
 
 def own(db, model: type[T], item_id: uuid.UUID, user) -> T:
@@ -44,6 +55,8 @@ def execution_out(db, ex: Execution) -> dict:
     from ..execution.workflows import WORKFLOWS
 
     wf = WORKFLOWS.get(ex.workflow)
+    waiting = ex.status == "awaiting_approval"
+    user = db.get(User, ex.user_id) if waiting else None
     files = db.scalars(select(GeneratedFile).where(GeneratedFile.execution_id == ex.id)).all()
     return execution_brief(ex) | dump(ex, "instruction", "language", "understanding", "questions", "result",
                                       "verification", "started_at") | {
@@ -57,5 +70,6 @@ def execution_out(db, ex: Execution) -> dict:
                        "checks", "error", "attempts", "started_at", "completed_at") for s in ex.steps],
         "files": [file_out(f) for f in files],
         "plan_version": plan_version(ex) if ex.status == "awaiting_approval" else None,
-        "preview": preview(ex) if ex.status == "awaiting_approval" else None,
+        "preview": preview(ex, user) if waiting else None,
+        "compliance": review(db, ex, user) if waiting else ex.understanding.get("compliance", []),
     }

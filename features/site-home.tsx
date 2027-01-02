@@ -46,7 +46,7 @@ const QUICK = [[CirclePlus, "New task"], [Mic, "Voice chat"], [Upload, "Upload d
 function PhoneHome() {
   return (
     <>
-      <p className="mt-4 text-center text-[1.05rem] font-semibold tracking-tight">Good morning, Amal</p>
+      <p className="mt-4 text-center text-[1.05rem] font-semibold tracking-tight">Good morning, Soumalatha</p>
       <p className="mt-0.5 text-center text-[0.7rem] text-soft">What would you like to get done today?</p>
       <Wave className="mx-auto mt-2 h-11 w-32 shrink-0 drop-shadow-[0_0_8px_#d5ff36]" />
       <ul className="mt-3 grid grid-cols-4 gap-1.5">{QUICK.map(([Icon, label], i) => <li key={label} className={`flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border text-center text-[0.58rem] leading-tight font-medium ${i ? "border-line bg-card" : "border-volt/50 bg-lift"}`}><Icon className="size-4 text-volt" />{label}</li>)}</ul>

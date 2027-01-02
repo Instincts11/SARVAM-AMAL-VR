@@ -3,6 +3,8 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly fields: Record<string, string> = {},
+    /** Kinds of identity or card number found in what was typed. */
+    readonly found: string[] = [],
   ) {
     super(message);
   }
@@ -40,7 +42,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     return (type.includes("json") ? await res.json() : await res.blob()) as T;
   }
   const detail = (await res.json().catch(() => null))?.detail;
-  if (detail && typeof detail === "object") throw new ApiError(detail.message, res.status, detail.fields);
+  if (detail && typeof detail === "object") throw new ApiError(detail.message, res.status, detail.fields, detail.private);
   throw new ApiError(detail ?? "The server is not responding. Try again in a moment.", res.status);
 }
 

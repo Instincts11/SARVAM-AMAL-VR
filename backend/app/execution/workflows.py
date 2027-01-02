@@ -1,5 +1,6 @@
 """What SAKSHAM can do, declared as data. Every profession shares the same engine."""
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -7,6 +8,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ..ai.grounding import ascii_digits
+from ..compliance import STATES, gstin, tidy_all
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,9 @@ _priced = (
     Field("gst_rate", "GST", "choice", "Which GST rate applies?", options=GST, minimum=0, maximum=100),
     Field("delivery_charge", "Delivery charge", "money", "Is there a delivery charge?", assumption="0",
           minimum=0, hint="Enter 0 if delivery is free"),
+    Field("delivery_gst", "GST on delivery", "choice", "Is GST charged on delivery too?",
+          options=(("yes", "Yes, at the same rate"), ("no", "No")), assumption="yes",
+          hint="Delivery charged together with the goods is normally taxed with them"),
 )
 _price_steps = (
     Step("totals", "calculate_totals", "Calculate line totals, GST and grand total", "Exact totals in rupees"),
@@ -106,6 +111,11 @@ WORKFLOWS: dict[str, Workflow] = {
             "invoice", "Invoice", "business", "Prepare an invoice with exact totals",
             (Field("invoice_number", "Invoice number", "text", "What is the invoice number?"),
              *_priced,
+             Field("customer_gstin", "Customer GSTIN", "text", "What is the customer's GSTIN, if they have one?",
+                   required=False),
+             Field("customer_address", "Customer address", "text", "What is the customer's address?", required=False),
+             Field("place_of_supply", "Place of supply", "choice", "Which state is this supplied to?", required=False,
+                   options=tuple(STATES.items()), hint="Decides between CGST with SGST, and IGST"),
              Field("due_days", "Payment due in (days)", "number", "In how many days is payment due?",
                    assumption="15", minimum=0, maximum=365)),
             _price_steps, risk="medium",
@@ -236,8 +246,14 @@ def plain(value: Decimal) -> str:
 
 def coerce(f: Field, raw: Any, tz: str = "Asia/Kolkata") -> Any:
     """Turn a form or model value into its stored JSON form, or explain what is wrong."""
+    raw = tidy_all(raw)
     if f.kind == "items":
         return _items(raw)
+    if f.key == "customer_gstin":
+        try:
+            return gstin(str(raw))
+        except ValueError as exc:
+            raise BadValue(str(exc)) from None
     if f.kind == "list":
         parts = raw if isinstance(raw, list) else str(raw).replace("\n", ",").replace("،", ",").split(",")
         values = list(dict.fromkeys(str(p).strip()[:120] for p in parts if str(p).strip()))
@@ -287,6 +303,8 @@ def _items(raw: Any) -> list[dict]:
         raise BadValue("Add at least one item.")
     out = []
     for item in raw[:50]:
+        if not isinstance(item, dict):
+            raise BadValue("Every item needs a name.")
         name = str(item.get("name") or "").strip()[:160]
         if not name:
             raise BadValue("Every item needs a name.")
@@ -300,6 +318,10 @@ def _items(raw: Any) -> list[dict]:
             if amount < 0 or (key == "quantity" and amount == 0) or amount > 10**9:
                 raise BadValue(f"Check the {key.replace('_', ' ')} for {name}.")
             row[key] = plain(amount)
+        if code := re.sub(r"\s", "", ascii_digits(str(item.get("hsn") or ""))):
+            if not re.fullmatch(r"\d{4}|\d{6}|\d{8}", code):
+                raise BadValue(f"The HSN or SAC code for {name} has 4, 6 or 8 digits.")
+            row["hsn"] = code
         out.append(row)
     return out
 

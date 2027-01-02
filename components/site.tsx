@@ -119,7 +119,7 @@ export function SiteFooter() {
       <section aria-label="Languages it speaks" className="col-span-3 lg:col-span-1"><p className="font-semibold">Speaks your language</p>
         <ul className="mt-3 grid grid-cols-3 gap-x-4 lg:mt-2.5">{VOICED.map(([code, name]) => <li key={code} lang={langTag(code)} className="py-1.5 whitespace-nowrap text-muted lg:py-[0.45rem]">{name}</li>)}
           <li><Link href="/languages" className="group inline-flex items-center gap-1.5 py-1.5 font-semibold whitespace-nowrap text-volt lg:py-[0.45rem]">And 12 more<ArrowRight aria-hidden className="size-4 max-[24rem]:hidden transition-transform group-hover:translate-x-1" /></Link></li></ul></section>
-      <p className="text-sm text-muted col-span-3 lg:col-span-5">Built with Sarvam AI for the Year-End Hackathon 2026.</p>
+      <p className="col-span-3 flex flex-wrap gap-x-6 text-sm text-muted lg:col-span-5"><span>Built with Sarvam AI for the Year-End Hackathon 2026.</span><Link href="/privacy" className="hover:text-volt">Privacy notice</Link><Link href="/terms" className="hover:text-volt">Terms of use</Link></p>
     </footer>
   );
 }

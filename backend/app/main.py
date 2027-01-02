@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from .api import auth, studio, work, workspace
+from .api import auth, privacy, studio, work, workspace
 from .core.config import get_settings
 from .core.gateway import Gateway
 from .core.observe import set_up_logging
@@ -51,5 +51,5 @@ async def invalid(_: Request, exc: RequestValidationError):
     return JSONResponse({"detail": {"message": next(iter(fields.values()), "Check your input."), "fields": fields}}, 422)
 
 
-for module in (auth, workspace, work, studio):
+for module in (auth, workspace, work, studio, privacy):
     app.include_router(module.router)

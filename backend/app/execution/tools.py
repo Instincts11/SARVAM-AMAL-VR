@@ -21,6 +21,7 @@ from pypdf import PdfReader
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..compliance import STATES, place_of, seller_of, tax_split
 from ..integrations.sarvam import CallContext, sarvam
 from ..models import Execution, GeneratedFile, Reminder, Task, User, now
 from . import calc, documents, drafting
@@ -74,6 +75,8 @@ class Run:
 LABELS = (
     "Invoice", "Customer", "Date", "Invoice number", "Payment due", "Valid until", "Item", "Quantity", "Unit price",
     "Amount", "Total before GST", "GST", "Delivery", "Grand total", "GST is calculated on the items, not on delivery.",
+    "GST is calculated on the items and on delivery.", "Tax invoice", "Bill of supply", "Taxable value", "Our address", "Our GSTIN",
+    "Customer address", "Customer GSTIN", "Place of supply", "Tax payable on reverse charge", "No", "Authorised signatory",
     "Start date", "Finish by", "Start", "Activity", "Finish", "Done", "Target date", "Daily study hours",
     "Total hours", "Time for each subject", "Subjects", "Hours", "Revision", "Schedule", "Action items", "Weekly goal",
 )
@@ -94,15 +97,23 @@ def check(name: str, passed: bool, detail: str = "") -> dict:
 # ---- calculation and scheduling ---------------------------------------------------------
 
 
+def totals_of(ex: Execution, user: User) -> dict:
+    """The approval screen and the finished file both use this."""
+    f = values(ex.ledger)
+    return calc.price(f["items"], f["gst_rate"], f.get("delivery_charge", "0"), f.get("delivery_gst") == "yes",
+                      tax_split(ex.workflow, f, seller_of(ex, user)))
+
+
 def _totals(r: Run) -> dict:
-    return calc.price(r.facts["items"], r.facts["gst_rate"], r.facts.get("delivery_charge", "0"))
+    return totals_of(r.execution, r.user)
 
 
 def _verify_totals(r: Run, out: dict) -> list[dict]:
     lines = sum(Decimal(i["quantity"]) * Decimal(i["unit_price"]) for i in r.facts["items"])
-    expected = lines * (1 + Decimal(r.facts["gst_rate"]) / 100) + Decimal(r.facts.get("delivery_charge", "0"))
+    tax, fee = 1 + Decimal(r.facts["gst_rate"]) / 100, Decimal(r.facts.get("delivery_charge", "0"))
+    expected = lines * tax + fee * (tax if r.facts.get("delivery_gst") == "yes" else 1)
     # Rounding each line to the paisa can move the sum by at most half a paisa per line, plus GST.
-    slack = Decimal("0.01") * (len(r.facts["items"]) + 1)
+    slack = Decimal("0.01") * (len(r.facts["items"]) + 2)
     return [check("Grand total recalculated a second way", abs(expected - Decimal(out["total"])) <= slack,
                   calc.rupees(out["total"]))]
 
@@ -234,27 +245,50 @@ def compose(r: Run) -> dict:
     """Build the document from stored facts and computed results. Used for files and the on-screen preview."""
     f, L, wf = r.facts, r.label, r.execution.workflow
     today = datetime.now(r.tz).date()
-    sender = r.sender
+    seller = seller_of(r.execution, r.user)
+    sender = seller["name"] if wf == "invoice" else r.sender
     doc: dict = {"title": "", "subtitle": sender, "meta": [], "sections": [], "totals": [], "footer": ""}
     if totals := r.outputs.get("totals"):
-        doc["title"] = L("Invoice" if wf == "invoice" else "Quotation")
+        taxed = Decimal(totals["gst_rate"]) > 0
+        formal = wf == "invoice" and bool(seller["gstin"])
+        doc["title"] = L(("Tax invoice" if taxed else "Bill of supply") if formal else
+                         "Invoice" if wf == "invoice" else "Quotation")
         doc["meta"] = [[L("Customer"), f["customer_name"]], [L("Date"), r.day(today.isoformat())]]
+        if wf == "invoice":
+            place = place_of(f)
+            doc["meta"] = [[L(k), v] for k, v in (
+                ("Our address", seller["address"]), ("Our GSTIN", seller["gstin"])) if v] + doc["meta"] + [
+                [L(k), v] for k, v in (
+                    ("Customer address", f.get("customer_address")), ("Customer GSTIN", f.get("customer_gstin")),
+                    ("Place of supply", f"{STATES[place]} ({place})" if place else "")) if v]
         if wf == "invoice":
             doc["meta"] += [[L("Invoice number"), f["invoice_number"]],
                             [L("Payment due"), r.day((today + timedelta(days=int(Decimal(f["due_days"])))).isoformat())]]
         else:
             end = today + timedelta(days=int(Decimal(f["validity_days"])))
             doc["meta"].append([L("Valid until"), r.day(end.isoformat())])
+        if formal and taxed:
+            doc["meta"].append([L("Tax payable on reverse charge"), L("No")])
+        coded = any(x.get("hsn") for x in totals["lines"])
         doc["sections"] = [{"heading": "", "paragraphs": [], "bullets": [], "table": {
-            "columns": [L("Item"), L("Quantity"), L("Unit price"), L("Amount")], "numeric": [1, 2, 3],
-            "widths": [4, 1.6, 2.4, 2.6],
-            "rows": [[x["name"], x["quantity"], calc.rupees(x["unit_price"]), calc.rupees(x["amount"])]
-                     for x in totals["lines"]]}}]
+            "columns": [L("Item"), *(["HSN/SAC"] if coded else []), L("Quantity"), L("Unit price"), L("Amount")],
+            "numeric": [2, 3, 4] if coded else [1, 2, 3],
+            "widths": [3.4, 1.5, 1.5, 2.2, 2.6] if coded else [4, 1.6, 2.4, 2.6],
+            "rows": [[x["name"], *([x.get("hsn", "")] if coded else []), x["quantity"], calc.rupees(x["unit_price"]),
+                      calc.rupees(x["amount"])] for x in totals["lines"]]}}]
+        fee, on_delivery = Decimal(totals["delivery"]), totals.get("tax_delivery", False)
+        delivery = [[L("Delivery"), calc.rupees(totals["delivery"])]]
+        taxes = [[f"{L('GST') if name == 'GST' else name} ({rate}%)", calc.rupees(amount)]
+                 for name, rate, amount in calc.tax_lines(totals)]
         doc["totals"] = [[L("Total before GST"), calc.rupees(totals["subtotal"])],
-                         [f"{L('GST')} ({totals['gst_rate']}%)", calc.rupees(totals["gst"])],
-                         [L("Delivery"), calc.rupees(totals["delivery"])],
+                         *([*delivery, [L("Taxable value"), calc.rupees(totals["taxable"])], *taxes]
+                           if on_delivery and fee and taxed else [*taxes, *delivery]),
                          [L("Grand total"), calc.rupees(totals["total"])]]
-        doc["footer"] = L("GST is calculated on the items, not on delivery.")
+        if fee and taxed:
+            doc["footer"] = L("GST is calculated on the items and on delivery." if on_delivery else
+                              "GST is calculated on the items, not on delivery.")
+        if wf == "invoice":
+            doc["footer"] = "\n".join(x for x in (doc["footer"], f"{L('Authorised signatory')}: ____________________") if x)
     elif schedule := r.outputs.get("schedule"):
         doc["title"] = f["goal"]
         if schedule["kind"] == "activities":

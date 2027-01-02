@@ -67,6 +67,11 @@ class User(Base):
     response_language: Mapped[str] = mapped_column(String(10), default="en-IN")
     timezone: Mapped[str] = mapped_column(String(60), default="Asia/Kolkata")
     onboarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    gstin: Mapped[str] = mapped_column(String(15), default="", server_default="")
+    address: Mapped[str] = mapped_column(String(400), default="", server_default="")
+    # Which privacy notice was agreed to, and when. Empty means no content may go to Sarvam.
+    consent_version: Mapped[str | None] = mapped_column(String(20))
+    consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = created()
     preferences: Mapped["UserPreferences"] = relationship(
         back_populates="user", cascade="all, delete-orphan", uselist=False
