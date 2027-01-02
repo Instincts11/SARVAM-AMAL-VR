@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function enter(page: Page, path = "/workspace") {
   await page.goto(path);
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
 }
@@ -61,7 +62,7 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath("landing.png") });
   await page.screenshot({ path: info.outputPath("landing-full.png"), fullPage: true });
-  for (const path of ["how-it-works", "use-cases", "languages", "trust", "sign-in"]) {
+  for (const path of ["how-it-works", "use-cases", "languages", "trust", "privacy", "terms", "sign-in"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
@@ -71,7 +72,7 @@ test("every page loads, fits the screen and logs no errors", async ({ page }, in
     await page.screenshot({ path: info.outputPath(`public-${path}.png`), fullPage: true });
   }
   await enter(page, "/dashboard");
-  for (const path of ["dashboard", "workspace", "tasks", "research", "voice", "templates", "automations", "activity", "sarvam", "settings"]) {
+  for (const path of ["dashboard", "workspace", "tasks", "research", "voice", "templates", "automations", "activity", "sarvam", "compliance", "settings"]) {
     await page.goto(`/${path}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     await expect(page.locator(".skeleton")).toHaveCount(0);
@@ -173,6 +174,7 @@ test("the box at the foot of a page opens the workspace with those words", async
   await page.goto("/trust");
   await page.getByLabel("What do you need to get done?").fill("Make a quotation for twenty office chairs");
   await page.getByRole("button", { name: "Start this task" }).click();
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByLabel("Tell me what you need, in any language")).toHaveValue("Make a quotation for twenty office chairs");
@@ -226,7 +228,7 @@ test("you can take your data with you", async ({ page }) => {
 
 test("every section of the site fits one screen", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "phones scroll normally");
-  for (const [width, height] of [[1280, 640], [1500, 620], [1440, 760], [1920, 950]]) {
+  for (const [width, height] of [[1280, 640], [1500, 620], [1440, 760], [1920, 950], [2560, 1300], [1530, 1090]]) {
     await page.setViewportSize({ width, height });
     for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) {
       await page.goto(path);
@@ -235,6 +237,9 @@ test("every section of the site fits one screen", async ({ page }, info) => {
         return { name: e.textContent!.slice(0, 40), over: Math.round(e.getBoundingClientRect().height + footer - innerHeight) };
       }).filter((x) => x.over > 1));
       expect(tall, `${path} at ${width} by ${height}`).toEqual([]);
+      // A tall window shows more of the page. It must not stretch the parts and leave them empty.
+      const longest = await page.locator(".screen").evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().height)));
+      expect(longest, `${path} at ${width} by ${height}`).toBeLessThan(width * 0.56);
     }
   }
   await page.waitForLoadState("networkidle");
@@ -249,6 +254,84 @@ test("every section of the site fits one screen", async ({ page }, info) => {
   await expect.poll(() => top(1)).toBeLessThan(3);
 });
 
+test("on a tablet the home page puts words beside pictures", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "sets its own window sizes");
+  for (const width of [768, 900, 989]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await page.goto("/");
+    const box = async (of: ReturnType<typeof page.locator>) => (await of.boundingBox())!;
+    const title = await box(page.locator("main h1")), phone = await box(page.locator("#demo"));
+    expect(title.x + title.width, `hero at ${width}`).toBeLessThanOrEqual(phone.x);
+    expect(phone.y, `hero at ${width}`).toBeLessThan(title.y);
+    await expect(page.getByRole("link", { name: /Understand documents/ })).toBeHidden();
+    const what = await box(page.locator("#product h2")), laptop = await box(page.getByRole("img", { name: /A laptop/ }));
+    expect(what.x + what.width, `laptop at ${width}`).toBeLessThanOrEqual(laptop.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test("on a phone the two buttons at the top share one line", async ({ page }, info) => {
+  test.skip(info.project.name === "desktop", "for phones");
+  for (const width of [440, 412, 390, 380, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const main = page.locator("main"), start = (await main.getByRole("link", { name: "Get started free" }).first().boundingBox())!, demo = (await main.getByRole("button", { name: "Watch demo" }).boundingBox())!;
+    expect(Math.abs(start.y - demo.y), `at ${width}`).toBeLessThan(2);
+    expect(Math.abs(start.height - demo.height), `at ${width}`).toBeLessThan(2);
+    expect(start.x + start.width, `at ${width}`).toBeLessThan(demo.x);
+    expect(demo.x + demo.width, `at ${width}`).toBeLessThanOrEqual(width - 16);
+    expect((await page.locator("header .btn-main").boundingBox())!.height, `top button at ${width}`).toBeLessThan(48);
+    expect((await page.getByRole("button", { name: "Open menu" }).boundingBox().then((b) => b!.x + b!.width)), `menu at ${width}`).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `at ${width}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("on a narrow phone the cards reach from side to side", async ({ page }, info) => {
+  test.skip(info.project.name === "desktop", "for phones");
+  for (const width of [380, 320]) for (const path of ["/", "/how-it-works", "/use-cases", "/languages", "/trust"]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    const wrong = await page.locator("main :is(.paper, .glow-card, [class*=rounded-2xl], [class*=rounded-xl])").evaluateAll((all) => all.filter((e) => !e.closest("#demo") && e.getBoundingClientRect().width > innerWidth * 0.6).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)]; }).filter(([left, right]) => left > 24 || right > 24 || left < 0 || right < 0));
+    expect(wrong, `${path} at ${width}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("above tablet size the phone stands between its cards", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "sets its own window sizes");
+  for (const width of [990, 1023, 1024, 1104, 1105, 1200, 1270, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const box = async (of: ReturnType<typeof page.locator>) => (await of.boundingBox())!;
+    const phone = await box(page.locator("#demo")), left = await box(page.getByRole("link", { name: /Understand documents/ })), right = await box(page.getByRole("link", { name: /Multilingual assistant/ }));
+    const title = page.locator("main h1"), words = await box(title);
+    expect(words.x + words.width, `heading at ${width}`).toBeLessThanOrEqual(left.x + 4);
+    expect(left.x + left.width, `left cards at ${width}`).toBeLessThan(phone.x + 10);
+    expect(right.x, `right cards at ${width}`).toBeGreaterThan(phone.x + phone.width - 10);
+    expect(right.x + right.width, `right edge at ${width}`).toBeLessThanOrEqual(width);
+    expect(await title.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))), `heading lines at ${width}`).toBe(2);
+    const start = await box(page.locator("main").getByRole("link", { name: "Get started free" }).first()), demo = await box(page.getByRole("button", { name: "Watch demo" }));
+    expect(Math.abs(start.y - demo.y), `buttons at ${width}`).toBeLessThan(2);
+  }
+});
+
+test("in a small window the whole phone is seen at once, and the closing band stays in one row", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "sets its own window sizes");
+  for (const [width, height] of [[960, 766], [768, 610], [640, 560], [600, 640], [390, 844], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const phone = (await page.locator("#demo").boundingBox())!, ring = (await page.locator("#demo > svg").boundingBox())!;
+    // Beside the words it is seen without scrolling. Under them, on a phone, it still fits the window.
+    expect(ring.y + ring.height - (width < 640 ? phone.y : 0), `phone at ${width}`).toBeLessThanOrEqual(height);
+    const lists = await page.locator("footer nav").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)].join(); }));
+    expect(new Set(lists).size, `footer lists at ${width}`).toBe(1);
+    const band = page.locator(".screen-band");
+    const words = (await band.locator("h2").boundingBox())!, button = (await band.getByRole("link").boundingBox())!;
+    expect(words.x + words.width, `band at ${width}`).toBeLessThanOrEqual(button.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
 test("links open a page at its top, and the wheel moves the app without a jump", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "there is no wheel on a phone");
   await page.setViewportSize({ width: 1500, height: 700 });
@@ -257,6 +340,7 @@ test("links open a page at its top, and the wheel moves the app without a jump",
   await expect(page.getByRole("heading", { name: "Think in yours." })).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole("link", { name: "Get started free" }).first().click();
+  await page.getByRole("checkbox", { name: /I am 18 or older/ }).check();
   await page.getByRole("button", { name: "Try it without an account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   // The public pages scale their text to the window. The app must not inherit that.

@@ -9,12 +9,14 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select, update
 
 from ..ai.understanding import understand
+from ..compliance import review, seller_of
 from ..core.config import get_settings
 from ..core.db import SessionLocal
 from ..core.observe import metrics
@@ -22,9 +24,9 @@ from ..integrations.sarvam import CallContext, SarvamError, sarvam
 from ..models import Approval, Conversation, Execution, ExecutionStep, Message, Notification, Upload, User, now
 from . import lease
 from .activity import record
-from .calc import price, rupees
+from .calc import rupees, study_schedule, tax_lines
 from .receipt import plan_version
-from .tools import TOOLS, Run, ToolError, compose
+from .tools import TOOLS, Run, ToolError, compose, totals_of
 from .workflows import WORKFLOWS, BadValue, coerce, is_complete, missing_fields, values
 
 log = logging.getLogger("saksham.engine")
@@ -174,7 +176,7 @@ def understand_job(execution_id: uuid.UUID, text: str, more: bool = False) -> No
             "summary": reading["summary"] or ex.understanding.get("summary", ""),
             "rejected": (ex.understanding.get("rejected", []) + reading["rejected"])[-20:],
             "route": reading["route"] or ex.understanding.get("route", {}),
-            "document": bool(document),
+            "document": bool(document), "document_cut": reading.get("document_cut", False),
             "upload_id": upload_id,
         }
         if more:
@@ -207,10 +209,31 @@ def _merge(old: dict, new: dict) -> dict:
 # ---- 2. clarify and plan ------------------------------------------------------------------------
 
 
-def conflicts(workflow_key: str, facts: dict) -> dict[str, str]:
+def conflicts(workflow_key: str, facts: dict, tz: str) -> dict[str, str]:
+    """Details that are each fine but cannot work together, or that time has overtaken. Found before approval,
+    because a plan that can only fail would leave the person with nothing but "Try again"."""
+    today = datetime.now(ZoneInfo(tz)).date()
+    for f in WORKFLOWS[workflow_key].fields:
+        if f.kind in ("date", "datetime") and facts.get(f.key):
+            try:
+                coerce(f, facts[f.key], tz)
+            except BadValue as exc:
+                return {f.key: str(exc)}
     start, end = facts.get("start_date"), facts.get("target_date")
+    if start and date.fromisoformat(start) < today - timedelta(days=366):
+        return {"start_date": "Choose a start date within the past year."}
     if start and end and date.fromisoformat(end) < date.fromisoformat(start):
         return {"target_date": "The finish date is before the start date."}
+    if workflow_key == "study_plan" and facts.get("subjects") and end and facts.get("hours_per_day"):
+        try:
+            plan = study_schedule(facts["subjects"], today + timedelta(days=1), date.fromisoformat(end),
+                                  facts["hours_per_day"], facts.get("days_off", "none"))
+        except ValueError:
+            return {"target_date": "Every day before this date is a day off. Choose a later date, or fewer days off."}
+        covered = {s["subject"] for d in plan["days"] for s in d["sessions"]}
+        if left := len(facts["subjects"]) - len(covered):
+            return {"target_date": f"There is no room for {left} of your {len(facts['subjects'])} subjects. "
+                                   "Choose a later date, more hours or fewer subjects."}
     return {}
 
 
@@ -229,11 +252,16 @@ def _questions(ex: Execution) -> list[dict]:
         out.append({
             "key": f.key, "kind": f.kind, "label": tr(f.label), "question": tr(f.question or f.label),
             "hint": tr(f.hint), "required": f.required and f.assumption is None,
-            "options": [{"value": k, "label": tr(v)} for k, v in f.options],
+            # Names of states stay as they are. Translating each would cost a request for every one.
+            "options": [{"value": k, "label": tr(v) if len(f.options) < 9 else v} for k, v in f.options],
             "value": entry["value"] if entry else f.assumption, "assumed": f.assumption is not None,
             "min": f.minimum, "max": f.maximum,
         })
     return sorted(out, key=lambda q: not q["required"])
+
+
+def _tz(db, ex: Execution) -> str:
+    return db.get(User, ex.user_id).timezone
 
 
 def advance(db, ex: Execution) -> None:
@@ -244,12 +272,13 @@ def advance(db, ex: Execution) -> None:
         if f.assumption is not None and f.key not in ledger:
             ledger[f.key] = {"value": f.assumption, "source": "assumed", "evidence": ""}
     ex.ledger = ledger
-    missing, clash = missing_fields(wf, ledger), conflicts(ex.workflow, values(ledger))
+    missing, clash = missing_fields(wf, ledger), conflicts(ex.workflow, values(ledger), _tz(db, ex))
     db.commit()
     if missing or clash:
         questions = _questions(ex)
         for key, message in clash.items():
             f = wf.field(key)
+            questions = [q for q in questions if q["key"] != key]
             questions.insert(0, {"key": key, "kind": f.kind, "label": f.label, "question": message, "hint": "",
                                  "required": True, "options": [], "value": None, "assumed": False,
                                  "min": None, "max": None})
@@ -282,13 +311,14 @@ def _build_plan(db, ex: Execution) -> None:
             expected_output=s.expected, status="skipped" if s.key in skipped else "pending"))
 
 
-def preview(ex: Execution) -> dict | None:
+def preview(ex: Execution, user: User) -> dict | None:
     """Totals shown on the approval screen, computed by the same code that will run."""
-    f = values(ex.ledger)
     if ex.workflow in ("quotation", "invoice") and not missing_fields(WORKFLOWS[ex.workflow], ex.ledger):
-        t = price(f["items"], f["gst_rate"], f.get("delivery_charge", "0"))
+        t = totals_of(ex, user)
         return {"lines": [{**x, "unit_price": rupees(x["unit_price"]), "amount": rupees(x["amount"])} for x in t["lines"]],
                 "subtotal": rupees(t["subtotal"]), "gst": rupees(t["gst"]), "gst_rate": t["gst_rate"],
+                "taxes": [{"name": n, "rate": r, "amount": rupees(a)} for n, r, a in tax_lines(t)],
+                "tax_delivery": t["tax_delivery"],
                 "delivery": rupees(t["delivery"]), "total": rupees(t["total"])}
     return None
 
@@ -325,6 +355,8 @@ def _answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str,
         if raw in (None, "", []):
             if f.required and f.assumption is None:
                 errors[key] = "This is needed."
+            else:
+                ledger.pop(key, None)  # an optional detail can be taken back; an assumption returns to its default
             continue
         try:
             value = coerce(f, raw, user.timezone)
@@ -337,7 +369,8 @@ def _answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str,
         same = key in ledger and ledger[key]["value"] == value
         if not same:
             ledger[key] = {"value": value, "source": "answered", "evidence": ""}
-    errors |= {} if errors else conflicts(ex.workflow, values(ledger))
+    if not errors:  # a clash with a detail that is not on this form becomes a question of its own
+        errors = {k: v for k, v in conflicts(ex.workflow, values(ledger), user.timezone).items() if k in answers}
     if errors:
         return errors
     ex.ledger = ledger
@@ -350,16 +383,25 @@ def _answer(db, ex: Execution, user: User, answers: dict[str, Any]) -> dict[str,
 # ---- 3. approve, execute, verify --------------------------------------------------------------------
 
 
-def approve(db, ex: Execution, skip: list[str], version: str | None = None) -> None:
-    """`version` is the plan the person was looking at. If the plan has changed since, nothing starts."""
+def approve(db, ex: Execution, skip: list[str], version: str | None = None, accept: list[str] = ()) -> None:
+    """`version` is the plan the person was looking at. If the plan has changed since, nothing starts.
+    `accept` names the serious compliance points they chose to go ahead with."""
     with _alone(db, ex):
-        _approve(db, ex, skip, version)
+        _approve(db, ex, skip, version, accept)
     submit(run_job, ex.id)
 
 
-def _approve(db, ex: Execution, skip: list[str], version: str | None) -> None:
+def _approve(db, ex: Execution, skip: list[str], version: str | None, accept: list[str]) -> None:
     if ex.status == "awaiting_approval" and version and version != plan_version(ex):
         raise EngineError("The plan changed after you opened it. Check it again, then approve.")
+    user, found = db.get(User, ex.user_id), []
+    if ex.status == "awaiting_approval":
+        if clash := conflicts(ex.workflow, values(ex.ledger), user.timezone):
+            raise EngineError(f"{next(iter(clash.values()))} Change the details, then approve.")
+        found = review(db, ex, user)
+        if left := [x for x in found if x["level"] == "must" and x["key"] not in accept]:
+            raise EngineError(f"{left[0]['title']}. Fix it, or confirm that you want to go ahead.")
+        found = [x | {"accepted": True} if x["level"] == "must" else x for x in found]
     allowed = {s.key for s in WORKFLOWS[ex.workflow].steps if s.optional}
     # A compare-and-set, so a double click cannot start the work twice.
     won = db.execute(update(Execution).where(Execution.id == ex.id, Execution.status == "awaiting_approval")
@@ -369,7 +411,9 @@ def _approve(db, ex: Execution, skip: list[str], version: str | None) -> None:
     db.refresh(ex)
     for s in ex.steps:
         s.status = "skipped" if s.key in skip and s.key in allowed else "pending"
+    ex.understanding = ex.understanding | {"seller": seller_of(ex, user), "compliance": found}
     db.add(Approval(execution_id=ex.id, plan_snapshot={
+        "accepted": [x["key"] for x in found if x.get("accepted")],
         "version": plan_version(ex), "steps": [{"key": s.key, "tool": s.tool_name, "status": s.status} for s in ex.steps], "facts": ex.ledger}))
     record(db, ex.user_id, "approved", "You approved the plan", execution=ex)
     db.commit()
@@ -523,6 +567,10 @@ def recover() -> int:
     are skipped. A task that stops its server again and again is set aside for the person to decide.
     """
     with SessionLocal() as db:
+        # The original file is never kept, so reading it cannot be continued after a restart.
+        db.execute(update(Upload).where(Upload.status == "processing", Upload.created_at < now() - timedelta(minutes=10))
+                   .values(status="failed", error="Reading this file was interrupted. Attach it again."))
+        db.commit()
         stuck = db.execute(select(Execution.id, Execution.status, Execution.instruction, Execution.recoveries).where(
             Execution.status.in_(BUSY), or_(Execution.lease_until.is_(None), Execution.lease_until < now()))
             .order_by(Execution.created_at).limit(50)).all()

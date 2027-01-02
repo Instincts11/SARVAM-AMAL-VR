@@ -43,7 +43,7 @@ export function VoiceWall() {
         ))}
         <li className="hidden border-r border-b border-line lg:block"><p className="flex h-full items-end p-5 text-muted">Press a letter to hear a greeting.</p></li>
       </ul>
-      <div className="flex min-h-56 flex-col justify-center py-10 lg:min-h-32 lg:py-2" aria-live="polite">
+      <div className="flex min-h-56 flex-col justify-center py-10 lg:-mb-12 lg:min-h-[7.4rem] lg:justify-start lg:pt-4 lg:pb-0" aria-live="polite">
         {!code ? <p className="text-xl leading-relaxed text-muted">Twelve more can be typed, spoken to and translated, and wait only for a voice: {UNVOICED.map(([c, n], i) => <span key={c}>{i > 0 && ", "}<bdi lang={langTag(c)} className="text-soft">{n}</bdi></span>)}.</p> : <>
           <p lang={langTag(code)} className="hy !leading-[1.5]">{state.text || "…"}</p>
           {state.error ? <p className="mt-3 text-lg text-warn">{state.error}</p> : <p className="mt-3 flex items-center gap-2 text-lg text-muted">{state.busy && <LoaderCircle className="size-5 animate-spin" />}{state.busy ? (state.text ? "Bulbul is getting ready to speak" : "Mayura is translating") : "Translated by Mayura, spoken by Bulbul"}</p>}

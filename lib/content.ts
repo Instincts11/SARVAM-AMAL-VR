@@ -3,6 +3,9 @@
  * Run `npm run strings` after changing text shown inside the app, so Sarvam can translate it.
  */
 
+/** Must match NOTICE_VERSION in backend/app/compliance.py. A test compares them. */
+export const NOTICE_VERSION = "2027-01-01";
+
 export type Job = { key: string; name: string; ask: string; about: string; get: string[]; checks: string[] };
 
 export const JOBS: Job[] = [
@@ -113,7 +116,7 @@ export const TRUST = [
   { title: "Nothing leaves without you", text: "SAKSHAM has no access to your email, contacts or phone. It drafts messages, and you send them.", more: "Automations can add tasks, set reminders and make reports inside your account. They cannot contact anyone." },
   { title: "A record of everything", text: "Every finished task keeps its full history: what you asked, what was known and why, each step, each check and each request to Sarvam.", more: "The activity record keeps what happened and when. It does not store the contents of your messages or files." },
   { title: "Your work is yours alone", text: "Each request is tied to the person signed in. Nobody else can open your tasks, files or conversations.", more: "Asking for someone else’s work gives the same answer as asking for something that does not exist. Automated tests check this." },
-  { title: "Leave whenever you like", text: "Delete a conversation, a document or your whole account at any time. Deleted means removed from the database.", more: "Original uploads are never kept, only the text read from them. Guest accounts are removed after 14 days." },
+  { title: "Leave whenever you like", text: "Delete a conversation, a document or your whole account at any time. Deleted means removed from the database.", more: "SAKSHAM never keeps original uploads, only the text read from them. Guest accounts are removed after 14 days." },
 ];
 
 export const FAQ = [
@@ -124,7 +127,7 @@ export const FAQ = [
   ["Does it send messages or emails for me?", "No. It writes a draft for you to read, copy and send."],
   ["How do I know the total is right?", "Totals are worked out with decimal arithmetic in code, never by a language model. They are worked out a second time after the file is made, and the file is opened to make sure the figures are there."],
   ["Can it read my documents?", "Yes: PDFs, photos and text files up to 5 MB. Details found in a document are marked “please check”, because a scan can be misread."],
-  ["What happens to my recordings?", "A recording is sent to Sarvam to be written down. SAKSHAM keeps the text and does not store the audio. A voice note you ask to hear in another language is made by Sarvam’s Content Studio, which keeps the finished note so that you can play it."],
+  ["What happens to my recordings?", "A recording is sent to Sarvam to be written down. SAKSHAM keeps the text and does not store the audio. How long Sarvam keeps it is explained in the privacy notice. A voice note you ask to hear in another language is made by Sarvam’s Content Studio, which keeps the finished note so that you can play it."],
 ] as const;
 
 /** Ready-made automations. Choosing one fills in the builder. */
@@ -200,7 +203,7 @@ export const SOLUTIONS = [
   { key: "priced", name: "Quotations and invoices", text: "Exact totals and GST, in PDF and Excel", href: startWith("Make a quotation for twenty office chairs") },
   { key: "reports", name: "Reports and minutes", text: "Turn rough notes into clear documents", href: startWith("Summarise my meeting notes and list the follow-ups") },
   { key: "plans", name: "Study and work plans", text: "Dated steps that fit the time you have", href: startWith("Create a realistic study schedule for my exams") },
-  { key: "reading", name: "Reading documents", text: "Pull the details out of a PDF or photo", href: "/workspace" },
+  { key: "reading", name: "Reading documents", text: "Pull the details out of a PDF or photo", href: `${startWith("Write a short report from the attached document")}&attach=1` },
   { key: "messages", name: "Messages and emails", text: "Drafted in your tone, for you to send", href: startWith("Draft a follow-up message to a customer") },
   { key: "tasks", name: "Tasks and automations", text: "Reminders and repeating work, on time", href: "/automations" },
 ] as const;

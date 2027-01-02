@@ -16,7 +16,7 @@
   --color-warn: #ffc457;
   --color-bad: #ff8e78;
   --color-moss: #475900; /* lime's ink form, for use on chalk */
-  --breakpoint-hero: 80rem; /* wide enough for the phone and its cards beside the headline */
+  --breakpoint-hero: 61.875rem; /* 990px: the phone and its cards stand beside the headline */
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-2xl: 18px;
@@ -25,13 +25,21 @@
     var(--font-noto-mni), system-ui, sans-serif;
 }
 
+/* Tablets and small laptop windows, 640px up to 990px, where the full hero begins. "small" also takes in phones. */
+@custom-variant tab (@media (min-width: 40rem) and (max-width: 61.86rem));
+@custom-variant small (@media (max-width: 61.86rem));
+/* Narrow phones, 380px and below: slim margins, and the contents reach from side to side. */
+@custom-variant narrow (@media (max-width: 23.75rem));
+
 :root { color-scheme: dark; }
 html { scroll-behavior: smooth; }
-/* On a computer each part of the public site is one screen. Everything is sized in rem, so a smaller window makes a
+/* On a computer each part of the public site fits one screen. Everything is sized in rem, so a smaller window makes a
    smaller page, not a cut one. Screens are drawn to fit 47.5rem. Zooming in far enough gives the plain, unscaled layout. */
 @media (min-width: 64rem) {
   /* Next.js keeps the pages you have left in the document with display: none, so ask for one that is on show. */
-  html:has(main:not([style*="display: none"]) .screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), 100%); }
+  /* It also grows with a large monitor, up to 2560px, so the pages fill it instead of floating in it. */
+  html:has(main:not([style*="display: none"]) .screen) { font-size: clamp(12.5px, min(2.1svh, 1.14vw), max(100%, min(0.9vw, 144%))); }
+  html:has(main:not([style*="display: none"]).sign-in) { font-size: max(100%, min(2.1svh, 0.9vw, 144%)); }
 }
 body { @apply bg-obsidian text-chalk font-sans text-base leading-relaxed antialiased; }
 /* Urdu and Kashmiri read from the right. Each block takes its direction from its own words, so English stays put. */
@@ -75,13 +83,20 @@ option { background: var(--color-card); color: var(--color-chalk); }
   [class*="tone-"] { background-color: var(--bg); color: var(--fg); }
   [class*="tone-"] :focus-visible { outline-color: var(--hi); }
   /* One gutter and one measure for the whole site, so every edge lines up. */
-  .wrap { @apply mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12; }
+  .wrap { @apply mx-auto w-full max-w-[96rem] px-5 narrow:px-4 sm:px-8 lg:px-12; }
   .page { @apply mx-auto w-full max-w-[120rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-10; }
   .screen { @apply py-20 sm:py-28; }
   @media (min-width: 64rem) {
-    .screen { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-block: 5rem 2.5rem; }
+    /* The first part fills the window. The others are as tall as what they hold, so no part is mostly empty.
+       Below, there is 2.5rem in the smallest window a part must fit (47.5rem) and as much as above in a taller one. */
+    :root { --under: clamp(0rem, 100svh - 47.5rem, 2.5rem); }
+    .screen { display: flex; flex-direction: column; justify-content: center; min-height: min(100svh, 36vw); padding-block: 5rem calc(2.5rem + var(--under)); }
+    main > .screen:first-child { min-height: min(100svh, 50vw); padding-bottom: 2.5rem; }
+    /* It sits under the fixed header (4.5rem): the same space is left below the header as at the bottom. */
+    main > .screen-hero:first-child { padding-block: 6rem 1.5rem; }
     /* The last part shares its screen with the footer. */
-    .screen-end { min-height: calc(100svh - 22rem); padding-block: 4.5rem 2rem; }
+    .screen-end { min-height: 0; padding-block: 4.5rem calc(2rem + var(--under)); }
+    .screen-band { padding-block: min(4.5vw, 6.5svh) min(5vw, 8svh); }
     .site-footer { height: 22rem; }
   }
   .figure { font-stretch: 100%; font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
@@ -120,7 +135,25 @@ option { background: var(--color-card); color: var(--color-chalk); }
 .wave-bar { animation: wave 1.5s ease-in-out infinite; }
 @keyframes wave { 50% { transform: scaleY(0.45); } }
 .phone { box-shadow: 0 0 46px -4px rgb(213 255 54 / 0.6), 0 0 120px -20px rgb(213 255 54 / 0.55), 10px 14px 0 -4px #3a4500; }
-@media (min-width: 80rem) { .phone { transform: rotateY(-10deg) rotateX(3deg) rotateZ(4deg); } .phone:hover { transform: rotateY(-4deg) rotateX(1deg) rotateZ(2deg); } }
+/* Below about 1100px the text stops shrinking with the window, so the scene gives way instead. */
+@media (min-width: 61.875rem) and (max-width: 63.99rem) { .scene { zoom: 0.67; } }
+@media (min-width: 64rem) and (max-width: 69rem) { .scene { zoom: 0.9; } }
+@media (min-width: 61.875rem) { .phone { transform: rotateY(-10deg) rotateX(3deg) rotateZ(4deg); } .phone:hover { transform: rotateY(-4deg) rotateX(1deg) rotateZ(2deg); } }
+/* On small windows the phone shrinks to fit, so that all of it can be seen at once, ring included. */
+@media (min-width: 40rem) and (max-width: 47.99rem) { .phone-fit { zoom: 0.84; } }
+@media (max-width: 61.86rem) and (max-height: 751px) { .phone-fit { zoom: 0.84; } }
+@media (max-width: 61.86rem) and (max-height: 650px) { .phone-fit { zoom: 0.76; } }
+@media (max-width: 61.86rem) and (max-height: 600px) { .phone-fit { zoom: 0.68; } }
+@media (max-width: 61.86rem) and (max-height: 550px) { .phone-fit { zoom: 0.6; } }
+@media (max-width: 61.86rem) and (max-height: 500px) { .phone-fit { zoom: 0.52; } }
+/* Below 640px it stands alone under the words, so it is as large as the window allows. */
+@media (max-width: 39.99rem) { .phone-fit { zoom: 1; } }
+@media (max-width: 39.99rem) and (min-width: 24rem) and (min-height: 740px) { .phone-fit { zoom: 1.1; } }
+@media (max-width: 39.99rem) and (min-width: 29rem) and (min-height: 830px) { .phone-fit { zoom: 1.25; } }
+@media (max-width: 39.99rem) and (max-height: 660px) { .phone-fit { zoom: 0.93; } }
+@media (max-width: 39.99rem) and (max-height: 600px) { .phone-fit { zoom: 0.85; } }
+@media (max-width: 39.99rem) and (max-height: 550px) { .phone-fit { zoom: 0.77; } }
+@media (max-width: 39.99rem) and (max-height: 500px) { .phone-fit { zoom: 0.68; } }
 .skeleton { @apply rounded-lg bg-lift; animation: pulse-soft 1.4s ease-in-out infinite; }
 
 /* Sections settle as they arrive. Browsers without scroll timelines simply show them. */

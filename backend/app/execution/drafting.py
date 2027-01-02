@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from ..ai.understanding import RECENT_DAYS, _next_occurrence
 from ..ai.grounding import evidence_found, numbers_in, redact_numbers, spoken_numbers, unsupported_numbers
+from ..compliance import tidy, tidy_all
 from ..integrations.sarvam import CHAT, REVIEW, CallContext, SarvamError, sarvam
 from ..languages import language_name
 from .workflows import Workflow
@@ -82,14 +83,17 @@ def write(ctx: CallContext, workflow: Workflow, facts: dict, instruction: str, l
     schema: type[Prose] = Draft if meeting else Prose
     writer = [CHAT]
     system = (
-        f"You write for SAKSHAM. Task: {workflow.drafting}\n"
+        f"You write in the name of the person who asked. Task: {workflow.drafting}\n"
         f"Write everything, headings included, in {language_name(language)}, in natural, simple words. Keep technical terms, names and brand names "
         f"as given. Use the digits 0-9. Style: {style}.\n"
         + ("" if teaching else
            "Use only the facts supplied. Never add a price, date, number, name, discount, guarantee or commitment "
            "that is not in them. If something is unknown, leave it out and do not mention that it is missing.\n")
         + "Use short paragraphs, and bullets only for a real list. No markdown symbols.\n"
-        + ("`heading` is \"\" and the whole message is in `paragraphs`: greeting, body, closing.\n"
+        + ("`heading` is \"\" and the whole message is in `paragraphs`: greeting, body, closing. "
+           "Greet the recipient by the name given in the facts. "
+           + ("Close with the sender's name.\n" if sender else
+              "The sender's name is not known: end with the closing words and no name.\n")
            if workflow.key == "message_draft" else "Give each section a heading.\n")
         + (f"Today is {datetime.now(ZoneInfo(tz)):%Y-%m-%d}. For each entry in `actions` copy `evidence` exactly from the "
         "notes, as the whole sentence with its person and date; "
@@ -100,6 +104,7 @@ def write(ctx: CallContext, workflow: Workflow, facts: dict, instruction: str, l
     if sender:
         user += f"\nThe sender's name: {sender}"
     draft = sarvam.structured(ctx, "Write the draft", system, user, schema, max_tokens=4000, used=writer)
+    draft = schema.model_validate(tidy_all(draft.model_dump()))
 
     allowed = allowed_numbers(facts, instruction)
     review_note = "checked"
@@ -132,25 +137,30 @@ def write(ctx: CallContext, workflow: Workflow, facts: dict, instruction: str, l
             ctx, "Correct the draft", system,
             user + f"\n\nYour draft:\n{draft.model_dump_json()}\n\nRemove these unsupported claims and keep the rest:\n- "
             + "\n- ".join(issues), schema, max_tokens=4000, used=writer)
+        draft = schema.model_validate(tidy_all(draft.model_dump()))
         fixed = len(issues)
 
     redacted: list[str] = []
     if not teaching:
         redacted = unsupported_numbers(draft_text(draft), allowed)
 
+    unsigned = workflow.key == "message_draft" and "saksham" not in f"{json.dumps(facts)} {instruction} {sender}".casefold()
+
     def clean(t: str) -> str:
-        return redact_numbers(re.sub(r"[*#`]+", "", t), redacted).strip()
+        if unsigned:  # the message is from the person, never from us
+            t = re.sub(r"[\s,–—-]*\b(?:the )?SAKSHAM(?: team)?\b[.!]*\s*$", "", t, flags=re.I)
+        return redact_numbers(re.sub(r"[*#`]+", "", tidy(t)), redacted).strip()
 
     notes = str(facts.get("notes", ""))
     return {
-        "title": clean(draft.title),
-        "sections": [{"heading": clean(s.heading), "paragraphs": [clean(x) for x in s.paragraphs if x.strip()],
+        "title": clean(re.sub(r"\bSAKSHAM\b\s*", "", draft.title, flags=re.I) if unsigned else draft.title),
+        "sections": [{"heading": clean(s.heading), "paragraphs": [y for x in s.paragraphs if (y := clean(x))],
                       "bullets": [clean(x) for x in s.bullets if x.strip()]} for s in draft.sections
                      if any(x.strip() for x in (*s.paragraphs, *s.bullets))],
         # An action item becomes a task only when the notes prove it.
         "actions": [
-            {"title": a.title.strip()[:300],
-             "owner": a.owner if a.owner and evidence_found(a.owner, notes) else "",
+            {"title": tidy(a.title).strip()[:300],
+             "owner": tidy(a.owner) if a.owner and evidence_found(a.owner, notes) else "",
              "due_date": _due(a, tz)}
             for a in getattr(draft, "actions", []) if a.title.strip() and evidence_found(a.evidence, notes)
         ][:20],

@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     sarvam_voice_app_id: str = ""
     voice_talks_total_daily: int = 60
 
+    # Shown in the privacy notice. Indian law asks for a person to contact, so fill these in before real use.
+    operator_name: str = ""
+    operator_address: str = ""
+    grievance_name: str = ""
+    grievance_email: str = ""
+    # What you chose under Settings, Workspace, Data policy on Sarvam's dashboard. Empty means not chosen.
+    sarvam_retention_days: int | None = None
+
     session_days: int = 14
     max_upload_bytes: int = 5_000_000
     max_json_bytes: int = 256_000

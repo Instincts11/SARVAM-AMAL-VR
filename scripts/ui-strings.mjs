@@ -14,6 +14,6 @@ for (const g of Object.values(GUIDES)) [g.title, ...g.items.flat()].forEach((x) 
 for (const j of JOBS) [j.name, j.about, ...j.get, ...j.checks].forEach((x) => found.add(x));
 for (const r of RECIPES) [r.name, r.text].forEach((x) => found.add(x));
 for (const p of PRODUCTS) [p.job, p.text].forEach((x) => found.add(x));
-for (const x of ["You get", "I will check", "Worked", "Average", "Tasks created", "Tasks completed", "Files made", "Automation runs", "Jobs that failed", "Language", "Work", "Permissions", "Your data"]) found.add(x);
+for (const x of ["You get", "I will check", "Worked", "Average", "Tasks created", "Tasks completed", "Files made", "Automation runs", "Jobs that failed", "Language", "Work", "Permissions", "Your data", "Business", "Privacy", "Conversations", "Pieces of work", "Files", "Documents read", "Voice notes and research", "Reminders", "Needs a decision", "Worth knowing", "Passed"]) found.add(x);
 writeFileSync(file, `${JSON.stringify([...found], null, 1)}\n`);
 console.log(`${found.size} strings, ${[...found].join("").length} characters`);

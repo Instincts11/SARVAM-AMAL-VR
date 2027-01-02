@@ -9,6 +9,7 @@ import { factText, plural, size } from "@/lib/format";
 import { transcribe, useRecorder, useT } from "@/lib/hooks";
 import { hasVoice } from "@/lib/languages";
 import type { Check as CheckType, DocModel, Execution, Fact, FileInfo, Item, Question, Step, Value } from "@/lib/types";
+import { Findings } from "./compliance";
 import { useToast } from "./providers";
 
 export function useRefresh() {
@@ -87,13 +88,15 @@ function ItemsInput({ value, onChange, bad }: { value: Item[]; onChange: (v: Ite
   return (
     <div className="space-y-3">
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[2fr_1fr_1.3fr_auto]">
+        <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[2fr_1fr_1.3fr_1fr_auto]">
           <label className="col-span-3 sm:col-span-1"><span className="text-sm text-muted">{t("Item")}</span>
             <input className="input" value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
           <label><span className="text-sm text-muted">{t("Quantity")}</span>
             <input className={`input ${bad && !r.quantity ? "border-bad" : ""}`} inputMode="decimal" value={r.quantity ?? ""} onChange={(e) => set(i, { quantity: e.target.value })} /></label>
           <label><span className="text-sm text-muted">{t("Price each (₹)")}</span>
             <input className={`input ${!r.unit_price ? (bad ? "border-bad" : "border-warn border-dashed") : ""}`} inputMode="decimal" value={r.unit_price ?? ""} onChange={(e) => set(i, { unit_price: e.target.value })} /></label>
+          <label className="max-sm:col-span-2"><span className="text-sm text-muted">{t("HSN/SAC")}</span>
+            <input className="input" inputMode="numeric" maxLength={8} placeholder={t("Optional")} value={r.hsn ?? ""} onChange={(e) => set(i, { hsn: e.target.value })} /></label>
           <button type="button" className="icon-btn" disabled={rows.length === 1} onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove ${r.name || "item"}`}><Trash2 className="size-4" /></button>
         </div>
       ))}
@@ -114,6 +117,8 @@ function Input({ q, value, onChange, language, error, executionId, goal }: {
     onSuccess: (r) => onChange(r.items),
   });
   if (q.kind === "items") return <ItemsInput value={(value as Item[]) ?? []} onChange={onChange} bad={!!error} />;
+  if (q.kind === "choice" && q.options.length > 8)
+    return <select {...shared} value={text} onChange={(e) => onChange(e.target.value)}><option value="">{t("Not set")}</option>{q.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   if (q.kind === "choice")
     return (
       <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex flex-wrap gap-2">
@@ -163,6 +168,7 @@ export function QuestionForm({ execution, questions, onDone, onCancel }: { execu
       </div>
     );
   };
+  const hidden = Object.entries(errors).filter(([k]) => !questions.some((q) => q.key === k));
   const required = questions.filter((q) => q.required);
   const rest = questions.filter((q) => !q.required);
   return (
@@ -174,6 +180,7 @@ export function QuestionForm({ execution, questions, onDone, onCancel }: { execu
           <div className="mt-4 space-y-5">{rest.map(field)}</div>
         </details>
       )}
+      {hidden.map(([k, text]) => <p key={k} role="alert" className="text-bad">{text}</p>)}
       <div className="flex flex-wrap gap-3">
         <button className="btn btn-main" disabled={save.isPending}>{save.isPending && <LoaderCircle className="size-4 animate-spin" />}{t("Continue")}</button>
         {onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>{t("Cancel")}</button>}
@@ -233,7 +240,9 @@ export function PlanCard({ execution, onChange }: { execution: Execution; onChan
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [skip, setSkip] = useState<string[]>([]);
-  const approve = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/approve`, { skip, version: execution.plan_version }), onSettled: onChange });
+  const [accepted, setAccepted] = useState<string[]>([]);
+  const must = execution.compliance.filter((c) => c.level === "must");
+  const approve = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/approve`, { skip, accept: accepted, version: execution.plan_version }), onSettled: onChange });
   const cancel = useMutation({ mutationFn: () => api.post(`/executions/${execution.id}/cancel`), onSettled: onChange });
   if (editing)
     return (
@@ -248,7 +257,7 @@ export function PlanCard({ execution, onChange }: { execution: Execution; onChan
         <table className="my-4 w-full text-left tabular-nums">
           <tbody>
             {p.lines.map((l, i) => <tr key={i} className="border-b border-line"><td className="py-2 pr-2">{l.name}<span className="block text-sm text-muted">{l.quantity} × {l.unit_price}</span></td><td className="text-right">{l.amount}</td></tr>)}
-            <tr><td className="pt-2 text-muted">GST {p.gst_rate}% on items</td><td className="pt-2 text-right">{p.gst}</td></tr>
+            {p.taxes.map((x) => <tr key={x.name}><td className="pt-2 text-muted">{x.name} {x.rate}% on items{p.tax_delivery ? " and delivery" : ""}</td><td className="pt-2 text-right">{x.amount}</td></tr>)}
             <tr><td className="text-muted">Delivery</td><td className="text-right">{p.delivery}</td></tr>
             <tr className="text-xl font-semibold text-volt"><td className="pt-1">Total</td><td className="pt-1 text-right">{p.total}</td></tr>
           </tbody>
@@ -266,9 +275,19 @@ export function PlanCard({ execution, onChange }: { execution: Execution; onChan
           </li>
         ))}
       </ol>
+      <section aria-label={t("Privacy and compliance")} className="my-5 rounded-lg border border-line bg-obsidian p-4">
+        <h4 className="mb-3 font-semibold">{t("Privacy and compliance")}</h4>
+        <Findings items={execution.compliance} />
+        {must.map((c) => (
+          <label key={c.key} className="mt-4 flex items-start gap-3 border-t border-line pt-4">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={accepted.includes(c.key)} onChange={(e) => setAccepted((all) => (e.target.checked ? [...all, c.key] : all.filter((k) => k !== c.key)))} />
+            <span>{t("Go ahead anyway")}: {c.title}</span>
+          </label>
+        ))}
+      </section>
       <p className="mb-4 text-sm text-muted">{t("Nothing happens until you approve")}.</p>
       <div className="flex flex-wrap gap-3">
-        <button className="btn btn-main" onClick={() => approve.mutate()} disabled={approve.isPending || approve.isSuccess}><Check className="size-5" />{t("Approve and start")}</button>
+        <button className="btn btn-main" onClick={() => approve.mutate()} disabled={approve.isPending || approve.isSuccess || must.some((c) => !accepted.includes(c.key))}><Check className="size-5" />{t("Approve and start")}</button>
         <button className="btn btn-quiet" onClick={() => setEditing(true)}>{t("Change details")}</button>
         <button className="btn text-muted hover:text-chalk" onClick={() => cancel.mutate()}>{t("Cancel")}</button>
       </div>

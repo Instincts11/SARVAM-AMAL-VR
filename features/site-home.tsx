@@ -46,7 +46,7 @@ const QUICK = [[CirclePlus, "New task"], [Mic, "Voice chat"], [Upload, "Upload d
 function PhoneHome() {
   return (
     <>
-      <p className="mt-4 text-center text-[1.05rem] font-semibold tracking-tight">Good morning, Amal</p>
+      <p className="mt-4 text-center text-[1.05rem] font-semibold tracking-tight">Good morning, Soumalatha</p>
       <p className="mt-0.5 text-center text-[0.7rem] text-soft">What would you like to get done today?</p>
       <Wave className="mx-auto mt-2 h-11 w-32 shrink-0 drop-shadow-[0_0_8px_#d5ff36]" />
       <ul className="mt-3 grid grid-cols-4 gap-1.5">{QUICK.map(([Icon, label], i) => <li key={label} className={`flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border text-center text-[0.58rem] leading-tight font-medium ${i ? "border-line bg-card" : "border-volt/50 bg-lift"}`}><Icon className="size-4 text-volt" />{label}</li>)}</ul>
@@ -99,27 +99,27 @@ export function Hero() {
     );
   };
   return (
-    <div className="wrap relative grid items-center gap-x-6 gap-y-14 pt-28 lg:grid-cols-[1fr_24rem] hero:grid-cols-[minmax(0,1fr)_55rem] hero:pt-24">
+    <div className="wrap relative grid items-center gap-x-6 gap-y-14 pt-28 small:pb-14 tab:grid-cols-[1fr_auto] tab:pt-24 hero:grid-cols-[minmax(0,1fr)_auto] hero:pt-24">
       <div className="pb-2 hero:pb-24">
         <p className="inline-flex items-center gap-2.5 rounded-full border border-volt/40 bg-coal px-4 py-1.5 text-sm font-semibold tracking-wide">AI WORKFORCE FOR INDIA
           <svg aria-hidden viewBox="0 0 24 16" className="h-3.5 rounded-[2px]"><path fill="#ff9933" d="M0 0h24v5.4H0z" /><path fill="#fff" d="M0 5.3h24v5.4H0z" /><path fill="#138808" d="M0 10.6h24V16H0z" /><circle cx="12" cy="8" r="2" fill="none" stroke="#000080" strokeWidth=".7" /></svg></p>
-        <h1 className="display mt-6 text-[clamp(2.9rem,4.6vw,5.2rem)] lg:max-hero:text-[6vw]">Your Personal <span className="block text-volt">AI Workforce.</span></h1>
-        <p className="mt-6 max-w-xl text-lg text-soft sm:text-xl">Tell SAKSHAM what you need to get done. It understands, clarifies, plans, executes and verifies, in your language.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/workspace" className="btn btn-main btn-lg">Get started free<ArrowRight className="size-5" /></Link>
-          <button onClick={play} className="btn btn-lg border border-volt/50 bg-obsidian hover:bg-lift">Watch demo<Play className="size-4 fill-volt text-volt" /></button>
+        <h1 className="display mt-6 text-[clamp(2.9rem,4.6vw,5.2rem)] tab:text-[6vw] hero:max-[87rem]:text-[4.2vw] narrow:text-[14vw] narrow:whitespace-nowrap">Your Personal <span className="block text-volt">AI Workforce.</span></h1>
+        <p className="mt-6 max-w-xl text-lg text-soft sm:text-xl hero:max-lg:text-lg">Tell SAKSHAM what you need to get done. It understands, clarifies, plans, executes and verifies, in your language.</p>
+        <div className="mt-8 flex flex-wrap gap-3 max-[28rem]:flex-nowrap max-[28rem]:gap-2.5">
+          <Link href="/workspace" className="btn btn-main btn-lg hero:max-[69rem]:px-4 hero:max-lg:!px-3.5 hero:max-lg:!text-[0.95rem] sm:max-lg:px-5 sm:max-lg:text-base max-[28rem]:flex-auto max-[28rem]:px-3 max-[28rem]:text-base max-[28rem]:whitespace-nowrap max-[23rem]:text-[0.95rem]">Get started free<ArrowRight className="size-5 max-[23rem]:hidden" /></Link>
+          <button onClick={play} className="btn btn-lg hero:max-[69rem]:px-4 hero:max-lg:!px-3.5 hero:max-lg:!text-[0.95rem] sm:max-lg:px-5 sm:max-lg:text-base max-[28rem]:flex-auto max-[28rem]:px-3 max-[28rem]:text-base max-[28rem]:whitespace-nowrap max-[23rem]:text-[0.95rem] border border-volt/50 bg-obsidian hover:bg-lift">Watch demo<Play className="size-4 fill-volt text-volt" /></button>
         </div>
         <ul className="mt-8 grid max-w-sm grid-cols-2 gap-x-5 gap-y-3 text-soft">{["Multilingual", "Voice first", "Task execution", "Real deliverables"].map((x) => <li key={x} className="flex items-center gap-2"><CircleCheck aria-hidden className="size-[1.1rem] text-volt" />{x}</li>)}</ul>
       </div>
 
-      <div className="relative isolate grid items-center gap-y-10 lg:max-hero:contents hero:grid-cols-[16.5rem_1fr_16.5rem] hero:pb-14">
-        <div aria-hidden className="absolute inset-x-[-4%] bottom-0 -z-10 h-40 bg-[url(/hero/rocks.webp)] bg-[length:100%_100%] lg:max-hero:hidden hero:h-52" />
-        <ul className="order-2 grid gap-4 sm:grid-cols-2 lg:max-hero:col-span-2 lg:grid-cols-3 hero:contents">
+      <div className="scene relative isolate grid items-center max-hero:contents hero:w-[55rem] hero:grid-cols-[16.5rem_1fr_16.5rem] hero:pb-14">
+        <div aria-hidden className="absolute inset-x-[-4%] bottom-0 -z-10 h-40 bg-[url(/hero/rocks.webp)] bg-[length:100%_100%] max-hero:hidden hero:h-52" />
+        <ul className="small:hidden hero:contents">
           <li className="contents hero:order-1 hero:block"><ul className="contents hero:block hero:space-y-6 hero:pb-10">{FEATURES.slice(0, 3).map(card)}</ul></li>
           <li className="contents hero:order-3 hero:block"><ul className="contents hero:block hero:space-y-6 hero:pb-10">{FEATURES.slice(3).map((f, i) => card(f, i + 3))}</ul></li>
         </ul>
-        <div id="demo" className="relative isolate order-1 mx-auto scroll-mt-24 hero:order-2">
-          <svg aria-hidden viewBox="0 0 400 110" className="absolute -bottom-9 left-1/2 -z-10 w-[25rem] -translate-x-1/2 overflow-visible" fill="none" stroke="#d5ff36"><ellipse cx="200" cy="55" rx="190" ry="38" strokeWidth="3" className="[filter:drop-shadow(0_0_8px_#d5ff36)_drop-shadow(0_0_22px_#d5ff36)]" /><ellipse cx="200" cy="55" rx="158" ry="29" strokeWidth="1.5" opacity=".75" /><ellipse cx="200" cy="55" rx="150" ry="26" fill="#d5ff36" fillOpacity=".14" stroke="none" /></svg>
+        <div id="demo" className="phone-fit tab:mr-3 relative isolate order-1 mx-auto scroll-mt-24 hero:order-2">
+          <svg aria-hidden viewBox="0 0 400 110" className="absolute -bottom-9 left-1/2 -z-10 w-[25rem] small:w-[21.5rem] -translate-x-1/2 overflow-visible" fill="none" stroke="#d5ff36"><ellipse cx="200" cy="55" rx="190" ry="38" strokeWidth="3" className="[filter:drop-shadow(0_0_8px_#d5ff36)_drop-shadow(0_0_22px_#d5ff36)]" /><ellipse cx="200" cy="55" rx="158" ry="29" strokeWidth="1.5" opacity=".75" /><ellipse cx="200" cy="55" rx="150" ry="26" fill="#d5ff36" fillOpacity=".14" stroke="none" /></svg>
           <div className="[perspective:1600px]"><Link href="/workspace" aria-label="Open the SAKSHAM workspace" className="phone block w-[17.5rem] rounded-[2.7rem] border-[3px] border-volt bg-[#1b1d16] p-[5px] outline-offset-8 transition-transform duration-500">
             <span className="block h-[36.5rem] overflow-hidden rounded-[2.3rem] bg-obsidian">
               <div aria-hidden className="flex h-full flex-col px-4 pt-3 pb-3">

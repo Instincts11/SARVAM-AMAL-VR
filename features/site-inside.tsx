@@ -36,8 +36,8 @@ export function Inside() {
   return (
     <>
       <Part tone="tone-lime" title="Two readers and a referee" text="Two different models read every new request at the same moment. Sarvam Prism votes separately. When the readers disagree about the job, two against one decides.">
-        <ul className="grid gap-4 lg:grid-cols-3">{READERS.map(([name, role, says]) => { const wins = says === "Quotation"; return (
-          <li key={name} className={`flex min-h-52 flex-col rounded-2xl p-7 lg:min-h-72 ${wins ? "bg-obsidian text-chalk" : "border-2 border-obsidian/30"}`}><p className={wins ? "text-volt" : "text-dim"}>{role}</p><p className="mt-1 text-2xl font-semibold tracking-tight">{name}</p>
+        <ul className="grid gap-4 narrow:-mx-2 lg:grid-cols-3">{READERS.map(([name, role, says]) => { const wins = says === "Quotation"; return (
+          <li key={name} className={`flex min-h-52 flex-col rounded-2xl p-7 narrow:p-4 lg:min-h-72 ${wins ? "bg-obsidian text-chalk" : "border-2 border-obsidian/30"}`}><p className={wins ? "text-volt" : "text-dim"}>{role}</p><p className="mt-1 text-2xl font-semibold tracking-tight">{name}</p>
             <p className="mt-auto flex items-center justify-between pt-8"><span className={`display text-4xl ${wins ? "" : "line-through decoration-[3px]"}`}>{says}</span><span className={`grid size-11 shrink-0 place-items-center rounded-full ${wins ? "bg-volt text-obsidian" : "border-2 border-obsidian/40"}`}>{wins ? <Check className="size-6" strokeWidth={3} /> : <X className="size-5" strokeWidth={3} />}</span></p></li>); })}</ul>
         <p className="mt-6 text-lg font-semibold">So this one is treated as a quotation, and you see the plan before anything is made.</p>
       </Part>
@@ -50,28 +50,28 @@ export function Inside() {
       </Part>
 
       <Part tone="tone-chalk" title="Every detail says where it came from" text="Beside each job is a list of what SAKSHAM knows. Each line carries one of six labels, so you can tell your facts from its assumptions.">
-        <dl className="grid gap-px overflow-hidden rounded-2xl border border-rule bg-[var(--rule)] sm:grid-cols-2 lg:grid-cols-3">{SOURCES.map(([label, what, value, why]) => (
-          <div key={label} className="flex flex-col bg-tone p-6 lg:min-h-52"><dt className={`w-fit rounded-md px-2.5 py-0.5 font-semibold ${label === "Missing" ? "border-2 border-dashed border-obsidian" : "bg-volt"}`}>{label}</dt><dd className="mt-4 text-dim">{what}</dd><dd className="min-h-10 text-2xl font-semibold tracking-tight">{value || <span className="mt-1.5 block h-7 w-28 rounded border-2 border-dashed border-edge"><span className="sr-only">Empty</span></span>}</dd><dd className="mt-2 leading-snug text-dim">{why}</dd></div>
+        <dl className="narrow:-mx-2 grid gap-px overflow-hidden rounded-2xl border border-rule bg-[var(--rule)] sm:grid-cols-2 lg:grid-cols-3">{SOURCES.map(([label, what, value, why]) => (
+          <div key={label} className="flex flex-col bg-tone p-6 narrow:p-4 lg:min-h-52"><dt className={`w-fit rounded-md px-2.5 py-0.5 font-semibold ${label === "Missing" ? "border-2 border-dashed border-obsidian" : "bg-volt"}`}>{label}</dt><dd className="mt-4 text-dim">{what}</dd><dd className="min-h-10 text-2xl font-semibold tracking-tight">{value || <span className="mt-1.5 block h-7 w-28 rounded border-2 border-dashed border-edge"><span className="sr-only">Empty</span></span>}</dd><dd className="mt-2 leading-snug text-dim">{why}</dd></div>
         ))}</dl>
       </Part>
 
       <Part tone="tone-stone" title="One total, reached by two roads" text="A language model never does the sums. Code adds the bill line by line, then works it out again another way. If the two do not meet, the job is not marked finished.">
-        <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto_1fr]">
-          <div className="paper p-7 sm:p-8"><p className="text-xl font-semibold tracking-tight">Line by line</p><dl className="mt-4"><div className={receipt}><dt>20 × ₹4,500</dt><dd>₹90,000</dd></div><div className={receipt}><dt>GST, 18% of ₹90,000</dt><dd>₹16,200</dd></div><div className="flex items-baseline justify-between gap-6 pt-6"><dt className="text-lg font-semibold">Total</dt><dd className="figure text-5xl">₹1,06,200</dd></div></dl></div>
+        <div className="grid items-center gap-6 narrow:-mx-2 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="paper p-7 narrow:p-4 sm:p-8"><p className="text-xl font-semibold tracking-tight">Line by line</p><dl className="mt-4"><div className={receipt}><dt>20 × ₹4,500</dt><dd>₹90,000</dd></div><div className={receipt}><dt>GST, 18% of ₹90,000</dt><dd>₹16,200</dd></div><div className="flex items-baseline justify-between gap-6 pt-6"><dt className="text-lg font-semibold">Total</dt><dd className="figure text-5xl">₹1,06,200</dd></div></dl></div>
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-obsidian text-volt"><Equal className="size-8" strokeWidth={3} aria-label="equals" /></span>
-          <div className="paper p-7 sm:p-8"><p className="text-xl font-semibold tracking-tight">All at once</p><dl className="mt-4"><div className={receipt}><dt>Everything sold</dt><dd>₹90,000</dd></div><div className={receipt}><dt>With GST on top</dt><dd>× 1.18</dd></div><div className="flex items-baseline justify-between gap-6 pt-6"><dt className="text-lg font-semibold">Total</dt><dd className="figure text-5xl">₹1,06,200</dd></div></dl></div>
+          <div className="paper p-7 narrow:p-4 sm:p-8"><p className="text-xl font-semibold tracking-tight">All at once</p><dl className="mt-4"><div className={receipt}><dt>Everything sold</dt><dd>₹90,000</dd></div><div className={receipt}><dt>With GST on top</dt><dd>× 1.18</dd></div><div className="flex items-baseline justify-between gap-6 pt-6"><dt className="text-lg font-semibold">Total</dt><dd className="figure text-5xl">₹1,06,200</dd></div></dl></div>
         </div>
       </Part>
 
       <Part tone="tone-coal" title="Eight tools, and nothing else" text="When it does a job, the model cannot run code, browse or invent an action. It can only fill in details for these eight tools, and each one is checked after it runs.">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TOOLS.map(([Icon, name, where]) => <li key={name} className="flex min-h-36 flex-col rounded-xl border border-volt/35 bg-card p-6 lg:min-h-44"><Icon aria-hidden className="size-8 text-volt" strokeWidth={1.7} /><span className="mt-auto pt-6 text-xl font-semibold tracking-tight">{name}</span><span className="mt-1 text-dim">{where}</span></li>)}</ul>
+        <ul className="grid gap-3 narrow:-mx-2 sm:grid-cols-2 lg:grid-cols-4">{TOOLS.map(([Icon, name, where]) => <li key={name} className="flex min-h-36 flex-col rounded-xl border border-volt/35 bg-card p-6 narrow:p-4 lg:min-h-44"><Icon aria-hidden className="size-8 text-volt" strokeWidth={1.7} /><span className="mt-auto pt-6 text-xl font-semibold tracking-tight">{name}</span><span className="mt-1 text-dim">{where}</span></li>)}</ul>
         <p className="mt-6 flex items-center gap-3 text-lg text-dim"><Ban aria-hidden className="size-5 shrink-0 text-bad" />There is no tool for sending a message, making a payment or opening your email.</p>
       </Part>
 
       <Part tone="tone-lime" title="A second pair of eyes" text="When a proposal or report is drafted, a different model reviews it for claims you never made. A figure nobody supplied does not stay in. It is marked for you.">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="flex flex-col rounded-2xl border-2 border-obsidian/30 p-7 lg:min-h-72 lg:p-9"><p className="font-semibold">First draft</p><p className="mt-5 text-2xl leading-[1.5] font-medium tracking-tight sm:text-3xl sm:leading-[1.5]">The website will be ready in 6 weeks for ₹25,000, with <span className="line-through decoration-[3px]">40%</span> paid in advance.</p><p className="mt-auto pt-6 text-dim">You gave the six weeks and the price. You never said 40%.</p></div>
-          <div className="paper flex flex-col !rounded-2xl p-7 lg:min-h-72 lg:p-9"><p className="font-semibold">What you receive</p><p className="mt-5 text-2xl leading-[1.5] font-medium tracking-tight sm:text-3xl sm:leading-[1.5]">The website will be ready in 6 weeks for ₹25,000, with <span className="gap-mark px-2 leading-tight">to confirm</span> % paid in advance.</p><p className="mt-auto pt-6 text-[#55584c]">You fill in the gap, or take the sentence out.</p></div>
+        <div className="grid gap-5 narrow:-mx-2 lg:grid-cols-2">
+          <div className="flex flex-col rounded-2xl border-2 border-obsidian/30 p-7 narrow:p-4 lg:min-h-72 lg:p-9"><p className="font-semibold">First draft</p><p className="mt-5 text-2xl leading-[1.5] font-medium tracking-tight sm:text-3xl sm:leading-[1.5]">The website will be ready in 6 weeks for ₹25,000, with <span className="line-through decoration-[3px]">40%</span> paid in advance.</p><p className="mt-auto pt-6 text-dim">You gave the six weeks and the price. You never said 40%.</p></div>
+          <div className="paper flex flex-col !rounded-2xl p-7 narrow:p-4 lg:min-h-72 lg:p-9"><p className="font-semibold">What you receive</p><p className="mt-5 text-2xl leading-[1.5] font-medium tracking-tight sm:text-3xl sm:leading-[1.5]">The website will be ready in 6 weeks for ₹25,000, with <span className="gap-mark px-2 leading-tight">to confirm</span> % paid in advance.</p><p className="mt-auto pt-6 text-[#55584c]">You fill in the gap, or take the sentence out.</p></div>
         </div>
       </Part>
     </>

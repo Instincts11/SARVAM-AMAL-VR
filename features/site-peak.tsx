@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 const ROWS = 150;
+/** Never drawn with fewer points than this. A smaller picture is the same picture scaled down, without stripes. */
+const FINE = 742;
 
 const rand = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t * t * (3 - 2 * t);
@@ -34,8 +36,9 @@ export function Peak({ className = "" }: { className?: string }) {
     const g = canvas.getContext("2d");
     if (!g) return;
     const draw = () => {
-      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (!w || !h) return;
+      const wide = canvas.clientWidth, tall = canvas.clientHeight, dpr = 2; // always drawn sharp, so that zooming or scaling the window adds no stripes
+      if (!wide || !tall) return;
+      const w = Math.max(wide, FINE), h = tall * w / wide;
       canvas.width = w * dpr; canvas.height = h * dpr;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const gap = Math.max(1.5, w / 460), dot = Math.max(1, w / 620);

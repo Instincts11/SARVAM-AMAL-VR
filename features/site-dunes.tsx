@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 
 type Shape = "sides" | "sweep" | "rise";
 const ROWS = 34;
+/** The corner wave is never drawn with fewer points than this, only scaled down. */
+const FINE = 323;
 
 /** How high the ground stands at `x` (0 to 1). `d` is the depth, 0 at the back. */
 function height(shape: Shape, x: number, d: number, t: number) {
@@ -45,7 +47,8 @@ export function Dunes({ shape, className = "" }: { shape: Shape; className?: str
     const wake = () => { if (!still && seen && !frame) frame = requestAnimationFrame(loop); };
     const size = new ResizeObserver(() => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = canvas.clientWidth; h = canvas.clientHeight;
+      const zoom = shape === "rise" ? Math.max(1, FINE / (canvas.clientWidth || FINE)) : 1;
+      w = canvas.clientWidth * zoom; h = canvas.clientHeight * zoom;
       canvas.width = w * dpr; canvas.height = h * dpr;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       draw(still ? 3000 : performance.now());

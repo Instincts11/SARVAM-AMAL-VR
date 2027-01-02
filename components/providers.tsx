@@ -24,7 +24,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     defaultOptions: { queries: { retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500), refetchOnWindowFocus: true } },
     mutationCache: new MutationCache({
       // Field problems are shown next to the field instead.
-      onError: (e) => { if (!(e instanceof ApiError && Object.keys(e.fields).length)) show(e.message, true); },
+      onError: (e) => { if (!(e instanceof ApiError && (Object.keys(e.fields).length || e.found.length))) show(e.message, true); },
     }),
   }));
 

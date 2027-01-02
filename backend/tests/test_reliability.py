@@ -219,7 +219,7 @@ def test_approval_is_for_the_plan_you_saw(client, wait):
     assert r.status_code == 409 and "changed" in r.json()["detail"]
     assert client.get(f"/api/executions/{ex['id']}").json()["status"] == "awaiting_approval"
     assert client.post(f"/api/executions/{ex['id']}/approve", json={"version": newer["plan_version"]}).status_code == 202
-    assert wait(client, ex["id"], "completed", "failed")["result"]["total"] == "₹2,36,476.40"
+    assert wait(client, ex["id"], "completed", "failed")["result"]["total"] == "₹2,36,566.40"
 
 
 def test_twenty_approvals_at_once_start_one_run(client, wait):

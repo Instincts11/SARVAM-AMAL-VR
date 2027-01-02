@@ -9,10 +9,13 @@ from sqlalchemy import delete, select
 from ..core.security import (
     COOKIE, CurrentUser, Db, client_ip, end_all_sessions, end_session, hash_password, limiter, start_session, verify_password,
 )
+from ..compliance import NOTICE_VERSION, gstin
+from ..execution import engine
+from ..execution.activity import record
 from ..integrations.sarvam import sarvam
 from ..languages import LANGUAGES
-from ..models import AuthSession, Conversation, IdempotencyKey, User, UserPreferences, now
-from .common import dump
+from ..models import AuthSession, Conversation, Execution, IdempotencyKey, User, UserPreferences, now
+from .common import Body, dump
 from .export import export_archive
 
 router = APIRouter(prefix="/api", tags=["account"])
@@ -28,17 +31,28 @@ class Credentials(BaseModel):
         return v.strip().lower()
 
 
-class Registration(Credentials):
+class Entry(BaseModel):
+    agreed: bool = False  # ticked the box: 18 or older, and agrees to the privacy notice and terms
+
+
+class Registration(Credentials, Entry):
     name: str = Field(min_length=1, max_length=120)
 
 
 def me_out(user: User) -> dict:
     return dump(user, "id", "email", "is_guest", "name", "profession", "organisation", "work_description",
-                "preferred_language", "response_language", "timezone", "onboarded") | {
+                "preferred_language", "response_language", "timezone", "onboarded", "gstin", "address") | {
+        "consent": {"active": user.consent_version == NOTICE_VERSION, "version": user.consent_version,
+                    "current": NOTICE_VERSION, "at": user.consent_at.isoformat() if user.consent_at else None},
         "preferences": dump(user.preferences, "work_start", "work_end", "interaction_mode", "output_style",
                             "speaking_style", "voice_pace", "common_tasks", "notifications", "retention_days"),
         "sarvam_connected": sarvam.configured, "voice_agent": sarvam.voice_configured,
     }
+
+
+def _agree(db, user: User) -> None:
+    user.consent_version, user.consent_at = NOTICE_VERSION, now()
+    record(db, user.id, "consent_given", "You agreed to the privacy notice", version=NOTICE_VERSION)
 
 
 @router.post("/auth/register", status_code=201)
@@ -61,6 +75,8 @@ def register(body: Registration, request: Request, response: Response, db: Db,
     # A guest who registers keeps everything they made.
     user.email, user.password_hash, user.name, user.is_guest = body.email, hash_password(body.password), body.name, False
     db.flush()
+    if body.agreed:
+        _agree(db, user)
     start_session(db, response, user)
     return me_out(user)
 
@@ -77,13 +93,35 @@ def login(body: Credentials, request: Request, response: Response, db: Db):
 
 
 @router.post("/auth/guest", status_code=201)
-def guest(request: Request, response: Response, db: Db):
+def guest(request: Request, response: Response, db: Db, body: Entry | None = None):
     limiter.check(f"guest:{client_ip(request)}", 400, 3600)
     limiter.check("guest:all", 300, 3600)
     user = User(is_guest=True, name="Guest", preferences=UserPreferences())
     db.add(user)
     db.flush()
+    if body and body.agreed:
+        _agree(db, user)
     start_session(db, response, user)
+    return me_out(user)
+
+
+@router.post("/me/consent")
+def consent(body: Entry, user: CurrentUser, db: Db):
+    """Agree, or take it back. Taking it back stops work that is running and everything that would reach Sarvam.
+    Files, tasks, the data download and deletion stay available."""
+    if body.agreed:
+        _agree(db, user)
+    elif user.consent_version:
+        user.consent_version = user.consent_at = None
+        record(db, user.id, "consent_withdrawn", "You withdrew your agreement to the privacy notice")
+        db.commit()
+        for ex in db.scalars(select(Execution).where(
+                Execution.user_id == user.id, Execution.status.in_(engine.BUSY))).all():
+            try:
+                engine.cancel(db, ex)
+            except engine.EngineError:
+                pass  # it finished in the meantime
+    db.commit()
     return me_out(user)
 
 
@@ -97,10 +135,12 @@ def me(user: CurrentUser):
     return me_out(user)
 
 
-class ProfileUpdate(BaseModel):
+class ProfileUpdate(Body):
     name: str | None = Field(None, max_length=120)
     profession: str | None = Field(None, max_length=60)
     organisation: str | None = Field(None, max_length=160)
+    gstin: str | None = Field(None, max_length=30)
+    address: str | None = Field(None, max_length=400)
     work_description: str | None = Field(None, max_length=1000)
     preferred_language: str | None = None
     response_language: str | None = None
@@ -122,6 +162,11 @@ class ProfileUpdate(BaseModel):
         if v is not None and v not in LANGUAGES:
             raise ValueError("Unsupported language")
         return v
+
+    @field_validator("gstin")
+    @classmethod
+    def tax_number(cls, v):
+        return gstin(v) if v and v.strip() else "" if v is not None else None
 
     @field_validator("timezone")
     @classmethod

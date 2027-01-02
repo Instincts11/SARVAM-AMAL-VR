@@ -173,14 +173,14 @@ def schema():
 @pytest.fixture
 def client(fake):
     with TestClient(app, headers={"x-saksham": "1"}) as c:
-        assert c.post("/api/auth/guest").status_code == 201
+        assert c.post("/api/auth/guest", json={"agreed": True}).status_code == 201
         yield c
 
 
 @pytest.fixture
 def other(fake):
     with TestClient(app, headers={"x-saksham": "1"}) as c:
-        assert c.post("/api/auth/guest").status_code == 201
+        assert c.post("/api/auth/guest", json={"agreed": True}).status_code == 201
         yield c
 
 

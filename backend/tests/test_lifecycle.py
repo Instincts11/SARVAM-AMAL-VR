@@ -39,7 +39,7 @@ def test_quotation_from_vague_request_to_verified_files(client, fake, wait):
         "items": [{"name": "Office chair", "quantity": "20", "unit_price": "4500"}],
         "customer_name": "Ravi Traders", "gst_rate": "18", "delivery_charge": "500"}}).json()
     assert ex["status"] == "awaiting_approval"
-    assert ex["preview"]["total"] == "₹1,06,700.00"
+    assert ex["preview"]["total"] == "₹1,06,790.00"
     assert ex["files"] == []  # nothing happens before approval
 
     assert client.post(f"/api/executions/{eid}/approve", json={"skip": ["xlsx", "pdf"]}).status_code == 202
@@ -52,7 +52,7 @@ def test_quotation_from_vague_request_to_verified_files(client, fake, wait):
     assert ex["verification"]["judgement"] == {"fulfils": 0.95, "invented": 0.04}
     pdf = client.get(f"/api/files/{ex['files'][0]['id']}/download")
     text = PdfReader(io.BytesIO(pdf.content)).pages[0].extract_text()
-    assert "Ravi Traders" in text and "1,06,700.00" in text
+    assert "Ravi Traders" in text and "1,06,790.00" in text
     assert {"approved", "tool_done", "completed"} <= {e["event_type"] for e in ex["events"]}
     assert "Sarvam Prism" in {c["product"] for c in ex["sarvam_calls"]}
 

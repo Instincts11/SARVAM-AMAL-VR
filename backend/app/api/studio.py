@@ -9,18 +9,19 @@ from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 
 from ..ai.research import check, pages_read
+from ..compliance import private_numbers
 from ..core.config import get_settings
 from ..core.db import SessionLocal
-from ..core.security import CurrentUser, Db, limiter
+from ..core.security import AgreedUser, CurrentUser, Db, limiter
 from ..execution.activity import record
 from ..integrations.sarvam import CallContext, SarvamError, sarvam
 from ..languages import DUBBED, LANGUAGES
 from ..models import StudioJob, now
-from .common import dump, own
+from .common import Body, dump, own
 
 router = APIRouter(prefix="/api", tags=["studio"])
 DAY = 86_400
@@ -58,7 +59,7 @@ def _wav_seconds(data: bytes) -> float:
 
 
 @router.post("/studio/voice-notes", status_code=201)
-def voice_note(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()], targets: Annotated[str, Form()],
+def voice_note(user: AgreedUser, db: Db, file: Annotated[UploadFile, File()], targets: Annotated[str, Form()],
                language: Annotated[str, Form()] = "unknown", own_voice: Annotated[bool, Form()] = False):
     """Speak once. Content Studio says it again in other languages, in a copy of the same voice."""
     wanted = list(dict.fromkeys(t for t in targets.split(",") if t))
@@ -115,15 +116,17 @@ def _finish_voice_note(ctx: CallContext, external_id: str, request: dict) -> tup
 # ---- research -------------------------------------------------------------------------------------------
 
 
-class Question(BaseModel):
+class Question(Body):
     question: str = Field(min_length=8, max_length=500)
     language: Literal[tuple(LANGUAGES)] = "en-IN"
 
 
 @router.post("/studio/research", status_code=201)
-def research(body: Question, user: CurrentUser, db: Db):
+def research(body: Question, user: AgreedUser, db: Db):
     """An agent hosted by Sarvam searches the web. Every point it brings back has to be on the page it names."""
     user_id = user.id
+    if found := private_numbers(body.question):
+        raise HTTPException(422, f"Remove the {' and the '.join(found)} first. A web search does not need it.")
     limiter.check(f"research:{user_id}", 12, 3600)
     limiter.check("research:everyone", get_settings().research_total_daily, DAY)
     db.close()
@@ -211,7 +214,7 @@ def forget(jid: uuid.UUID, user: CurrentUser, db: Db):
 
 
 @router.post("/voice-agent/session")
-def talk(user: CurrentUser, db: Db):
+def talk(user: AgreedUser, db: Db):
     """A signed address that works once. The browser talks to Sarvam with it and never sees the key."""
     limiter.check(f"talk:{user.id}", 6, 3600)
     limiter.check("talk:everyone", get_settings().voice_talks_total_daily, DAY)

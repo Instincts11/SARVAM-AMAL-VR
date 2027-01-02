@@ -8,16 +8,18 @@ Every address is under the website's own origin. Run the backend locally and ope
 - `/api/v1/...` is the same API. Use it in your own scripts, so a later version cannot break them.
 - Send an `Idempotency-Key` (8 to 100 letters, digits or dashes) with a POST to make it safe to repeat. The first answer comes back again for a day.
 - Every answer has an `X-Request-Id`. A 429 or 503 has `Retry-After` when waiting helps.
+- Requests that send content to Sarvam return 403 with `"code": "consent"` until the person agrees to the privacy notice.
 - Asking for something that belongs to another user returns 404.
 
 | Method | Address | Input |
 |---|---|---|
-| POST | `/api/auth/register` | `email`, `password`, `name` |
+| POST | `/api/auth/register` | `email`, `password`, `name`, `agreed`? |
 | POST | `/api/auth/login` | `email`, `password` |
-| POST | `/api/auth/guest` |  |
+| POST | `/api/auth/guest` | `agreed`? |
+| POST | `/api/me/consent` | `agreed` |
 | POST | `/api/auth/logout` |  |
 | GET | `/api/me` |  |
-| PATCH | `/api/me` | `name`?, `profession`?, `organisation`?, `work_description`?, `preferred_language`?, `response_language`?, `timezone`?, `onboarded`?, `work_start`?, `work_end`?, `interaction_mode`?, `output_style`?, `speaking_style`?, `voice_pace`?, `common_tasks`?, `notifications`?, `retention_days`? |
+| PATCH | `/api/me` | `name`?, `profession`?, `organisation`?, `gstin`?, `address`?, `work_description`?, `preferred_language`?, `response_language`?, `timezone`?, `onboarded`?, `work_start`?, `work_end`?, `interaction_mode`?, `output_style`?, `speaking_style`?, `voice_pace`?, `common_tasks`?, `notifications`?, `retention_days`? |
 | DELETE | `/api/me` |  |
 | GET | `/api/me/export` |  |
 | POST | `/api/auth/logout-everywhere` |  |
@@ -25,11 +27,12 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/conversations/{cid}` |  |
 | PATCH | `/api/conversations/{cid}` | `title`?, `saved`? |
 | DELETE | `/api/conversations/{cid}` |  |
-| POST | `/api/instructions` | `text`?, `conversation_id`?, `template`?, `upload_id`?, `language`? |
+| POST | `/api/instructions` | `text`?, `conversation_id`?, `template`?, `upload_id`?, `language`?, `private`? (`ask`, `hide` or `send`) |
 | GET | `/api/executions` | `active`?, `limit`? |
 | GET | `/api/executions/{eid}` |  |
+| DELETE | `/api/executions/{eid}` |  |
 | POST | `/api/executions/{eid}/answers` | `values` |
-| POST | `/api/executions/{eid}/approve` | `skip`?, `version`? |
+| POST | `/api/executions/{eid}/approve` | `skip`?, `version`?, `accept`? (compliance points to go ahead with) |
 | GET | `/api/executions/{eid}/receipt` |  |
 | POST | `/api/executions/{eid}/retry` |  |
 | POST | `/api/executions/{eid}/cancel` |  |
@@ -67,6 +70,8 @@ Every address is under the website's own origin. Run the backend locally and ope
 | GET | `/api/notifications` |  |
 | POST | `/api/notifications/read` |  |
 | GET | `/api/sarvam` |  |
+| GET | `/api/compliance` |  |
+| GET | `/api/public/operator` |  |
 | GET | `/api/public/demo/{code}` |  |
 | GET | `/api/public/demo/{code}/audio` |  |
 | GET | `/api/health` |  |

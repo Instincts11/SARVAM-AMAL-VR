@@ -26,7 +26,9 @@ from reportlab.pdfbase import pdfmetrics, ttfonts
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from ..compliance import tidy_all
 from ..core.config import BACKEND_DIR
+from .calc import tax_lines
 
 FONTS = BACKEND_DIR / "assets" / "fonts"
 INK, ACCENT, MUTED, PAPER = "#10110E", "#475900", "#5F6257", "#F2F5E1"
@@ -123,9 +125,9 @@ class _Rtl(Flowable):
     So lines are broken here, and the words of each line are put in reading order from the right. Figures and
     English words next to each other keep their own order."""
 
-    def __init__(self, text: str, style: ParagraphStyle, bold: bool):
+    def __init__(self, text: str, style: ParagraphStyle, bold: bool, lines: list[str] | None = None):
         super().__init__()
-        self.text, self.style, self.bold = str(text), style, bold
+        self.text, self.style, self.bold, self.lines = str(text), style, bold, lines
 
     def getSpaceBefore(self):
         return self.style.spaceBefore
@@ -163,9 +165,18 @@ class _Rtl(Flowable):
 
     def wrap(self, width, height):
         style = ParagraphStyle(self.style.name + "rtl", self.style, alignment=TA_RIGHT, spaceBefore=0, spaceAfter=0)
-        self._inside = Paragraph(_markup("\n".join(self._lines(width)), self.bold), style)
+        self._broken = self.lines if self.lines is not None else self._lines(width)
+        self._inside = Paragraph(_markup("\n".join(self._broken), self.bold), style)
         self.width, self.height = self._inside.wrap(width, height)
         return self.width, self.height
+
+    def split(self, width, height):
+        """A long paragraph continues on the next page."""
+        self.wrap(width, height)
+        fit = int(height // self.style.leading)
+        if fit < 1 or len(self._broken) < 2:
+            return []
+        return [_Rtl("", self.style, self.bold, part) for part in (self._broken[:fit], self._broken[fit:]) if part]
 
     def draw(self):
         self._inside.drawOn(self.canv, 0, 0)
@@ -178,6 +189,7 @@ def _style(size: float, colour: str = INK, **kw) -> ParagraphStyle:
 
 def render_pdf(doc: dict) -> bytes:
     _register()
+    doc = tidy_all(doc)
     body, small, right = _style(10), _style(8.5, MUTED), _style(10, alignment=TA_RIGHT)
 
     def p(text, style=body, bold=False):
@@ -234,6 +246,7 @@ def render_pdf(doc: dict) -> bytes:
 
 
 def render_docx(doc: dict) -> bytes:
+    doc = tidy_all(doc)
     d = Document()
     d.core_properties.author, d.core_properties.title = "SAKSHAM", doc["title"]
     d.styles["Normal"].font.size = Pt(11)
@@ -277,10 +290,12 @@ def render_docx(doc: dict) -> bytes:
 
 def _safe(value):
     """A cell that starts with = + - @ would run as a formula when opened."""
+    value = tidy_all(value)
     return "'" + value if isinstance(value, str) and value[:1] in "=+-@" else value
 
 
 def _sheet(title: str, columns: list[str], widths: list[int]):
+    title, columns = tidy_all(title), tidy_all(columns)
     wb = Workbook()
     ws = wb.active
     ws.title = re.sub(r"[\[\]:*?/\\]", " ", title)[:31] or "Sheet"
@@ -305,26 +320,31 @@ def _save(wb: Workbook) -> bytes:
 
 def render_priced_xlsx(title: str, labels: dict, totals: dict) -> bytes:
     """Totals are formulas, so the sheet recalculates when a price is edited."""
-    wb, ws = _sheet(title, [labels["Item"], labels["Quantity"], labels["Unit price"], labels["Amount"]],
-                    [40, 14, 18, 18])
+    coded = any(line.get("hsn") for line in totals["lines"])
+    wb, ws = _sheet(title, [labels["Item"], labels["Quantity"], labels["Unit price"], labels["Amount"],
+                            *(["HSN/SAC"] if coded else [])], [40, 14, 18, 18, *([12] if coded else [])])
     first = 4
     for i, line in enumerate(totals["lines"]):
         ws.append([_safe(line["name"]), float(line["quantity"]), float(line["unit_price"]),
-                   f"=ROUND(B{first + i}*C{first + i},2)"])
+                   f"=ROUND(B{first + i}*C{first + i},2)", *([line.get("hsn", "")] if coded else [])])
     last = first + len(totals["lines"]) - 1
     r = last + 2
+    # Delivery comes second, so that the tax formulas can include it when it is taxed.
+    base = f"(D{r}+D{r + 1})" if totals.get("tax_delivery") else f"D{r}"
+    taxes = [(name, float(rate) / 100) for name, rate, _ in tax_lines({"gst": "0", **totals})]
+    end = r + 2 + len(taxes)
     rows = [
         (labels["Total before GST"], None, f"=SUM(D{first}:D{last})"),
-        (labels["GST"], float(totals["gst_rate"]) / 100, f"=ROUND(D{r}*C{r + 1},2)"),
         (labels["Delivery"], None, float(totals["delivery"])),
-        (labels["Grand total"], None, f"=D{r}+D{r + 1}+D{r + 2}"),
+        *((labels.get(name, name), rate, f"=ROUND({base}*C{r + 2 + i},2)") for i, (name, rate) in enumerate(taxes)),
+        (labels["Grand total"], None, f"=SUM(D{r}:D{end - 1})"),
     ]
     for i, (label, rate, value) in enumerate(rows):
-        ws.cell(r + i, 1, label).font = Font(bold=i == 3)
+        ws.cell(r + i, 1, label).font = Font(bold=i == len(rows) - 1)
         if rate is not None:
             ws.cell(r + i, 3, rate).number_format = "0.##%"
-        ws.cell(r + i, 4, value).font = Font(bold=i == 3)
-    for row in ws.iter_rows(min_row=first, max_row=r + 3, min_col=3, max_col=4):
+        ws.cell(r + i, 4, value).font = Font(bold=i == len(rows) - 1)
+    for row in ws.iter_rows(min_row=first, max_row=end, min_col=3, max_col=4):
         for cell in row:
             if cell.number_format == "General":
                 cell.number_format = "#,##0.00"

@@ -38,9 +38,9 @@ export function ProofLab() {
         {ADD.map(([label, words, i]) => <button key={label} disabled={!!hits[i]} onClick={() => setText((t) => t.trimEnd() + words)} className="btn btn-quiet">{label}</button>)}
         <button onClick={() => setText(START)} className="btn text-muted hover:text-chalk">Start again</button>
       </div>
-      <ul className="mt-14 grid gap-px lg:mt-7 overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
+      <ul className="narrow:-mx-2 mt-14 grid gap-px lg:mt-7 overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
         {CLAIMS.map((c, i) => { const ok = !!hits[i]; return (
-          <li key={c.label} className={`flex min-h-64 flex-col p-7 lg:min-h-48 lg:p-6 transition-colors duration-300 ${ok ? "bg-volt text-obsidian" : "bg-coal"}`}>
+          <li key={c.label} className={`flex min-h-64 flex-col p-7 narrow:p-4 lg:min-h-48 lg:p-6 transition-colors duration-300 ${ok ? "bg-volt text-obsidian" : "bg-coal"}`}>
             <span className={ok ? "text-[#3a4500]" : "text-muted"}>{c.label}</span>
             <span className={`mt-1 text-3xl font-semibold tracking-tight transition-all ${ok ? "" : "text-muted line-through decoration-bad decoration-2"}`}>{c.value}</span>
             <span className="mt-auto flex items-start gap-2 pt-8 text-lg font-semibold">{ok ? <Check className="mt-1 size-5 shrink-0" strokeWidth={3} /> : <X className="mt-1 size-5 shrink-0 text-bad" strokeWidth={3} />}{ok ? <span>Kept. You said “{hits[i]![0]}”.</span> : <span>Dropped. You are asked: {c.ask}</span>}</span>

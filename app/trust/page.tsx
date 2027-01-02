@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: "Trust", description: "What SAKSHAM k
 /** `far` is how many stops the data travels: 2 is SAKSHAM, 3 is Sarvam. `kept` is whether SAKSHAM stores it. */
 const DATA = [
   { what: "Your voice", far: 3, kept: false, why: "To be written down", stays: "Not kept. Only the text is saved." },
-  { what: "Your requests and answers", far: 3, kept: true, why: "To understand, draft and translate", stays: "Until you delete the conversation, or for the time you choose in Settings. The record of a task keeps your original request until you delete your account." },
+  { what: "Your requests and answers", far: 3, kept: true, why: "To understand, draft and translate", stays: "Until you delete the conversation, or for the time you choose in Settings. The full record of a task keeps your request until you delete it." },
   { what: "Documents you attach", far: 3, kept: false, why: "To be read by Document AI", stays: "The original is not kept. The text stays until you delete it." },
   { what: "Your work and what you do", far: 3, kept: true, why: "As background for your request", stays: "Until you change it or delete your account." },
   { what: "Your name or business name", far: 3, kept: true, why: "When a draft needs a sender", stays: "Until you change it or delete your account." },
-  { what: "Files SAKSHAM makes", far: 2, kept: true, why: "", stays: "Until you delete your account." },
+  { what: "Files SAKSHAM makes", far: 2, kept: true, why: "", stays: "Until you delete that piece of work, or your account." },
   { what: "Email and password", far: 2, kept: true, why: "", stays: "Until you delete your account. The password is stored only as an Argon2 hash." },
 ];
 const LIMITS = [
@@ -32,7 +32,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main id="main" className="overflow-x-clip">
-        <section className="screen"><div className="wrap grid items-center gap-x-14 gap-y-12 max-lg:pt-14 lg:grid-cols-12">
+        <section className="screen screen-hero"><div className="wrap grid items-center gap-x-14 gap-y-12 max-lg:pt-14 lg:grid-cols-12">
           <div className="lg:col-span-5"><h1 className="h0 lg:text-[5.4rem]">Nothing happens until you say yes.</h1>
           <p className="mt-8 max-w-2xl text-xl text-soft">Control is not a setting here. It is how the product is built. Press Approve and watch what changes, and what does not.</p></div>
           <div className="lg:col-span-7"><ApproveDemo /></div>

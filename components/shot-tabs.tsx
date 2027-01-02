@@ -17,7 +17,7 @@ export function ShotTabs({ title, text, items }: { title: string; text: string; 
           <li key={x.name} className="border-t border-rule"><button aria-pressed={i === now} onClick={() => setNow(i)} className="group w-full py-3.5 text-left"><span className="flex items-center gap-3 text-xl font-semibold tracking-tight text-dim transition-colors group-hover:text-[var(--fg)] group-aria-pressed:text-hi"><span aria-hidden className="h-0.5 w-0 bg-[var(--hi)] transition-all duration-300 group-aria-pressed:w-6" />{x.name}</span>{i === now && <span className="rise mt-1.5 block text-dim">{x.note}</span>}</button></li>
         ))}</ul>
       </div>
-      <div className="grid min-w-0 lg:col-span-8">{items.map((x, i) => (
+      <div className="narrow:-mx-2 grid min-w-0 lg:col-span-8">{items.map((x, i) => (
         <div key={x.name} style={{ maxWidth: `calc(38rem * ${x.src.width / x.src.height})` }} className={`col-start-1 row-start-1 w-full self-center justify-self-end overflow-hidden rounded-xl border border-edge bg-obsidian shadow-[0_40px_90px_-50px_rgb(0_0_0/0.9)] transition-[opacity,visibility] duration-300 sm:rounded-2xl ${i === now ? "" : "invisible opacity-0"}`}><Image src={x.src} alt={x.alt} placeholder="blur" sizes="(min-width: 1024px) 64vw, 94vw" className="h-auto w-full max-sm:w-[170%] max-sm:max-w-none" /></div>
       ))}</div>
     </div>

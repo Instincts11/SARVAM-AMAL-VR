@@ -12,6 +12,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, Response
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
+from ..compliance import NOTICE_VERSION
 from ..models import AuthSession, User, now
 from .config import get_settings
 from .db import get_db
@@ -73,6 +74,17 @@ def current_user(db: Db, saksham_session: Annotated[str | None, Cookie()] = None
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def agreed(user: CurrentUser) -> User:
+    """For every request that sends what a person wrote or said to Sarvam."""
+    if user.consent_version != NOTICE_VERSION:
+        raise HTTPException(403, {"code": "consent", "message":
+                                  "Agree to the privacy notice first. Until then nothing is sent to Sarvam."})
+    return user
+
+
+AgreedUser = Annotated[User, Depends(agreed)]
 
 
 class RateLimiter:

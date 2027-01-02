@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AudioLines, Bell, CalendarClock, History, Home, LayoutTemplate, LogOut, Menu, MessageSquareText, Plus, Radio, SearchCheck, Settings, SquareCheckBig } from "lucide-react";
+import { AudioLines, Bell, CalendarClock, History, Home, LayoutTemplate, LogOut, Menu, MessageSquareText, Plus, Radio, SearchCheck, Settings, ShieldCheck, SquareCheckBig } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import { useMe, useT } from "@/lib/hooks";
 import { LANGUAGES, langTag } from "@/lib/languages";
 import type { Me } from "@/lib/types";
 import { Logo, Mark } from "./brand";
+import { ConsentNeeded } from "./compliance";
 import { Conversations } from "./conversations";
 import { useToast } from "./providers";
 import { Dialog, LoadError, Skeleton } from "./ui";
@@ -20,7 +21,7 @@ const NAV = [
   ["/dashboard", "Home", Home], ["/workspace", "Workspace", MessageSquareText], ["/tasks", "Tasks", SquareCheckBig],
   ["/research", "Research", SearchCheck], ["/voice", "Voice notes", AudioLines],
   ["/templates", "Templates", LayoutTemplate], ["/automations", "Automations", CalendarClock],
-  ["/activity", "Activity", History], ["/sarvam", "Sarvam", Radio], ["/settings", "Settings", Settings],
+  ["/activity", "Activity", History], ["/sarvam", "Sarvam", Radio], ["/compliance", "Privacy", ShieldCheck], ["/settings", "Settings", Settings],
 ] as const;
 
 /** What a phone shows at the bottom. Everything else is under More. */
@@ -129,7 +130,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {!me.sarvam_connected && <p className="hidden text-sm text-warn sm:block">Sarvam is not connected. Templates work; voice and free text need an API key.</p>}
           <div className="ml-auto flex items-center gap-1"><LanguagePicker me={me} /><Bells /></div>
         </div></div>
-        <main id="main" className="min-w-0 flex-1 pb-24 md:pb-8">{children}</main>
+        <main id="main" className="min-w-0 flex-1 pb-24 md:pb-8"><ConsentNeeded />{children}</main>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-coal pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.filter((n) => FIRST.includes(n[0])).map(([href, label, Icon]) => (

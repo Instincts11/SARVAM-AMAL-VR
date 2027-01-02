@@ -11,9 +11,9 @@
   <img alt="🧰 Jobs, start to finish: 10" src="https://img.shields.io/badge/%F0%9F%A7%B0%20Jobs%2C%20start%20to%20finish-10-0ea5e9?style=for-the-badge&labelColor=3f3f46">
 </p>
 <p align="center">
-  <img alt="✅ Backend tests: 161 passing" src="https://img.shields.io/badge/%E2%9C%85%20Backend%20tests-161%20passing-22c55e?style=for-the-badge&labelColor=3f3f46">
-  <img alt="🖥️ Browser tests: 42 passing" src="https://img.shields.io/badge/%F0%9F%96%A5%EF%B8%8F%20Browser%20tests-42%20passing-22c55e?style=for-the-badge&labelColor=3f3f46">
-  <img alt="🔌 API endpoints: 60" src="https://img.shields.io/badge/%F0%9F%94%8C%20API%20endpoints-60-a855f7?style=for-the-badge&labelColor=3f3f46">
+  <img alt="✅ Backend tests: 236 passing" src="https://img.shields.io/badge/%E2%9C%85%20Backend%20tests-236%20passing-22c55e?style=for-the-badge&labelColor=3f3f46">
+  <img alt="🖥️ Browser tests: 63 passing" src="https://img.shields.io/badge/%F0%9F%96%A5%EF%B8%8F%20Browser%20tests-63%20passing-22c55e?style=for-the-badge&labelColor=3f3f46">
+  <img alt="🔌 API endpoints: 64" src="https://img.shields.io/badge/%F0%9F%94%8C%20API%20endpoints-64-a855f7?style=for-the-badge&labelColor=3f3f46">
 </p>
 <p align="center">
   <img alt="🔒 Invented prices accepted in tests: 0" src="https://img.shields.io/badge/%F0%9F%94%92%20Invented%20prices%20accepted%20in%20tests-0-eab308?style=for-the-badge&labelColor=3f3f46">
@@ -124,7 +124,7 @@ That makes it useful for New Year resolutions that need real work: *study every 
 
 | Question | Short answer | Strongest proof |
 |---|---|---|
-| [**Does it work?**](#1-does-it-work) | Ten jobs run from a spoken request to files that open | 161 backend tests, 42 browser tests, and [a real recording](docs/video/saksham-demo.mp4) |
+| [**Does it work?**](#1-does-it-work) | Ten jobs run from a spoken request to files that open | 236 backend tests, 63 browser tests, and [a real recording](docs/video/saksham-demo.mp4) |
 | [**Sarvam depth**](#2-sarvam-depth) | Ten products, each with a job nothing else in the app can do | 10 of 10 answered in a live check |
 | [**Usefulness**](#3-usefulness) | It finishes the paperwork that people put off | A finished quotation 8 seconds after approval |
 | [**Originality**](#4-originality) | AI that must prove a fact before it may use it | 0 invented prices in 23 languages |
@@ -152,8 +152,8 @@ This is a real task from the demo recording, with its real times:
 
 | More evidence | Result | Check it yourself |
 |---|---|---|
-| Backend tests | 161 pass | `pytest` |
-| Browser tests, on computer and phone sizes | 42 pass | `npm run test:e2e` |
+| Backend tests | 236 pass | `pytest` |
+| Browser tests, on computer and phone sizes | 63 pass | `npm run test:e2e` |
 | 50 people at once, with scripted Sarvam replies | 171 requests a second, 0 errors | [`load_test.py`](backend/scripts/load_test.py) |
 | A sudden spike of 400 requests | 0 errors | [Measurements](docs/ENGINEERING.md#measured) |
 
@@ -464,12 +464,12 @@ To put it online, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest   # 161 tests
+cd backend && pip install -r requirements-dev.txt && pytest   # 236 tests
 npm run lint && npm run typecheck
 npm run build:e2e && npm run test:e2e                          # needs Chrome
 ```
 
-The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The plan and record pictures on this page come from those browser tests; the demo, the quotation, Research and Voice notes pictures, and the product screens on the website, were taken from live Sarvam requests. Only `check_sarvam.py`, `check_guessing.py` and the running app contact Sarvam.
+The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so they need no key and spend nothing. The plan and record pictures on this page come from those browser tests; the demo, the quotation, Research and Voice notes pictures, and the product screens on the website, were taken from live Sarvam requests. Only `check_sarvam.py`, `check_guessing.py`, `check_solutions.py` and the running app contact Sarvam.
 
 ## Safety and privacy
 
@@ -479,7 +479,11 @@ The automated tests use the real Sarvam SDK but script Sarvam's HTTP replies, so
 - Every query is limited to the signed-in user, and tests check that one user cannot reach another's work.
 - Passwords are hashed with Argon2, and sessions use httpOnly cookies.
 - A research question is deleted from Sarvam's agent once its answer is saved. A finished voice note stays in Content Studio so that you can play it again.
-- Uploaded originals are not kept, only the text read from them. You can delete conversations, documents or your whole account.
+- SAKSHAM does not keep uploaded originals, only the text read from them. You can delete conversations, documents, a piece of work or your whole account.
+- Nothing is sent to Sarvam until a person agrees to the privacy notice, and they can take that back at any time.
+- A typed Aadhaar, PAN or card number is stopped before it is sent, and can be hidden.
+- Each plan shows privacy and GST checks before approval. Serious points need a separate yes, which the receipt records.
+- Before real customers use it, work through the owner's list in [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 - Hourly and daily limits protect the Sarvam credit balance on a public site.
 
 ## What comes next
@@ -500,4 +504,5 @@ None of these is built yet.
 - Research checks that a page says something, not that the page is right. Open the source before you rely on a rate or a deadline.
 - The interface is translated the first time each language is used, which takes a moment.
 - The twelve newer languages were checked with a short sentence each, not reviewed by native speakers.
-- GST uses one rate for the whole quotation. It is not tax advice.
+- GST uses one rate for the whole document. The checks are not tax or legal advice, and invoices are not signed or registered on the e-invoice portal.
+- It is for people aged 18 or older, because it cannot verify a parent's consent.
